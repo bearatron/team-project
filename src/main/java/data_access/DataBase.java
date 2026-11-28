@@ -1,5 +1,7 @@
 package data_access;
 
+import entities.FoodTruck;
+import entities.Location;
 import entities.User;
 import entities.UserType;
 import java.sql.Connection;
@@ -51,6 +53,34 @@ public class DataBase {
             UserType userType = UserType.values()[results.getInt("user_type")];
 
             return new User(username, userType);
+        }
+    }
+
+    /**
+     * Fetches a {@code FoodTruck} from the database by the truck's name.
+     *
+     * @param truckName of the user to load
+     * @return the matching {@code FoodTruck}, or {@code null} if no food truck is found
+     * @throws SQLException if a database access error occurs
+     */
+    public FoodTruck getFoodTruck(String truckName) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement getLocationStatement = connection.prepareStatement(
+                    "SELECT latitude, longitude FROM food_trucks WHERE name = ?"
+            );
+            getLocationStatement.setString(1, truckName);
+            ResultSet locationResults = getLocationStatement.executeQuery();
+
+            // Truck doesn't exist
+            if (!locationResults.next()) {
+                return null;
+            }
+
+            double latitude = locationResults.getDouble("latitude");
+            double longitude = locationResults.getDouble("longitude");
+            Location location = new Location(latitude, longitude);
+
+            return null;
         }
     }
 }
