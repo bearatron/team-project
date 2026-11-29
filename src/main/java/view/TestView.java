@@ -14,10 +14,13 @@ public class TestView extends JPanel implements TestViewModelListener {
         testViewModel = new TestViewModel();
         testViewModel.addListener(this);
 
-        setLayout(new BorderLayout());
-        add(new JLabel("Test view", JLabel.CENTER), BorderLayout.CENTER);
+        setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+
+        final JLabel title  = new JLabel("Test view", JLabel.CENTER);
+        add(title, Component.CENTER_ALIGNMENT);
+
         numLabel = new JLabel(String.valueOf(testViewModel.getNum()), JLabel.CENTER);
-        add(numLabel, BorderLayout.CENTER);
+        add(numLabel, Component.CENTER_ALIGNMENT);
     }
 
     @Override

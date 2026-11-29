@@ -17,6 +17,8 @@ public class Main {
 
         // add additional builder method calls when use cases are implemented
         JFrame application = appBuilder
+                .addMapView()
+                .addDetailsView()
                 .addMapUseCase()
                 .build();
         application.pack();

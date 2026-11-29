@@ -21,14 +21,21 @@ import javax.swing.*;
 public class MapView extends JPanel implements MapViewModelListener, ViewManagerModelListener {
     private MapViewModel mapViewModel;
     private MapController mapController;
+    private ViewManagerModel viewManagerModel;
     private final JPanel listPanel = new JPanel();
     private final JLabel selectedLabel;
     private final JButton loadTrucksBtn;
 
     /**
      * Constructs a MapView, displaying an interactive map with pins representing food trucks.
+     * Registers itself as a listener on both given models.
+     *
+     * @param mapViewModel the view model holding the trucks, selection and error state
+     * @param viewManagerModel the model of the top-level view; used to reload the trucks
+     *     whenever the dual pane view is shown
      */
-    public MapView(MapViewModel mapViewModel) {
+    public MapView(MapViewModel mapViewModel, ViewManagerModel viewManagerModel) {
+        this.viewManagerModel = viewManagerModel;
         this.mapViewModel = mapViewModel;
         mapViewModel.addListener(this);
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
@@ -53,11 +60,18 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
         add(loadTrucksBtn);
     }
 
+    /**
+     * Sets the controller used to load the trucks.
+     *
+     * @param mapController the controller to run when the trucks need to be loaded
+     */
     public void setMapController(MapController mapController) {
         this.mapController = mapController;
     }
 
-
+    /**
+     * Loads the trucks whenever the top-level view changes to the dual pane.
+     */
     @Override
     public void stateChanged() {
         final MapState state = mapViewModel.getState();
@@ -85,5 +99,8 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
 
     @Override
     public void viewChanged() {
+        if (viewManagerModel.getCurrentViewName() == AppViewName.DUAL_PANE) {
+            mapController.execute();
+        }
     }
 }

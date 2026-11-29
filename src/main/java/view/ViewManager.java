@@ -7,7 +7,7 @@ import java.awt.*;
 import javax.swing.*;
 
 /**
- * The View Manager for the right details panel. It listens for property change events
+ * The app-wide View Manager. It listens for property change events
  * in the ViewManagerModel and updates which View should be visible.
  */
 public class ViewManager implements ViewManagerModelListener {
