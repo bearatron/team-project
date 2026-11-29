@@ -141,7 +141,12 @@ public class FoodTruck {
             return false;
         }
         FoodTruck foodTruck = (FoodTruck) o;
-        return Objects.equals(name, foodTruck.name) && Objects.equals(location, foodTruck.location) && Objects.equals(cuisineType, foodTruck.cuisineType) && Objects.equals(photos, foodTruck.photos) && Objects.equals(menu, foodTruck.menu) && Objects.equals(reviews, foodTruck.reviews);
+        return Objects.equals(name, foodTruck.name)
+                && Objects.equals(location, foodTruck.location)
+                && Objects.equals(cuisineType, foodTruck.cuisineType)
+                && Objects.equals(photos, foodTruck.photos)
+                && Objects.equals(menu, foodTruck.menu)
+                && Objects.equals(reviews, foodTruck.reviews);
     }
 
     @Override

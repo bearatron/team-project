@@ -63,7 +63,9 @@ public class MenuItem {
             return false;
         }
         MenuItem menuItem = (MenuItem) o;
-        return Objects.equals(name, menuItem.name) && Objects.equals(description, menuItem.description) && Objects.equals(price, menuItem.price);
+        return Objects.equals(name, menuItem.name)
+                && Objects.equals(description, menuItem.description)
+                && Objects.equals(price, menuItem.price);
     }
 
     @Override
