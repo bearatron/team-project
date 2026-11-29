@@ -12,6 +12,7 @@ import use_case.map.MapInputBoundary;
 import use_case.map.MapInteractor;
 import use_case.map.MapOutputBoundary;
 import view.*;
+import view.map.MapView;
 
 import java.awt.*;
 import javax.swing.*;
