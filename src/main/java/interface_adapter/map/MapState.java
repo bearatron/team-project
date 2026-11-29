@@ -1,33 +1,67 @@
 package interface_adapter.map;
 
-import org.apache.commons.lang3.Validate;
+import java.util.List;
+import use_case.map.TruckMapInfo;
 
-import java.util.Map;
-
+/**
+ * The state for the Map View Model.
+ */
 public class MapState {
-    private int selectedTruck = -1;
-    private Map<Integer, String> idToTruck;
+    private String selectedTruckId;
+    private List<TruckMapInfo> trucks = List.of();
+    private String error;
 
-    public int getSelectedTruck() {
-        return selectedTruck;
-    }
-
-    public void setSelectedTruck(int selectedTruck) {
-        this.selectedTruck = selectedTruck;
-    }
-
-    public Map<Integer, String> getIdToTruck() {
-        return idToTruck;
+    /**
+     * Returns the id of the selected truck.
+     *
+     * @return the selected truck's id, or {@code null} if none is selected
+     */
+    public String getSelectedTruckId() {
+        return selectedTruckId;
     }
 
     /**
-     * {@code idToTruck} map setter.
-     * ids should be positive, since "no truck selected" is represented by -1
+     * Sets the selected truck.
      *
-     * @param idToTruck map from non-negative truck id to truck name
+     * @param selectedTruckId the truck's id, or {@code null} for no selection
      */
-    public void setIdToTruck(Map<Integer, String> idToTruck) {
-        Validate.isTrue(idToTruck.keySet().stream().allMatch(id -> id >= 0));
-        this.idToTruck = idToTruck;
+    public void setSelectedTruckId(String selectedTruckId) {
+        this.selectedTruckId = selectedTruckId;
+    }
+
+    /**
+     * Returns the trucks to draw on the map.
+     *
+     * @return the trucks; empty if none are loaded
+     */
+    public List<TruckMapInfo> getTrucks() {
+        return trucks;
+    }
+
+    /**
+     * Sets the trucks to draw on the map.
+     *
+     * @param trucks the trucks
+     */
+    public void setTrucks(List<TruckMapInfo> trucks) {
+        this.trucks = trucks;
+    }
+
+    /**
+     * Returns the error message, if the last load failed.
+     *
+     * @return the error message, or {@code null} if there is none
+     */
+    public String getError() {
+        return error;
+    }
+
+    /**
+     * Sets the error message.
+     *
+     * @param error the error message, or {@code null} to clear it
+     */
+    public void setError(String error) {
+        this.error = error;
     }
 }

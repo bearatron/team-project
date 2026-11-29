@@ -6,7 +6,12 @@ package interface_adapter.map;
  */
 public interface MapViewModelListener {
     /**
-     * The map state was updated.
+     * The pins or error message changed.
      */
     void stateChanged();
+
+    /**
+     * The selected truck changed.
+     */
+    void selectionChanged();
 }

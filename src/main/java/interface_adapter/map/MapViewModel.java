@@ -24,4 +24,13 @@ public class MapViewModel {
             listener.stateChanged();
         }
     }
+
+    /**
+     * Tells every listener that the selected truck changed.
+     */
+    public void notifySelectionChanged() {
+        for (MapViewModelListener listener : listeners) {
+            listener.selectionChanged();
+        }
+    }
 }

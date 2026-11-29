@@ -1,8 +1,15 @@
 package app;
 
+import data_access.FileTruckDataAccessObject;
 import interface_adapter.AppViewName;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.details.DetailsViewModel;
+import interface_adapter.map.MapController;
+import interface_adapter.map.MapPresenter;
+import interface_adapter.map.MapViewModel;
+import use_case.map.MapInputBoundary;
+import use_case.map.MapInteractor;
+import use_case.map.MapOutputBoundary;
 import view.*;
 
 import java.awt.*;
@@ -17,8 +24,12 @@ public class AppBuilder {
 
     private final JPanel appPanel;
 
+    // DAO
+    final FileTruckDataAccessObject fileTruckDataAccessObject;
+
     // the left panel is always a map
     private MapView mapView;
+    private MapViewModel mapViewModel;
 
     // the right panel is a details view showing a stack of cards that the ViewManager switches between
     private final CardLayout cardLayout;
@@ -36,8 +47,10 @@ public class AppBuilder {
      */
     public AppBuilder() {
         appPanel = new JPanel(new GridBagLayout());
+        fileTruckDataAccessObject = new FileTruckDataAccessObject("locations.csv");
 
-        mapView = new MapView();
+        mapViewModel = new MapViewModel();
+        mapView = new MapView(mapViewModel);
 
         cardLayout = new CardLayout();
         detailsViewContainer = new JPanel(cardLayout);
@@ -49,6 +62,18 @@ public class AppBuilder {
 
         viewManagerModel = new ViewManagerModel();
         viewManager = new ViewManager(detailsViewContainer, cardLayout, viewManagerModel);
+    }
+
+    public AppBuilder addMapUseCase() {
+        final MapOutputBoundary mapOutputBoundary = new MapPresenter(mapViewModel);
+        final MapInputBoundary mapInteractor = new MapInteractor(
+                fileTruckDataAccessObject,
+                mapOutputBoundary
+        );
+
+        MapController mapController = new MapController(mapInteractor);
+        mapView.setMapController(mapController);
+        return this;
     }
 
     /**
