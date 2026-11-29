@@ -38,6 +38,8 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
         this.viewManagerModel = viewManagerModel;
         this.mapViewModel = mapViewModel;
         mapViewModel.addListener(this);
+        viewManagerModel.addListener(this);
+
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBackground(Color.lightGray);
 
@@ -69,9 +71,6 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
         this.mapController = mapController;
     }
 
-    /**
-     * Loads the trucks whenever the top-level view changes to the dual pane.
-     */
     @Override
     public void stateChanged() {
         final MapState state = mapViewModel.getState();
@@ -97,6 +96,9 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
         selectedLabel.setText(mapViewModel.getState().getSelectedTruckId());
     }
 
+    /**
+     * Loads the trucks whenever the top-level view changes to the dual pane.
+     */
     @Override
     public void viewChanged() {
         if (viewManagerModel.getCurrentViewName() == AppViewName.DUAL_PANE) {
