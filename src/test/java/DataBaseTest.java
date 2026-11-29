@@ -9,15 +9,15 @@ public class DataBaseTest {
     @Test
     void fetchUser1() throws SQLException {
         DataBase database = new DataBase("src/test/java/test_database.db");
-        User fromDatabase = database.getUser("Joshua Morton");
-        assert(fromDatabase.equals(new User("Joshua Morton", UserType.REVIEWER)));
+        User fromDatabase = database.getUser("Bob");
+        assert(fromDatabase.equals(new User("Bob", UserType.REVIEWER)));
     }
 
     @Test
     void fetchUser2() throws SQLException {
         DataBase database = new DataBase("src/test/java/test_database.db");
-        User fromDatabase = database.getUser("kmcgiven0");
-        assert(fromDatabase.equals(new User("kmcgiven0", UserType.OWNER)));
+        User fromDatabase = database.getUser("Craig");
+        assert(fromDatabase.equals(new User("Craig", UserType.OWNER)));
     }
 
     @Test
