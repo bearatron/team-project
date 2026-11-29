@@ -114,7 +114,7 @@ public class DataBase {
     private Reply getReply(int reviewId) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
-                    "SELECT response, time_posted FROM users WHERE review_id = ?"
+                    "SELECT response, time_posted FROM replys WHERE review_id = ?"
             );
             statement.setInt(1, reviewId);
             ResultSet results = statement.executeQuery();
@@ -138,7 +138,7 @@ public class DataBase {
     private Map<Category, Integer> getRatings(int reviewId) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
-                    "SELECT rating, category FROM users WHERE review_id = ?"
+                    "SELECT rating, category FROM ratings WHERE review_id = ?"
             );
             statement.setInt(1, reviewId);
             ResultSet results = statement.executeQuery();
@@ -157,7 +157,7 @@ public class DataBase {
     private List<Review> getTruckReviews(String truckName) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
-                    "SELECT id, author, text_review, time_posted FROM users WHERE associated_truck = ?"
+                    "SELECT id, author, text_review, outside_review, time_posted FROM reviews WHERE associated_truck = ?"
             );
             statement.setString(1, truckName);
             ResultSet results = statement.executeQuery();
@@ -167,6 +167,7 @@ public class DataBase {
                 int reviewId = results.getInt("id");
                 String author = results.getString("author");
                 String textReview = results.getString("text_review");
+                boolean outSideReview = results.getBoolean("outside_review");
                 int epochSeconds = results.getInt("time_posted");
                 LocalDateTime datePosted = Instant.ofEpochSecond(epochSeconds)
                         .atZone(ZoneId.systemDefault())
@@ -174,7 +175,7 @@ public class DataBase {
 
                 reviews.add(new Review(
                         getUser(author),
-                        author,
+                        outSideReview ? author : null,
                         getRatings(reviewId),
                         textReview,
                         new ArrayList<>(),
@@ -243,6 +244,10 @@ public class DataBase {
         String owner = getTruckOwner(truckName);
         Location location = getTruckLocation(truckName);
         List<String> cuisines = getTruckCuisines(truckName);
+
+        if (owner == null) {
+            return null;
+        }
 
         FoodTruck foodTruck = new FoodTruck(truckName, location, cuisines, new ArrayList<>());
 

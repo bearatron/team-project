@@ -1,6 +1,7 @@
 package entities;
 
 import java.math.BigDecimal;
+import java.util.Objects;
 
 /**
  * Returns a MenuItem on a menu for a given FoodTruck.
@@ -54,5 +55,19 @@ public class MenuItem {
     @Override
     public String toString() {
         return String.format("%s $%.2f", name, price);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
+        MenuItem menuItem = (MenuItem) o;
+        return Objects.equals(name, menuItem.name) && Objects.equals(description, menuItem.description) && Objects.equals(price, menuItem.price);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(name, description, price);
     }
 }
