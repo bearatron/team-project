@@ -49,6 +49,12 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
     private final WaypointPainter<TruckWaypoint> waypointPainter = new WaypointPainter<>();
     private List<TruckWaypoint> pins = List.of();
 
+    private static final Color ERROR_BACKGROUND = new Color(255, 225, 225);
+    private static final Color ERROR_FOREGROUND = new Color(160, 0, 0);
+    private static final int ERROR_PADDING = 6;
+
+    private final JLabel errorLabel = new JLabel();
+
     /**
      * Constructs a MapView, displaying an interactive map with pins representing food trucks.
      * Registers itself as a listener on both given models.
@@ -83,8 +89,17 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
         initPins();
         initPinClicks();
 
+        errorLabel.setOpaque(true);
+        errorLabel.setBackground(ERROR_BACKGROUND);
+        errorLabel.setForeground(ERROR_FOREGROUND);
+        errorLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        errorLabel.setBorder(BorderFactory.createEmptyBorder(
+                ERROR_PADDING, ERROR_PADDING, ERROR_PADDING, ERROR_PADDING));
+        errorLabel.setVisible(false);
+
         setLayout(new BorderLayout());
         add(mapViewer, BorderLayout.CENTER);
+        add(errorLabel, BorderLayout.SOUTH);
     }
 
     private static Shape createPinShape() {
@@ -243,7 +258,11 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
         waypointPainter.setWaypoints(new HashSet<>(newPins));
         mapViewer.repaint();
 
-        // show state.getError() somewhere (e.g. a label) if it is non-null
+        final String error = state.getError();
+        errorLabel.setText(error == null ? "" : error);
+        errorLabel.setToolTipText(error);
+        errorLabel.setVisible(error != null);
+        revalidate();
     }
 
     @Override
