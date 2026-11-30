@@ -188,7 +188,6 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
                 final MapState state = mapViewModel.getState();
                 state.setSelectedTruckId(hit == null ? null : hit.id());
                 mapViewModel.notifySelectionChanged();
-                mapViewer.repaint();
             }
         });
     }

@@ -3,6 +3,7 @@ package app;
 import data_access.FileTruckDataAccessObject;
 import interface_adapter.AppViewName;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.details.DetailsState;
 import interface_adapter.details.DetailsViewModel;
 import interface_adapter.details.DetailsViewName;
 import interface_adapter.map.MapController;
@@ -81,11 +82,14 @@ public class AppBuilder {
         detailsViewModel = new DetailsViewModel();
         detailsView = new DetailsView(detailsViewModel);
 
-        JPanel testView = new TestView();
+        JPanel testView = new TestView(mapViewModel);
         detailsView.addView(testView, DetailsViewName.TEST);
 
         // when implemented:
         // detailsView.addView(truckOverviewView, DetailsViewName.TRUCK_OVERVIEW), etc.
+
+        detailsViewModel.getState().setCurrentViewName(DetailsViewName.TEST);
+        detailsViewModel.notifyStateChanged();
         return this;
     }
 
@@ -154,6 +158,9 @@ public class AppBuilder {
         c.weightx = 1 - MAP_VIEW_SIZE;
         dualPanePanel.add(detailsView, c);
 
+        // prevents auto-resizing of window based on content dimensions of each pane
+        mapView.setPreferredSize(new Dimension(0, 0));
+        detailsView.setPreferredSize(new Dimension(0, 0));
         return dualPanePanel;
     }
 }

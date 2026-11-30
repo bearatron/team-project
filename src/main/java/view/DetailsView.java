@@ -15,7 +15,7 @@ import javax.swing.*;
  */
 public class DetailsView extends JPanel implements DetailsViewModelListener {
     private final CardLayout cardLayout;
-    private DetailsViewModel detailsViewModel;
+    private final DetailsViewModel detailsViewModel;
 
     /**
      * Creates the details panel and registers it as a listener on the view model.
