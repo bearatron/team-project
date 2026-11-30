@@ -21,6 +21,7 @@ import java.awt.geom.*;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import javax.swing.*;
 
 /**
@@ -100,63 +101,84 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
         return shape;
     }
 
+    private void drawPin(Graphics2D g, JXMapViewer map, TruckWaypoint wp, boolean selected) {
+        final Point2D p = map.getTileFactory().geoToPixel(wp.getPosition(), map.getZoom());
+
+        final Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.translate(p.getX(), p.getY());
+
+        g2.setColor(selected ? SELECTED_COLOR : UNSELECTED_COLOR);
+        g2.fill(PIN_SHAPE);
+        g2.setColor(Color.DARK_GRAY);
+        g2.draw(PIN_SHAPE);
+
+        Ellipse2D dot = new Ellipse2D.Double(
+                -PIN_DOT_RADIUS, -2 * PIN_RADIUS - PIN_DOT_RADIUS,
+                2 * PIN_DOT_RADIUS, 2 * PIN_DOT_RADIUS);
+        g2.setColor(Color.WHITE);
+        g2.fill(dot);
+        g2.setColor(Color.DARK_GRAY);
+        g2.draw(dot);
+
+        /* pin label */
+
+        // only show labels when zoomed in enough (smaller zoom number = closer)
+        final boolean showLabel = map.getZoom() <= LABEL_MAX_ZOOM
+                || wp.id().equals(mapViewModel.getState().getSelectedTruckId());
+        if (showLabel) {
+            g2.setFont(g2.getFont().deriveFont(Font.BOLD, 12f));
+            final FontMetrics fm = g2.getFontMetrics();
+            final String label = wp.name().length() > MAX_LABEL_CHARS
+                    ? wp.name().substring(0, MAX_LABEL_CHARS - 1) + "…"
+                    : wp.name();
+            final int textWidth = fm.stringWidth(label);
+
+            // centered under the pin tip
+            final int textX = PIN_RADIUS + 4;
+            final int textY = -2 * PIN_RADIUS + fm.getAscent() / 2;
+
+            // background so the text is readable over map tiles
+            g2.setColor(new Color(255, 255, 255, 200));
+            g2.fillRoundRect(textX - 4, textY - fm.getAscent() - 1,
+                    textWidth + 8, fm.getHeight() + 2, 6, 6);
+
+            g2.setColor(Color.BLACK);
+            g2.drawString(label, textX, textY);
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
+                    RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        }
+        g2.dispose();
+    }
+
     private void initPins() {
         waypointPainter.setRenderer(new WaypointRenderer<TruckWaypoint>() {
             @Override
             public void paintWaypoint(Graphics2D g, JXMapViewer map, TruckWaypoint wp) {
-                final Point2D p = map.getTileFactory().geoToPixel(wp.getPosition(), map.getZoom());
-                final boolean selected =
-                        wp.id().equals(mapViewModel.getState().getSelectedTruckId());
-
-                final Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
-                        RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.translate(p.getX(), p.getY());
-
-                g2.setColor(selected ? SELECTED_COLOR : UNSELECTED_COLOR);
-                g2.fill(PIN_SHAPE);
-                g2.setColor(Color.DARK_GRAY);
-                g2.draw(PIN_SHAPE);
-
-                Ellipse2D dot = new Ellipse2D.Double(
-                        -PIN_DOT_RADIUS, -2 * PIN_RADIUS - PIN_DOT_RADIUS,
-                        2 * PIN_DOT_RADIUS, 2 * PIN_DOT_RADIUS);
-                g2.setColor(Color.WHITE);
-                g2.fill(dot);
-                g2.setColor(Color.DARK_GRAY);
-                g2.draw(dot);
-
-                /* pin label */
-
-                // only show labels when zoomed in enough (smaller zoom number = closer)
-                final boolean showLabel = map.getZoom() <= LABEL_MAX_ZOOM
-                        || wp.id().equals(mapViewModel.getState().getSelectedTruckId());
-                if (showLabel) {
-                    g2.setFont(g2.getFont().deriveFont(Font.BOLD, 12f));
-                    final FontMetrics fm = g2.getFontMetrics();
-                    final String label = wp.name().length() > MAX_LABEL_CHARS
-                            ? wp.name().substring(0, MAX_LABEL_CHARS - 1) + "…"
-                            : wp.name();
-                    final int textWidth = fm.stringWidth(label);
-
-                    // centered under the pin tip
-                    final int textX = PIN_RADIUS + 4;
-                    final int textY = -2 * PIN_RADIUS + fm.getAscent() / 2;
-
-                    // background so the text is readable over map tiles
-                    g2.setColor(new Color(255, 255, 255, 200));
-                    g2.fillRoundRect(textX - 4, textY - fm.getAscent() - 1,
-                            textWidth + 8, fm.getHeight() + 2, 6, 6);
-
-                    g2.setColor(Color.BLACK);
-                    g2.drawString(label, textX, textY);
-                    g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
-                            RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                if (!wp.id().equals(mapViewModel.getState().getSelectedTruckId())) {
+                    drawPin(g, map, wp, false);
                 }
-                g2.dispose();
             }
         });
-        mapViewer.setOverlayPainter(waypointPainter);
+
+        mapViewer.setOverlayPainter((g, map, width, height) -> {
+            // 1. draw every unselected pin (arbitrary order, but they're all the same level)
+            waypointPainter.paint(g, map, width, height);
+
+            // 2. draw the selected pin on top
+            final String selectedId = mapViewModel.getState().getSelectedTruckId();
+            for (TruckWaypoint pin : pins) {
+                if (pin.id().equals(selectedId)) {
+                    final Rectangle view = map.getViewportBounds();
+                    final Graphics2D g2 = (Graphics2D) g.create();
+                    g2.translate(-view.getX(), -view.getY());
+                    drawPin(g2, map, pin, true);
+                    g2.dispose();
+                    break;
+                }
+            }
+        });
     }
 
     private void initPinClicks() {
@@ -176,23 +198,32 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
     }
 
     private TruckWaypoint pinAt(Point click) {
-        final Rectangle view = mapViewer.getViewportBounds();
-        final int zoom = mapViewer.getZoom();
+        final String selectedId = mapViewModel.getState().getSelectedTruckId();
 
-        // iterate backwards so the last-drawn (top) pin is the one detected
-        List<TruckWaypoint> pinsReversed = pins.reversed();
-        for (final TruckWaypoint pin : pinsReversed) {
-            final Point2D p = mapViewer.getTileFactory().geoToPixel(pin.getPosition(), zoom);
+        // check if the user is clicking the selected pin first since
+        // the selected pin will always be drawn on top
+        for (final TruckWaypoint pin : pins) {
+            if (pin.id().equals(selectedId) && hits(pin, click)) {
+                return pin;
+            }
+        }
 
-            // click position relative to the pin's tip
-            final double localX = click.getX() - (p.getX() - view.getX());
-            final double localY = click.getY() - (p.getY() - view.getY());
-
-            if (PIN_SHAPE.contains(localX, localY)) {
+        // iterate backwards to ensure pins drawn on top are detected first
+        for (final TruckWaypoint pin : pins.reversed()) {
+            if (hits(pin, click)) {
                 return pin;
             }
         }
         return null;
+    }
+
+    private boolean hits(TruckWaypoint pin, Point click) {
+        final Rectangle view = mapViewer.getViewportBounds();
+        final Point2D p = mapViewer.getTileFactory()
+                .geoToPixel(pin.getPosition(), mapViewer.getZoom());
+        final double localX = click.getX() - (p.getX() - view.getX());
+        final double localY = click.getY() - (p.getY() - view.getY());
+        return PIN_SHAPE.contains(localX, localY);
     }
 
     /**
@@ -222,6 +253,7 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
 
     @Override
     public void selectionChanged() {
+        mapViewer.repaint();
     }
 
     /**
