@@ -7,24 +7,27 @@ import use_case.import_google_reviews.ImportGoogleReviewsInputData;
  * The controller for the Import Google Maps Reviews use case.
  */
 public class ImportGoogleReviewsController {
-    private final ImportGoogleReviewsInputBoundary interactor;
+    private final ImportGoogleReviewsInputBoundary importGoogleReviewsUseCaseInteractor;
 
     /**
      * Creates a new ImportGoogleReviewsController.
      *
-     * @param interactor the Import Google Maps Reviews interactor
+     * @param importGoogleReviewsUseCaseInteractor the Import Google Maps Reviews interactor
      */
-    public ImportGoogleReviewsController(ImportGoogleReviewsInputBoundary interactor) {
-        this.interactor = interactor;
+    public ImportGoogleReviewsController(
+            ImportGoogleReviewsInputBoundary importGoogleReviewsUseCaseInteractor) {
+        this.importGoogleReviewsUseCaseInteractor = importGoogleReviewsUseCaseInteractor;
     }
 
     /**
-     * Runs the Import Google Maps Reviews use case with what the owner entered.
+     * Executes the Import Google Maps Reviews use case.
      *
      * @param username the logged-in owner
      * @param listingId the identifier of the truck's Google Maps listing
      */
     public void execute(String username, String listingId) {
-        interactor.execute(new ImportGoogleReviewsInputData(username, listingId));
+        final ImportGoogleReviewsInputData inputData =
+                new ImportGoogleReviewsInputData(username, listingId);
+        importGoogleReviewsUseCaseInteractor.execute(inputData);
     }
 }

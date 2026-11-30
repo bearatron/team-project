@@ -21,36 +21,38 @@ public class ImportGoogleReviewsInteractor implements ImportGoogleReviewsInputBo
     /** The most reviews one import brings in (the Google Maps API limit). */
     public static final int GOOGLE_IMPORT_MAX = 5;
 
-    private final ImportGoogleReviewsDataAccessInterface dataAccess;
+    private final ImportGoogleReviewsFoodTruckDataAccessInterface foodTruckDataAccessObject;
     private final GoogleMapsReviewGateway gateway;
-    private final ImportGoogleReviewsOutputBoundary presenter;
+    private final ImportGoogleReviewsOutputBoundary importGoogleReviewsPresenter;
 
     /**
      * Creates a new ImportGoogleReviewsInteractor.
      *
-     * @param dataAccess the data access object
+     * @param foodTruckDataAccessObject the data access object
      * @param gateway fetches reviews from Google Maps
-     * @param presenter the output boundary
+     * @param importGoogleReviewsPresenter the output boundary
      */
-    public ImportGoogleReviewsInteractor(ImportGoogleReviewsDataAccessInterface dataAccess,
-                                         GoogleMapsReviewGateway gateway,
-                                         ImportGoogleReviewsOutputBoundary presenter) {
-        this.dataAccess = dataAccess;
+    public ImportGoogleReviewsInteractor(
+            ImportGoogleReviewsFoodTruckDataAccessInterface foodTruckDataAccessObject,
+            GoogleMapsReviewGateway gateway,
+            ImportGoogleReviewsOutputBoundary importGoogleReviewsPresenter) {
+        this.foodTruckDataAccessObject = foodTruckDataAccessObject;
         this.gateway = gateway;
-        this.presenter = presenter;
+        this.importGoogleReviewsPresenter = importGoogleReviewsPresenter;
     }
 
     @Override
     public void execute(ImportGoogleReviewsInputData inputData) {
         // 1. Check the user is an owner with a truck
-        final User user = dataAccess.getUser(inputData.getUsername());
-        final FoodTruck truck = dataAccess.getTruckByOwner(inputData.getUsername());
+        final User user = foodTruckDataAccessObject.getUser(inputData.getUsername());
+        final FoodTruck truck = foodTruckDataAccessObject.getTruckByOwner(inputData.getUsername());
         if (user == null || user.getUserType() != UserType.OWNER || truck == null) {
-            presenter.prepareFailView("You must be an owner with a registered truck.");
+            importGoogleReviewsPresenter.prepareFailView(
+                    "You must be an owner with a registered truck.");
             return;
         }
         if (StringUtils.isBlank(inputData.getListingId())) {
-            presenter.prepareFailView("Please enter your Google Maps listing.");
+            importGoogleReviewsPresenter.prepareFailView("Please enter your Google Maps listing.");
             return;
         }
 
@@ -59,10 +61,11 @@ public class ImportGoogleReviewsInteractor implements ImportGoogleReviewsInputBo
         try {
             fetched = gateway.fetchReviews(inputData.getListingId());
         } catch (ListingNotFoundException exception) {
-            presenter.prepareFailView("That Google Maps listing could not be found.");
+            importGoogleReviewsPresenter.prepareFailView(
+                    "That Google Maps listing could not be found.");
             return;
         } catch (ReviewImportException exception) {
-            presenter.prepareFailView(
+            importGoogleReviewsPresenter.prepareFailView(
                     "Google Maps is unavailable right now, so no reviews were imported.");
             return;
         }
@@ -92,10 +95,10 @@ public class ImportGoogleReviewsInteractor implements ImportGoogleReviewsInputBo
             truck.addReview(review);
         }
         if (!newReviews.isEmpty()) {
-            dataAccess.save(truck);
+            foodTruckDataAccessObject.save(truck);
         }
-        presenter.prepareSuccessView(new ImportGoogleReviewsOutputData(truck.getName(),
-                newReviews.size(), skipped));
+        importGoogleReviewsPresenter.prepareSuccessView(
+                new ImportGoogleReviewsOutputData(truck.getName(), newReviews.size(), skipped));
     }
 
     /**

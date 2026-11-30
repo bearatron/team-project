@@ -35,23 +35,23 @@ public class PostReviewInputData {
         this.imageFiles = imageFiles;
     }
 
-    public String getUsername() {
+    String getUsername() {
         return username;
     }
 
-    public String getTruckName() {
+    String getTruckName() {
         return truckName;
     }
 
-    public Map<Category, Integer> getRatings() {
+    Map<Category, Integer> getRatings() {
         return ratings;
     }
 
-    public String getText() {
+    String getText() {
         return text;
     }
 
-    public List<File> getImageFiles() {
+    List<File> getImageFiles() {
         return imageFiles;
     }
 }

@@ -1,7 +1,7 @@
 package interface_adapter.import_google_reviews;
 
-import java.beans.PropertyChangeListener;
-import java.beans.PropertyChangeSupport;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * The view model for the Import Google Maps Reviews view.
@@ -9,32 +9,15 @@ import java.beans.PropertyChangeSupport;
 public class ImportGoogleReviewsViewModel {
     public static final String VIEW_NAME = "import google reviews";
 
-    private final PropertyChangeSupport support = new PropertyChangeSupport(this);
+    private final List<ImportGoogleReviewsViewModelListener> listeners = new ArrayList<>();
     private ImportGoogleReviewsState state = new ImportGoogleReviewsState();
 
-    /**
-     * Returns the current state.
-     *
-     * @return the current state
-     */
     public ImportGoogleReviewsState getState() {
         return state;
     }
 
-    /**
-     * Replaces the current state.
-     *
-     * @param state the new state
-     */
     public void setState(ImportGoogleReviewsState state) {
         this.state = state;
-    }
-
-    /**
-     * Notifies listeners (the view) that the state has changed.
-     */
-    public void firePropertyChanged() {
-        support.firePropertyChange("state", null, state);
     }
 
     /**
@@ -42,7 +25,16 @@ public class ImportGoogleReviewsViewModel {
      *
      * @param listener the listener to add
      */
-    public void addPropertyChangeListener(PropertyChangeListener listener) {
-        support.addPropertyChangeListener(listener);
+    public void addListener(ImportGoogleReviewsViewModelListener listener) {
+        listeners.add(listener);
+    }
+
+    /**
+     * Tells every listener that the state has changed.
+     */
+    public void notifyStateChanged() {
+        for (ImportGoogleReviewsViewModelListener listener : listeners) {
+            listener.stateChanged();
+        }
     }
 }

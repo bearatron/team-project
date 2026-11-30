@@ -1,12 +1,12 @@
-package use_case.import_google_reviews;
+package use_case.post_review;
 
 import entities.FoodTruck;
 import entities.User;
 
 /**
- * Data access interface for the Import Google Maps Reviews use case.
+ * Data access interface for the Post a Review use case.
  */
-public interface ImportGoogleReviewsDataAccessInterface {
+public interface PostReviewFoodTruckDataAccessInterface {
 
     /**
      * Returns the user with the given username.
@@ -17,12 +17,12 @@ public interface ImportGoogleReviewsDataAccessInterface {
     User getUser(String username);
 
     /**
-     * Returns the food truck owned by the given user.
+     * Returns the food truck with the given name.
      *
-     * @param username the owner's username
-     * @return the owner's food truck, or null if they have no truck
+     * @param truckName the truck's name, which identifies it
+     * @return the truck, or null if there is no such truck
      */
-    FoodTruck getTruckByOwner(String username);
+    FoodTruck getTruck(String truckName);
 
     /**
      * Saves the given food truck, including its reviews.

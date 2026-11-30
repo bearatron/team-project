@@ -4,15 +4,15 @@ import entities.FoodTruck;
 import entities.User;
 import java.util.HashMap;
 import java.util.Map;
-import use_case.import_google_reviews.ImportGoogleReviewsDataAccessInterface;
-import use_case.post_review.PostReviewDataAccessInterface;
+import use_case.import_google_reviews.ImportGoogleReviewsFoodTruckDataAccessInterface;
+import use_case.post_review.PostReviewFoodTruckDataAccessInterface;
 
 /**
  * Stores users and food trucks in memory for the review use cases, until the
  * team's database is ready.
  */
-public class InMemoryReviewDataAccessObject implements PostReviewDataAccessInterface,
-        ImportGoogleReviewsDataAccessInterface {
+public class InMemoryReviewDataAccessObject implements PostReviewFoodTruckDataAccessInterface,
+        ImportGoogleReviewsFoodTruckDataAccessInterface {
     private final Map<String, User> usersByName = new HashMap<>();
     private final Map<String, FoodTruck> trucksByName = new HashMap<>();
     private final Map<String, FoodTruck> trucksByOwner = new HashMap<>();

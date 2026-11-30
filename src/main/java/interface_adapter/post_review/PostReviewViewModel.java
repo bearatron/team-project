@@ -1,7 +1,7 @@
 package interface_adapter.post_review;
 
-import java.beans.PropertyChangeListener;
-import java.beans.PropertyChangeSupport;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * The view model for the Post a Review view.
@@ -9,32 +9,15 @@ import java.beans.PropertyChangeSupport;
 public class PostReviewViewModel {
     public static final String VIEW_NAME = "post review";
 
-    private final PropertyChangeSupport support = new PropertyChangeSupport(this);
+    private final List<PostReviewViewModelListener> listeners = new ArrayList<>();
     private PostReviewState state = new PostReviewState();
 
-    /**
-     * Returns the current state.
-     *
-     * @return the current state
-     */
     public PostReviewState getState() {
         return state;
     }
 
-    /**
-     * Replaces the current state.
-     *
-     * @param state the new state
-     */
     public void setState(PostReviewState state) {
         this.state = state;
-    }
-
-    /**
-     * Notifies listeners (the view) that the state has changed.
-     */
-    public void firePropertyChanged() {
-        support.firePropertyChange("state", null, state);
     }
 
     /**
@@ -42,7 +25,16 @@ public class PostReviewViewModel {
      *
      * @param listener the listener to add
      */
-    public void addPropertyChangeListener(PropertyChangeListener listener) {
-        support.addPropertyChangeListener(listener);
+    public void addListener(PostReviewViewModelListener listener) {
+        listeners.add(listener);
+    }
+
+    /**
+     * Tells every listener that the state has changed.
+     */
+    public void notifyStateChanged() {
+        for (PostReviewViewModelListener listener : listeners) {
+            listener.stateChanged();
+        }
     }
 }

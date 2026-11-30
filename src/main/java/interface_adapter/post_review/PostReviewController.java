@@ -11,19 +11,19 @@ import use_case.post_review.PostReviewInputData;
  * The controller for the Post a Review use case.
  */
 public class PostReviewController {
-    private final PostReviewInputBoundary interactor;
+    private final PostReviewInputBoundary postReviewUseCaseInteractor;
 
     /**
      * Creates a new PostReviewController.
      *
-     * @param interactor the Post a Review interactor
+     * @param postReviewUseCaseInteractor the Post a Review interactor
      */
-    public PostReviewController(PostReviewInputBoundary interactor) {
-        this.interactor = interactor;
+    public PostReviewController(PostReviewInputBoundary postReviewUseCaseInteractor) {
+        this.postReviewUseCaseInteractor = postReviewUseCaseInteractor;
     }
 
     /**
-     * Runs the Post a Review use case with what the user entered.
+     * Executes the Post a Review use case.
      *
      * @param username the logged-in user
      * @param truckName the name of the truck being reviewed
@@ -35,6 +35,6 @@ public class PostReviewController {
                         String text, List<File> imageFiles) {
         final PostReviewInputData inputData =
                 new PostReviewInputData(username, truckName, ratings, text, imageFiles);
-        interactor.execute(inputData);
+        postReviewUseCaseInteractor.execute(inputData);
     }
 }

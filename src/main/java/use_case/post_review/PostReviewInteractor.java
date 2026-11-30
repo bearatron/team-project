@@ -35,66 +35,71 @@ public class PostReviewInteractor implements PostReviewInputBoundary {
     /** The file extensions accepted for images (JPEG and PNG). */
     public static final Set<String> ALLOWED_IMAGE_EXTENSIONS = Set.of("jpg", "jpeg", "png");
 
-    private final PostReviewDataAccessInterface dataAccess;
+    private final PostReviewFoodTruckDataAccessInterface foodTruckDataAccessObject;
     private final ImageStorage imageStorage;
-    private final PostReviewOutputBoundary presenter;
+    private final PostReviewOutputBoundary postReviewPresenter;
     private final Clock clock;
 
     /**
      * Creates a new PostReviewInteractor that timestamps reviews with the
      * system clock.
      *
-     * @param dataAccess the data access object
+     * @param foodTruckDataAccessObject the data access object
      * @param imageStorage where attached images are stored
-     * @param presenter the output boundary
+     * @param postReviewPresenter the output boundary
      */
-    public PostReviewInteractor(PostReviewDataAccessInterface dataAccess,
-                                ImageStorage imageStorage,
-                                PostReviewOutputBoundary presenter) {
-        this(dataAccess, imageStorage, presenter, Clock.systemDefaultZone());
+    public PostReviewInteractor(
+            PostReviewFoodTruckDataAccessInterface foodTruckDataAccessObject,
+            ImageStorage imageStorage,
+            PostReviewOutputBoundary postReviewPresenter) {
+        this(foodTruckDataAccessObject, imageStorage, postReviewPresenter,
+                Clock.systemDefaultZone());
     }
 
     /**
      * Creates a new PostReviewInteractor that timestamps reviews with the
      * given clock, so tests can control the time.
      *
-     * @param dataAccess the data access object
+     * @param foodTruckDataAccessObject the data access object
      * @param imageStorage where attached images are stored
-     * @param presenter the output boundary
+     * @param postReviewPresenter the output boundary
      * @param clock the clock used for the review's timestamp
      */
-    public PostReviewInteractor(PostReviewDataAccessInterface dataAccess,
-                                ImageStorage imageStorage,
-                                PostReviewOutputBoundary presenter, Clock clock) {
-        this.dataAccess = dataAccess;
+    public PostReviewInteractor(
+            PostReviewFoodTruckDataAccessInterface foodTruckDataAccessObject,
+            ImageStorage imageStorage,
+            PostReviewOutputBoundary postReviewPresenter,
+            Clock clock) {
+        this.foodTruckDataAccessObject = foodTruckDataAccessObject;
         this.imageStorage = imageStorage;
-        this.presenter = presenter;
+        this.postReviewPresenter = postReviewPresenter;
         this.clock = clock;
     }
 
     @Override
     public void execute(PostReviewInputData inputData) {
         // 1. Check the user is a reviewer and the truck exists
-        final User user = dataAccess.getUser(inputData.getUsername());
+        final User user = foodTruckDataAccessObject.getUser(inputData.getUsername());
         if (user == null || user.getUserType() != UserType.REVIEWER) {
-            presenter.prepareFailView("You must be logged in as a reviewer to post a review.");
+            postReviewPresenter.prepareFailView(
+                    "You must be logged in as a reviewer to post a review.");
             return;
         }
-        final FoodTruck truck = dataAccess.getTruck(inputData.getTruckName());
+        final FoodTruck truck = foodTruckDataAccessObject.getTruck(inputData.getTruckName());
         if (truck == null) {
-            presenter.prepareFailView("That food truck does not exist.");
+            postReviewPresenter.prepareFailView("That food truck does not exist.");
             return;
         }
 
         // 2. Validate the ratings and text
         final String ratingsError = checkRatings(inputData.getRatings());
         if (ratingsError != null) {
-            presenter.prepareFailView(ratingsError);
+            postReviewPresenter.prepareFailView(ratingsError);
             return;
         }
         final String text = inputData.getText();
         if (text != null && text.length() > MAX_REVIEW_TEXT_LENGTH) {
-            presenter.prepareFailView("Review text cannot be longer than "
+            postReviewPresenter.prepareFailView("Review text cannot be longer than "
                     + MAX_REVIEW_TEXT_LENGTH + " characters.");
             return;
         }
@@ -102,7 +107,7 @@ public class PostReviewInteractor implements PostReviewInputBoundary {
         // 3. A reviewer can only review each truck once
         for (Review existing : truck.getReviews()) {
             if (existing.isAuthoredBy(user)) {
-                presenter.prepareFailView("You have already reviewed this truck.");
+                postReviewPresenter.prepareFailView("You have already reviewed this truck.");
                 return;
             }
         }
@@ -115,9 +120,9 @@ public class PostReviewInteractor implements PostReviewInputBoundary {
         final LocalDateTime now = LocalDateTime.now(clock);
         final Review review = Review.fromInApp(user, inputData.getRatings(), text, images, now);
         truck.addReview(review);
-        dataAccess.save(truck);
+        foodTruckDataAccessObject.save(truck);
 
-        presenter.prepareSuccessView(new PostReviewOutputData(truck.getName(),
+        postReviewPresenter.prepareSuccessView(new PostReviewOutputData(truck.getName(),
                 review.getAuthorName(), review.getRatings(), text, images.size(),
                 skippedImages, now));
     }
