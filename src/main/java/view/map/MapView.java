@@ -39,6 +39,7 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
     private static final int PIN_DOT_RADIUS = 3;
     private static final Color SELECTED_COLOR = new Color(255, 28, 39);
     private static final Color UNSELECTED_COLOR = new Color(25, 129, 255);
+    private static final Shape PIN_SHAPE = createPinShape();
 
     private MapViewModel mapViewModel;
     private MapController mapController;
@@ -86,6 +87,19 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
         add(mapViewer, BorderLayout.CENTER);
     }
 
+    private static Shape createPinShape() {
+        final Path2D tip = new Path2D.Double();
+        tip.moveTo(0, 0);
+        tip.lineTo(-PIN_RADIUS * 0.85, -PIN_RADIUS * 1.5);
+        tip.lineTo(PIN_RADIUS * 0.85, -PIN_RADIUS * 1.5);
+        tip.closePath();
+        Ellipse2D head = new Ellipse2D.Double(
+                -PIN_RADIUS, -3 * PIN_RADIUS, 2 * PIN_RADIUS, 2 * PIN_RADIUS);
+        final Area shape = new Area(tip);
+        shape.add(new Area(head));
+        return shape;
+    }
+
     private void initPins() {
         waypointPainter.setRenderer(new WaypointRenderer<TruckWaypoint>() {
             @Override
@@ -99,19 +113,10 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
                         RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.translate(p.getX(), p.getY());
 
-                final Path2D tip = new Path2D.Double();
-                tip.moveTo(0, 0);
-                tip.lineTo(-PIN_RADIUS * 0.85, -PIN_RADIUS * 1.5);
-                tip.lineTo(PIN_RADIUS * 0.85, -PIN_RADIUS * 1.5);
-                tip.closePath();
-                final Area shape = new Area(tip);
-                shape.add(new Area(new Ellipse2D.Double(
-                        -PIN_RADIUS, -3 * PIN_RADIUS, 2 * PIN_RADIUS, 2 * PIN_RADIUS)));
-
                 g2.setColor(selected ? SELECTED_COLOR : UNSELECTED_COLOR);
-                g2.fill(shape);
+                g2.fill(PIN_SHAPE);
                 g2.setColor(Color.DARK_GRAY);
-                g2.draw(shape);
+                g2.draw(PIN_SHAPE);
 
                 Ellipse2D dot = new Ellipse2D.Double(
                         -PIN_DOT_RADIUS, -2 * PIN_RADIUS - PIN_DOT_RADIUS,
@@ -178,11 +183,12 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
         List<TruckWaypoint> pinsReversed = pins.reversed();
         for (final TruckWaypoint pin : pinsReversed) {
             final Point2D p = mapViewer.getTileFactory().geoToPixel(pin.getPosition(), zoom);
-            final double x = p.getX() - view.getX();
-            final double y = p.getY() - view.getY();
-            final Rectangle2D hitBox = new Rectangle2D.Double(
-                    x - PIN_RADIUS, y - 3 * PIN_RADIUS, 2 * PIN_RADIUS, 3 * PIN_RADIUS);
-            if (hitBox.contains(click)) {
+
+            // click position relative to the pin's tip
+            final double localX = click.getX() - (p.getX() - view.getX());
+            final double localY = click.getY() - (p.getY() - view.getY());
+
+            if (PIN_SHAPE.contains(localX, localY)) {
                 return pin;
             }
         }
