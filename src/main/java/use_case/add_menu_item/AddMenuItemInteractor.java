@@ -39,6 +39,12 @@ public class AddMenuItemInteractor implements AddMenuItemInputBoundary {
             return;
         }
 
+        if (name.length() > MenuItem.MAX_NAME_LENGTH) {
+            presenter.prepareFailView("Item name must be at most "
+                    + MenuItem.MAX_NAME_LENGTH + " characters.");
+            return;
+        }
+
         // 3. Validate the price
         final BigDecimal price = parsePrice(inputData.getPrice());
         if (price == null) {
@@ -51,11 +57,9 @@ public class AddMenuItemInteractor implements AddMenuItemInputBoundary {
         }
 
         // 4. Check for a duplicate name
-        for (MenuItem existing : truck.getMenu()) {
-            if (existing.getName().equalsIgnoreCase(name)) {
-                presenter.prepareFailView("An item named \"" + name + "\" already exists.");
-                return;
-            }
+        if (truck.hasMenuItem(name)) {
+            presenter.prepareFailView("An item named \"" + name + "\" already exists.");
+            return;
         }
 
         // 5. Add the item, save, and report success
@@ -63,6 +67,13 @@ public class AddMenuItemInteractor implements AddMenuItemInputBoundary {
         if (description == null) {
             description = "";
         }
+
+        if (description.length() > MenuItem.MAX_DESCRIPTION_LENGTH) {
+            presenter.prepareFailView("Description must be at most "
+                    + MenuItem.MAX_DESCRIPTION_LENGTH + " characters.");
+            return;
+        }
+
         truck.addMenuItem(new MenuItem(name, description, price));
         dataAccess.save(truck);
 

@@ -6,6 +6,11 @@ import java.math.BigDecimal;
  * Returns a MenuItem on a menu for a given FoodTruck.
  */
 public class MenuItem {
+    /** The maximum number of characters in a menu item name. */
+    public static final int MAX_NAME_LENGTH = 50;
+
+    /** The maximum number of characters in a menu item description. */
+    public static final int MAX_DESCRIPTION_LENGTH = 200;
     private final String name;
     private final String description;
     private final BigDecimal price;

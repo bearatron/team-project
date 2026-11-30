@@ -1,5 +1,6 @@
 package view;
 
+import entities.MenuItem;
 import interface_adapter.add_menu_item.AddMenuItemController;
 import interface_adapter.add_menu_item.AddMenuItemState;
 import interface_adapter.add_menu_item.AddMenuItemViewModel;
@@ -12,6 +13,7 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
+import javax.swing.text.AbstractDocument;
 
 /**
  * The view for adding a menu item to a food truck.
@@ -37,6 +39,13 @@ public class AddMenuItemView extends JPanel implements PropertyChangeListener {
     public AddMenuItemView(AddMenuItemViewModel viewModel) {
         this.viewModel = viewModel;
         this.viewModel.addPropertyChangeListener(this);
+
+        ((AbstractDocument) priceField.getDocument())
+                .setDocumentFilter(new PriceDocumentFilter());
+        ((AbstractDocument) nameField.getDocument())
+                .setDocumentFilter(new MaxLengthDocumentFilter(MenuItem.MAX_NAME_LENGTH));
+        ((AbstractDocument) descriptionField.getDocument())
+                .setDocumentFilter(new MaxLengthDocumentFilter(MenuItem.MAX_DESCRIPTION_LENGTH));
 
         final JPanel form = new JPanel(new GridLayout(0, 2));
         form.add(new JLabel("Item name:"));

@@ -3,6 +3,8 @@ package use_case.add_menu_item;
 import entities.FoodTruck;
 import entities.Location;
 import java.util.List;
+
+import entities.MenuItem;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -57,6 +59,20 @@ class AddMenuItemInteractorTest {
     void failsWhenPriceZero() {
         interactor.execute(new AddMenuItemInputData("owner", "Taco", "0", ""));
         assertEquals("Price must be greater than zero.", presenter.error);
+    }
+
+    @Test
+    void failsWhenNameTooLong() {
+        String longName = "a".repeat(MenuItem.MAX_NAME_LENGTH + 1);
+        interactor.execute(new AddMenuItemInputData("owner", longName, "4.50", ""));
+        assertEquals("Item name must be at most 50 characters.", presenter.error);
+    }
+
+    @Test
+    void failsWhenDescriptionTooLong() {
+        String longDescription = "a".repeat(MenuItem.MAX_DESCRIPTION_LENGTH + 1);
+        interactor.execute(new AddMenuItemInputData("owner", "Taco", "4.50", longDescription));
+        assertEquals("Description must be at most 200 characters.", presenter.error);
     }
 
     @Test

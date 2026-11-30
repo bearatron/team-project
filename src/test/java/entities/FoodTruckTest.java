@@ -6,9 +6,7 @@ import java.util.List;
 
 import java.math.BigDecimal;
 
-import static org.junit.jupiter.api.Assertions.assertThrows;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
 class FoodTruckTest {
 
@@ -47,5 +45,15 @@ class FoodTruckTest {
 
         assertThrows(IllegalArgumentException.class, () ->
                 truck.addMenuItem(new MenuItem("taco", "Chicken taco", new BigDecimal("5.00"))));
+    }
+
+    @Test
+    void hasMenuItemIgnoresCase() {
+        FoodTruck truck = new FoodTruck(
+                "Test Truck", new Location(0.0, 0.0), List.of("Mexican"), List.of());
+        truck.addMenuItem(new MenuItem("Taco", "Beef taco", new BigDecimal("4.50")));
+
+        assertTrue(truck.hasMenuItem("taco"));
+        assertFalse(truck.hasMenuItem("Burrito"));
     }
 }

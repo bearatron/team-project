@@ -127,6 +127,22 @@ public class FoodTruck {
     }
 
     /**
+     * Returns whether this food truck's menu has an item with the given name.
+     * Names are compared case-insensitively.
+     *
+     * @param name the item name to look for
+     * @return true if an item with that name is on the menu
+     */
+    public boolean hasMenuItem(String name) {
+        for (MenuItem item : menu) {
+            if (item.getName().equalsIgnoreCase(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Adds a menu item to this food truck's menu.
      *
      * @param item the menu item to add
@@ -137,11 +153,9 @@ public class FoodTruck {
         if (item == null) {
             throw new IllegalArgumentException("Menu item cannot be null");
         }
-        for (MenuItem existing : menu) {
-            if (existing.getName().equalsIgnoreCase(item.getName())) {
-                throw new IllegalArgumentException(
-                        "Menu item already exists: " + item.getName());
-            }
+        if (hasMenuItem(item.getName())) {
+            throw new IllegalArgumentException(
+                    "Menu item already exists: " + item.getName());
         }
         menu.add(item);
     }
