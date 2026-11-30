@@ -1,7 +1,8 @@
 package interface_adapter.map;
 
-import java.util.List;
 import use_case.map.TruckMapInfo;
+
+import java.util.List;
 
 /**
  * The state for the Map View Model.

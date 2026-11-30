@@ -21,7 +21,6 @@ import java.awt.geom.*;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import javax.swing.*;
 
 /**
@@ -42,9 +41,9 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
     private static final Color UNSELECTED_COLOR = new Color(25, 129, 255);
     private static final Shape PIN_SHAPE = createPinShape();
 
-    private MapViewModel mapViewModel;
+    private final MapViewModel mapViewModel;
     private MapController mapController;
-    private ViewManagerModel viewManagerModel;
+    private final ViewManagerModel viewManagerModel;
 
     private final JXMapViewer mapViewer;
     private final WaypointPainter<TruckWaypoint> waypointPainter = new WaypointPainter<>();
@@ -153,12 +152,9 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
     }
 
     private void initPins() {
-        waypointPainter.setRenderer(new WaypointRenderer<TruckWaypoint>() {
-            @Override
-            public void paintWaypoint(Graphics2D g, JXMapViewer map, TruckWaypoint wp) {
-                if (!wp.id().equals(mapViewModel.getState().getSelectedTruckId())) {
-                    drawPin(g, map, wp, false);
-                }
+        waypointPainter.setRenderer((g, map, wp) -> {
+            if (!wp.id().equals(mapViewModel.getState().getSelectedTruckId())) {
+                drawPin(g, map, wp, false);
             }
         });
 

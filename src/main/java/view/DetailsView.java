@@ -7,7 +7,6 @@ import interface_adapter.details.DetailsViewName;
 import java.awt.*;
 import javax.swing.*;
 
-
 /**
  * The right-hand details panel of the dual pane view.
  *

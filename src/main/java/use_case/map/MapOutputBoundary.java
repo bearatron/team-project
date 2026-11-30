@@ -1,7 +1,7 @@
 package use_case.map;
 
 /**
- * Output Boundary for the Map Use Case
+ * Output Boundary for the Map Use Case.
  */
 public interface MapOutputBoundary {
     /**

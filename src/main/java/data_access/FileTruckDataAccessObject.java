@@ -50,8 +50,7 @@ public class FileTruckDataAccessObject implements MapDataAccessInterface {
                     result.add(parseRow(row, lineNumber));
                 }
             }
-        }
-        catch (IOException ex) {
+        } catch (IOException ex) {
             throw new UncheckedIOException(ex);
         }
         return result;
@@ -69,8 +68,7 @@ public class FileTruckDataAccessObject implements MapDataAccessInterface {
                     col[NAME_COLUMN].trim(),
                     Double.parseDouble(col[LATITUDE_COLUMN].trim()),
                     Double.parseDouble(col[LONGITUDE_COLUMN].trim()));
-        }
-        catch (NumberFormatException ex) {
+        } catch (NumberFormatException ex) {
             throw new IllegalStateException("Invalid coordinates on line " + lineNumber, ex);
         }
     }
