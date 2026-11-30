@@ -28,7 +28,7 @@ public class AddMenuItemPresenter implements AddMenuItemOutputBoundary {
         state.setPrice("");
         state.setDescription("");
         viewModel.setState(state);
-        viewModel.firePropertyChanged();
+        viewModel.notifyStateChanged();
     }
 
     @Override
@@ -37,6 +37,6 @@ public class AddMenuItemPresenter implements AddMenuItemOutputBoundary {
         state.setErrorMessage(errorMessage);
         state.setSuccessMessage(null);
         viewModel.setState(state);
-        viewModel.firePropertyChanged();
+        viewModel.notifyStateChanged();
     }
 }

@@ -1,7 +1,7 @@
 package interface_adapter.add_menu_item;
 
-import java.beans.PropertyChangeListener;
-import java.beans.PropertyChangeSupport;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * The view model for the Add Menu Item view.
@@ -9,7 +9,7 @@ import java.beans.PropertyChangeSupport;
 public class AddMenuItemViewModel {
     public static final String VIEW_NAME = "add menu item";
 
-    private final PropertyChangeSupport support = new PropertyChangeSupport(this);
+    private final List<AddMenuItemViewModelListener> listeners = new ArrayList<>();
     private AddMenuItemState state = new AddMenuItemState();
 
     /**
@@ -31,18 +31,20 @@ public class AddMenuItemViewModel {
     }
 
     /**
-     * Notifies listeners (the view) that the state has changed.
-     */
-    public void firePropertyChanged() {
-        support.firePropertyChange("state", null, state);
-    }
-
-    /**
-     * Registers a listener (the view) to be told about state changes.
+     * Registers a listener to be told about state changes.
      *
      * @param listener the listener to add
      */
-    public void addPropertyChangeListener(PropertyChangeListener listener) {
-        support.addPropertyChangeListener(listener);
+    public void addListener(AddMenuItemViewModelListener listener) {
+        listeners.add(listener);
+    }
+
+    /**
+     * Tells every listener that the state has changed.
+     */
+    public void notifyStateChanged() {
+        for (AddMenuItemViewModelListener listener : listeners) {
+            listener.stateChanged();
+        }
     }
 }

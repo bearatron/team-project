@@ -4,10 +4,9 @@ import entities.MenuItem;
 import interface_adapter.add_menu_item.AddMenuItemController;
 import interface_adapter.add_menu_item.AddMenuItemState;
 import interface_adapter.add_menu_item.AddMenuItemViewModel;
+import interface_adapter.add_menu_item.AddMenuItemViewModelListener;
 import java.awt.Color;
 import java.awt.GridLayout;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -18,7 +17,7 @@ import javax.swing.text.AbstractDocument;
 /**
  * The view for adding a menu item to a food truck.
  */
-public class AddMenuItemView extends JPanel implements PropertyChangeListener {
+public class AddMenuItemView extends JPanel implements AddMenuItemViewModelListener {
     private static final int FIELD_WIDTH = 20;
     private static final Color SUCCESS_GREEN = new Color(0, 128, 0);
 
@@ -38,7 +37,7 @@ public class AddMenuItemView extends JPanel implements PropertyChangeListener {
      */
     public AddMenuItemView(AddMenuItemViewModel viewModel) {
         this.viewModel = viewModel;
-        this.viewModel.addPropertyChangeListener(this);
+        this.viewModel.addListener(this);
 
         ((AbstractDocument) priceField.getDocument())
                 .setDocumentFilter(new PriceDocumentFilter());
@@ -99,7 +98,7 @@ public class AddMenuItemView extends JPanel implements PropertyChangeListener {
     }
 
     @Override
-    public void propertyChange(PropertyChangeEvent evt) {
+    public void stateChanged() {
         final AddMenuItemState state = viewModel.getState();
         nameField.setText(state.getName());
         priceField.setText(state.getPrice());
