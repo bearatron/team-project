@@ -8,16 +8,17 @@ package use_case.sort_reviews;
  */
 public interface SortReviewsOutputBoundary {
     /**
-     * Presents the sorted reviews.
+     * Presents the sorted reviews. The list is empty if the truck has no reviews.
      *
      * @param output the sorted reviews and the category they were sorted by.
-     * The list is empty if the truck has no reviews
      */
     void prepareSuccessView(SortReviewsOutputData output);
+
     /**
      * Presents an error.
      *
      * @param errorMessage a message that can be shown to the user
      */
+
     void prepareFailView(String errorMessage);
 }

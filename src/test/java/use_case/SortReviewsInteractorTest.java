@@ -97,13 +97,13 @@ class SortReviewsInteractorTest {
         RecordingPresenter presenter = run(truckWith(two, five, three), SortDirection.HIGHEST_FIRST);
 
         assertNull(presenter.error);
-        assertEquals(List.of(five, three, two), presenter.output.getReviews());
+        assertEquals(List.of(five, three, two), presenter.output.reviews());
     }
 
     @Test
     void outputRecordsCategorySorting() {
         RecordingPresenter presenter = run(truckWith(rated(4, JAN)), SortDirection.HIGHEST_FIRST);
-        assertEquals(OTHER, presenter.output.getCategory());
+        assertEquals(OTHER, presenter.output.category());
     }
 
     @Test
@@ -112,7 +112,7 @@ class SortReviewsInteractorTest {
         Review olderRated = rated(1, JAN);
 
         RecordingPresenter presenter = run(truckWith(newerUnrated, olderRated), SortDirection.HIGHEST_FIRST);
-        assertEquals(List.of(olderRated, newerUnrated), presenter.output.getReviews());
+        assertEquals(List.of(olderRated, newerUnrated), presenter.output.reviews());
     }
 
     @Test
@@ -121,7 +121,7 @@ class SortReviewsInteractorTest {
         Review newer = unrated(JUN);
 
         RecordingPresenter presenter = run(truckWith(older, newer), SortDirection.HIGHEST_FIRST);
-        assertEquals(List.of(newer, older), presenter.output.getReviews());
+        assertEquals(List.of(newer, older), presenter.output.reviews());
     }
 
     @Test
@@ -133,9 +133,9 @@ class SortReviewsInteractorTest {
         FoodTruck truck = truckWith(older, newer, middle);
 
         assertEquals(List.of(newer, middle, older),
-                run(truck, SortDirection.HIGHEST_FIRST).output.getReviews());
+                run(truck, SortDirection.HIGHEST_FIRST).output.reviews());
         assertEquals(List.of(newer, middle, older),
-                run(truck, SortDirection.LOWEST_FIRST).output.getReviews());
+                run(truck, SortDirection.LOWEST_FIRST).output.reviews());
     }
 
     @Test
@@ -143,7 +143,7 @@ class SortReviewsInteractorTest {
         RecordingPresenter presenter = run(truckWith(), SortDirection.HIGHEST_FIRST);
 
         assertNull(presenter.error);
-        assertTrue(presenter.output.getReviews().isEmpty());
+        assertTrue(presenter.output.reviews().isEmpty());
     }
 
     @Test

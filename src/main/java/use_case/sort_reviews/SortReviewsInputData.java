@@ -11,6 +11,15 @@ public class SortReviewsInputData {
     private final Category category;
     private final SortDirection direction;
 
+    /**
+     * Creates the input for sorting a truck's reviews. The values are stored as
+     * given and are not validated here. The interactor checks them and reports
+     * problems through its output boundary.
+     *
+     * @param truckId the identifier of the truck whose reviews are sorted
+     * @param category the rating category to sort by
+     * @param direction whether the highest or the lowest scores come first
+     */
     public SortReviewsInputData(String truckId, Category category, SortDirection direction) {
         this.truckId = truckId;
         this.category = category;
