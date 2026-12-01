@@ -1,5 +1,7 @@
 package entities;
 
+import org.apache.commons.lang3.Validate;
+
 import java.math.BigDecimal;
 
 /**
@@ -24,6 +26,12 @@ public class MenuItem {
      * @param price The price of the MenuItem.
      */
     public MenuItem(String name, String description, BigDecimal price) {
+        Validate.notNull(name, "Name cannot be null");
+        Validate.isTrue(name.length() <= MAX_NAME_LENGTH,
+                "Name must be at most %d characters", MAX_NAME_LENGTH);
+        Validate.isTrue(description == null || description.length() <= MAX_DESCRIPTION_LENGTH,
+                "Description must be at most %d characters", MAX_DESCRIPTION_LENGTH);
+
         this.name = name;
         this.description = description;
         this.price = price;

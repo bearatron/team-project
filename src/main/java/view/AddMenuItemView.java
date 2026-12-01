@@ -5,13 +5,9 @@ import interface_adapter.add_menu_item.AddMenuItemController;
 import interface_adapter.add_menu_item.AddMenuItemState;
 import interface_adapter.add_menu_item.AddMenuItemViewModel;
 import interface_adapter.add_menu_item.AddMenuItemViewModelListener;
-import java.awt.Color;
-import java.awt.GridLayout;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JTextField;
+
+import java.awt.*;
+import javax.swing.*;
 import javax.swing.text.AbstractDocument;
 
 /**
@@ -19,6 +15,8 @@ import javax.swing.text.AbstractDocument;
  */
 public class AddMenuItemView extends JPanel implements AddMenuItemViewModelListener {
     private static final int FIELD_WIDTH = 20;
+    private static final int PADDING = 16;
+    private static final int GRID_GAP = 8;
     private static final Color SUCCESS_GREEN = new Color(0, 128, 0);
 
     private final AddMenuItemViewModel viewModel;
@@ -46,7 +44,7 @@ public class AddMenuItemView extends JPanel implements AddMenuItemViewModelListe
         ((AbstractDocument) descriptionField.getDocument())
                 .setDocumentFilter(new MaxLengthDocumentFilter(MenuItem.MAX_DESCRIPTION_LENGTH));
 
-        final JPanel form = new JPanel(new GridLayout(0, 2));
+        final JPanel form = new JPanel(new GridLayout(0, 2, GRID_GAP, GRID_GAP));
         form.add(new JLabel("Item name:"));
         form.add(nameField);
         form.add(new JLabel("Price:"));
@@ -57,8 +55,15 @@ public class AddMenuItemView extends JPanel implements AddMenuItemViewModelListe
         JButton addButton = new JButton("Add item");
         addButton.addActionListener(event -> onAddClicked());
 
+        final JLabel title = new JLabel("Add a menu item");
+        title.setAlignmentX(Component.CENTER_ALIGNMENT);
+        form.setAlignmentX(Component.CENTER_ALIGNMENT);
+        addButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+        messageLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-        add(new JLabel("Add a menu item"));
+        setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
+        add(title);
         add(form);
         add(addButton);
         add(messageLabel);
