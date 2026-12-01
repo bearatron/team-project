@@ -1,5 +1,8 @@
 package data_access;
 
+import use_case.image_storage.ImageStorage;
+import use_case.image_storage.ImageStorageException;
+
 import java.awt.Image;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -9,8 +12,6 @@ import java.nio.file.Path;
 import java.util.Locale;
 import java.util.UUID;
 import javax.imageio.ImageIO;
-import use_case.image_storage.ImageStorage;
-import use_case.image_storage.ImageStorageException;
 
 /**
  * Stores images as files in a local folder, each under a unique name.

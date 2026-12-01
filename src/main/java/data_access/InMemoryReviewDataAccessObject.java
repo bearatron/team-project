@@ -2,10 +2,11 @@ package data_access;
 
 import entities.FoodTruck;
 import entities.User;
-import java.util.HashMap;
-import java.util.Map;
 import use_case.import_google_reviews.ImportGoogleReviewsFoodTruckDataAccessInterface;
 import use_case.post_review.PostReviewFoodTruckDataAccessInterface;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Stores users and food trucks in memory for the review use cases, until the

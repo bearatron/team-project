@@ -11,6 +11,12 @@ import entities.Location;
 import entities.Review;
 import entities.User;
 import entities.UserType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import use_case.image_storage.ImageStorage;
+import use_case.image_storage.ImageStorageException;
+
 import java.awt.Image;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -26,11 +32,6 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import use_case.image_storage.ImageStorage;
-import use_case.image_storage.ImageStorageException;
 
 class PostReviewInteractorTest {
 

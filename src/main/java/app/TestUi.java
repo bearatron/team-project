@@ -4,6 +4,7 @@ import com.formdev.flatlaf.FlatClientProperties;
 import com.formdev.flatlaf.ui.FlatLineBorder;
 import entities.Category;
 import entities.Review;
+
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
@@ -29,7 +30,9 @@ import javax.swing.JPanel;
 import javax.swing.border.Border;
 
 /**
- * TEMPORARY, LOCAL TESTING ONLY. Shared styling for the review test UI, kept
+ * TEMPORARY TEST UI (part of ReviewTestApp; not meant to be merged as-is).
+ *
+ * <p>Shared styling for the review test UI, kept
  * close to the clean, outlined look of the README mockup.
  */
 final class TestUi {

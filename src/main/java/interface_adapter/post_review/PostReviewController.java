@@ -1,11 +1,12 @@
 package interface_adapter.post_review;
 
 import entities.Category;
+import use_case.post_review.PostReviewInputBoundary;
+import use_case.post_review.PostReviewInputData;
+
 import java.io.File;
 import java.util.List;
 import java.util.Map;
-import use_case.post_review.PostReviewInputBoundary;
-import use_case.post_review.PostReviewInputData;
 
 /**
  * The controller for the Post a Review use case.

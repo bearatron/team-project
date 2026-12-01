@@ -26,6 +26,14 @@ import interface_adapter.map.MapViewModelListener;
 import interface_adapter.post_review.PostReviewController;
 import interface_adapter.post_review.PostReviewPresenter;
 import interface_adapter.post_review.PostReviewViewModel;
+import use_case.import_google_reviews.ImportGoogleReviewsInteractor;
+import use_case.map.MapInteractor;
+import use_case.map.TruckMapInfo;
+import use_case.post_review.PostReviewInteractor;
+import view.DetailsView;
+import view.ViewManager;
+import view.map.MapView;
+
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
@@ -53,16 +61,10 @@ import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.WindowConstants;
-import use_case.import_google_reviews.ImportGoogleReviewsInteractor;
-import use_case.map.MapInteractor;
-import use_case.map.TruckMapInfo;
-import use_case.post_review.PostReviewInteractor;
-import view.DetailsView;
-import view.ViewManager;
-import view.map.MapView;
 
 /**
- * TEMPORARY, LOCAL TESTING ONLY - do not push or merge.
+ * TEMPORARY TEST UI for the team to try the review use cases by hand; not
+ * meant to be merged into main as-is. Run this class's main method.
  *
  * <p>Runs Ethan's dual-pane app (his map, view manager and details pane from
  * PR #65) with the review use cases plugged into the details pane, so Post a
@@ -77,11 +79,11 @@ public final class ReviewTestApp {
 
     /** Who the tester can act as, with the username each one uses. */
     private static final String[][] TEST_USERS = {
-        {"alice", "alice \u00b7 reviewer"},
-        {"bob", "bob \u00b7 reviewer"},
-        {"olivia", "olivia \u00b7 owns The Blue Truck"},
-        {"noah", "noah \u00b7 owner, no truck"},
-        {"nobody", "nobody \u00b7 not signed up"},
+        {"alice", "alice - reviewer"},
+        {"bob", "bob - reviewer"},
+        {"olivia", "olivia - owns The Blue Truck"},
+        {"noah", "noah - owner, no truck"},
+        {"nobody", "nobody - not signed up"},
     };
 
     private final TestSession session = new TestSession();
@@ -89,7 +91,8 @@ public final class ReviewTestApp {
     private final MapViewModel mapViewModel = new MapViewModel();
     private final DetailsViewModel detailsViewModel = new DetailsViewModel();
     private final Map<DetailsViewName, TestCards.Card> cards = new EnumMap<>(DetailsViewName.class);
-    private final FileTruckDataAccessObject truckFile = new FileTruckDataAccessObject("locations.csv");
+    private final FileTruckDataAccessObject truckFile =
+            new FileTruckDataAccessObject("locations.csv");
 
     /**
      * Opens the test app.
@@ -163,7 +166,7 @@ public final class ReviewTestApp {
         session.addListener(() -> currentCard().refresh());
 
         rootPanel.add(buildDualPane(mapView, right), AppViewName.DUAL_PANE.toString());
-        final JFrame frame = new JFrame("UofT Food Truck Finder - local review test (not for merging)");
+        final JFrame frame = new JFrame("UofT Food Truck Finder - review use cases test UI");
         frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         frame.setMinimumSize(new Dimension(960, 540));
         frame.setSize(new Dimension(1200, 740));
@@ -179,7 +182,8 @@ public final class ReviewTestApp {
     private void addCards(DetailsView detailsView) {
         final PostReviewViewModel postReviewViewModel = new PostReviewViewModel();
         final PostReviewController postReviewController = new PostReviewController(
-                new PostReviewInteractor(session.dataAccess, new LocalImageStorage(createImageFolder()),
+                new PostReviewInteractor(session.dataAccess,
+                        new LocalImageStorage(createImageFolder()),
                         new PostReviewPresenter(postReviewViewModel)));
         final ImportGoogleReviewsViewModel importViewModel = new ImportGoogleReviewsViewModel();
         final ImportGoogleReviewsController importController = new ImportGoogleReviewsController(

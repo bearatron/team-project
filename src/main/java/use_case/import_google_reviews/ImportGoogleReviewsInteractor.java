@@ -5,10 +5,11 @@ import entities.FoodTruck;
 import entities.Review;
 import entities.User;
 import entities.UserType;
+import org.apache.commons.lang3.StringUtils;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import org.apache.commons.lang3.StringUtils;
 
 /**
  * The interactor for the Import Google Maps Reviews use case.

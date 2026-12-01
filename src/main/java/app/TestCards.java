@@ -13,6 +13,7 @@ import interface_adapter.import_google_reviews.ImportGoogleReviewsViewModel;
 import interface_adapter.post_review.PostReviewController;
 import interface_adapter.post_review.PostReviewState;
 import interface_adapter.post_review.PostReviewViewModel;
+
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Component;
@@ -47,7 +48,9 @@ import javax.swing.Scrollable;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
 /**
- * TEMPORARY, LOCAL TESTING ONLY. The cards shown in Ethan's details pane for
+ * TEMPORARY TEST UI (part of ReviewTestApp; not meant to be merged as-is).
+ *
+ * <p>The cards shown in Ethan's details pane for
  * the review use cases, laid out like the README mockup.
  */
 final class TestCards {
@@ -98,7 +101,8 @@ final class TestCards {
                 final String rating = overall < 0 ? "No reviews yet"
                         : String.format("%.1f %s  (%d reviews)", overall, TestUi.FULL_STAR,
                         truck.getReviews().size());
-                final JButton button = new JButton("<html><b>" + name + "</b><br><font color='#737373'>"
+                final JButton button = new JButton("<html><b>" + name
+                        + "</b><br><font color='#737373'>"
                         + String.join(", ", truck.getCuisineType()) + "  ·  " + rating
                         + "</font></html>");
                 button.setHorizontalAlignment(JButton.LEFT);
@@ -137,7 +141,8 @@ final class TestCards {
                 {"Menu", DetailsViewName.TRUCK_MENU},
                 {"Reviews", DetailsViewName.TRUCK_REVIEWS},
             }) {
-                final JToggleButton button = new JToggleButton((String) tab[0], tab[1] == activeTab);
+                final JToggleButton button =
+                        new JToggleButton((String) tab[0], tab[1] == activeTab);
                 button.putClientProperty(FlatClientProperties.BUTTON_TYPE,
                         FlatClientProperties.BUTTON_TYPE_TAB);
                 button.addActionListener(e -> navigate.accept((DetailsViewName) tab[1]));
@@ -199,7 +204,8 @@ final class TestCards {
                 final List<Review> reviews = truck.getReviews();
                 final double overall = TestUi.average(reviews, Category.OVERALL);
                 TestUi.add(body, TestUi.heading(overall < 0 ? "No reviews yet"
-                        : String.format("%.1f stars (%d reviews)", overall, reviews.size()), 15f), 2);
+                        : String.format("%.1f stars (%d reviews)", overall, reviews.size()),
+                        15f), 2);
                 TestUi.add(body, TestUi.muted("<summary of reviews> (the Generate a review "
                         + "summary use case)"), 8);
                 final PriceRange range = truck.getPriceRange();
@@ -531,7 +537,8 @@ final class TestCards {
             final JButton importButton = TestUi.primary("Import reviews");
             importButton.addActionListener(e -> {
                 banner.clear();
-                controller.execute(session.getUsername(), String.valueOf(listing.getSelectedItem()));
+                controller.execute(session.getUsername(),
+                        String.valueOf(listing.getSelectedItem()));
             });
             viewModel.addListener(() -> {
                 final ImportGoogleReviewsState state = viewModel.getState();

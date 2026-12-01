@@ -2,13 +2,16 @@ package app;
 
 import data_access.InMemoryReviewDataAccessObject;
 import entities.FoodTruck;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * TEMPORARY, LOCAL TESTING ONLY. Who the tester is "logged in" as and which
+ * TEMPORARY TEST UI (part of ReviewTestApp; not meant to be merged as-is).
+ *
+ * <p>Who the tester is "logged in" as and which
  * truck is selected, shared by every card in the details pane.
  *
  * <p>The Log in use case belongs to a teammate, so this stands in for it.

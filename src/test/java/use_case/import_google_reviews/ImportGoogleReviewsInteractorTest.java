@@ -12,12 +12,13 @@ import entities.Location;
 import entities.Review;
 import entities.User;
 import entities.UserType;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 
 class ImportGoogleReviewsInteractorTest {
 

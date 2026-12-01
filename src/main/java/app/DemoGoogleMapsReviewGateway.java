@@ -1,15 +1,18 @@
 package app;
 
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
 import use_case.import_google_reviews.GoogleMapsReviewData;
 import use_case.import_google_reviews.GoogleMapsReviewGateway;
 import use_case.import_google_reviews.ListingNotFoundException;
 import use_case.import_google_reviews.ReviewImportException;
 
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * TEMPORARY, LOCAL TESTING ONLY. A fake Google Maps gateway with canned
+ * TEMPORARY TEST UI (part of ReviewTestApp; not meant to be merged as-is).
+ *
+ * <p>A fake Google Maps gateway with canned
  * listings, so the import use case can be tried without an API key.
  *
  * <ul>

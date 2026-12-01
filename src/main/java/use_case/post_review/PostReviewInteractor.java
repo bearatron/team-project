@@ -5,6 +5,9 @@ import entities.FoodTruck;
 import entities.Review;
 import entities.User;
 import entities.UserType;
+import use_case.image_storage.ImageStorage;
+import use_case.image_storage.ImageStorageException;
+
 import java.awt.Image;
 import java.io.File;
 import java.time.Clock;
@@ -14,8 +17,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import use_case.image_storage.ImageStorage;
-import use_case.image_storage.ImageStorageException;
 
 /**
  * The interactor for the Post a Review use case, which also attaches any
