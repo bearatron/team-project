@@ -1,36 +1,22 @@
 package app;
 
+import data_access.FileTruckDataAccessObject;
 import data_access.InMemoryFoodTruckDataAccessObject;
 import entities.FoodTruck;
 import entities.Location;
-import interface_adapter.add_menu_item.AddMenuItemController;
-import interface_adapter.add_menu_item.AddMenuItemPresenter;
-import interface_adapter.add_menu_item.AddMenuItemViewModel;
-import java.awt.CardLayout;
-import java.util.List;
-import javax.swing.JFrame;
-import javax.swing.JPanel;
-import javax.swing.WindowConstants;
-import use_case.add_menu_item.AddMenuItemInputBoundary;
-import use_case.add_menu_item.AddMenuItemInteractor;
-import use_case.add_menu_item.AddMenuItemOutputBoundary;
-import view.AddMenuItemView;
-import data_access.FileTruckDataAccessObject;
 import interface_adapter.AppViewName;
 import interface_adapter.ViewManagerModel;
-import interface_adapter.details.DetailsState;
-import interface_adapter.details.DetailsViewModel;
-import interface_adapter.details.DetailsViewName;
-import interface_adapter.map.MapController;
-import interface_adapter.map.MapPresenter;
-import interface_adapter.map.MapViewModel;
-import use_case.map.MapInputBoundary;
-import use_case.map.MapInteractor;
-import use_case.map.MapOutputBoundary;
+import interface_adapter.add_menu_item.*;
+import interface_adapter.details.*;
+import interface_adapter.map.*;
+import interface_adapter.test.TestViewModel;
+import use_case.add_menu_item.*;
+import use_case.map.*;
 import view.*;
 import view.map.MapView;
 
 import java.awt.*;
+import java.util.List;
 import javax.swing.*;
 
 /**
@@ -44,21 +30,20 @@ import javax.swing.*;
  * and call {@link #build()} last.
  */
 public class AppBuilder {
-    static final double MAP_VIEW_SIZE = 0.6;
+    static final double MAP_VIEW_SIZE = 0.5;
     // Temporary until signup/login exist: every action runs as this owner
     private static final String DEMO_OWNER = "owner";
 
     // DAOs
     final FileTruckDataAccessObject fileTruckDataAccessObject;
-    private final JPanel cardPanel = new JPanel();
-    private final CardLayout cardLayout = new CardLayout();
+    private final InMemoryFoodTruckDataAccessObject foodTruckDataAccessObject =
+            new InMemoryFoodTruckDataAccessObject();
 
+    // Root view for app
     private final ViewManagerModel viewManagerModel;
     private final ViewManager viewManager;
     private final CardLayout rootLayout;
     private final JPanel rootPanel;
-    private final InMemoryFoodTruckDataAccessObject foodTruckDataAccessObject =
-            new InMemoryFoodTruckDataAccessObject();
 
     // dual panel: left = map, right = details
     private MapViewModel mapViewModel;
@@ -66,7 +51,9 @@ public class AppBuilder {
     private DetailsViewModel detailsViewModel;
     private DetailsView detailsView;
 
-    // login and signup views go here when implemented
+    private TestViewModel testViewModel;
+    private TestView testView;
+
     private AddMenuItemViewModel addMenuItemViewModel;
     private AddMenuItemView addMenuItemView;
 
@@ -82,7 +69,6 @@ public class AppBuilder {
         viewManager = new ViewManager(rootPanel, rootLayout, viewManagerModel);
 
         fileTruckDataAccessObject = new FileTruckDataAccessObject("locations.csv");
-        cardPanel.setLayout(cardLayout);
 
         // Temporary sample data until trucks can be registered through signup
         foodTruckDataAccessObject.addTruck(DEMO_OWNER, new FoodTruck("Food Truck 1",
@@ -110,14 +96,20 @@ public class AppBuilder {
         detailsViewModel = new DetailsViewModel();
         detailsView = new DetailsView(detailsViewModel);
 
-        JPanel testView = new TestView(mapViewModel);
-        detailsView.addView(testView, DetailsViewName.TEST);
-
-        // when implemented:
-        // detailsView.addView(truckOverviewView, DetailsViewName.TRUCK_OVERVIEW), etc.
-
-        detailsViewModel.getState().setCurrentViewName(DetailsViewName.TEST);
+        detailsViewModel.getState().setCurrentViewName("");
         detailsViewModel.notifyStateChanged();
+        return this;
+    }
+
+    /**
+     * Adds a test view to the details panel.
+     *
+     * @return this builder
+     */
+    public AppBuilder addTestView() {
+        testViewModel = new TestViewModel();
+        testView = new TestView(testViewModel, mapViewModel);
+        detailsView.addView(testView, TestViewModel.VIEW_NAME);
         return this;
     }
 
@@ -130,7 +122,7 @@ public class AppBuilder {
         addMenuItemViewModel = new AddMenuItemViewModel();
         addMenuItemView = new AddMenuItemView(addMenuItemViewModel);
         addMenuItemView.setUsername(DEMO_OWNER);
-        cardPanel.add(addMenuItemView, AddMenuItemViewModel.VIEW_NAME);
+        detailsView.addView(addMenuItemView, AddMenuItemViewModel.VIEW_NAME);
         return this;
     }
 
@@ -170,8 +162,6 @@ public class AppBuilder {
         return this;
     }
 
-    // when implemented: addLoginView(), addSignupView()
-
     /**
      * Builds the main window and shows the dual pane view.
      * {@link #addMapView()} and {@link #addDetailsView()} must be called first.
@@ -180,9 +170,6 @@ public class AppBuilder {
      */
     public JFrame build() {
         rootPanel.add(buildDualPane(), AppViewName.DUAL_PANE.toString());
-        // when implemented:
-        // rootPanel.add(view, AppViewName.LOGIN.toString());
-        // rootPanel.add(view, AppViewName.SIGNUP.toString());
 
         final JFrame application = new JFrame("UofT Food Truck Finder");
         application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);

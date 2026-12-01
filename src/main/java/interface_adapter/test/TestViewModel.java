@@ -1,7 +1,5 @@
 package interface_adapter.test;
 
-import interface_adapter.details.DetailsViewName;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -10,7 +8,7 @@ import java.util.List;
  */
 public class TestViewModel {
     private int num;
-    public static final DetailsViewName VIEW_NAME = DetailsViewName.TEST;
+    public static final String VIEW_NAME = "testing view";
     private final List<TestViewModelListener> listeners = new ArrayList<>();
 
     public int getNum() {
