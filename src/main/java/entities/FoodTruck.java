@@ -38,15 +38,6 @@ public class FoodTruck {
     }
 
     /**
-     * Add a MenuItem to the given menu of a FoodTruck.
-     *
-     * @param item the menu item to add
-     */
-    public void addItem(MenuItem item) {
-        menu.add(item);
-    }
-
-    /**
      * Add a review from a user to a given FoodTruck.
      *
      * @param review the review to add
