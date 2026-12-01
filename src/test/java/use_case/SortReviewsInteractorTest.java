@@ -30,10 +30,10 @@ class SortReviewsInteractorTest {
         throw new IllegalStateException("Category needs a value that is not OVERALL for these tests");
     }
 
-    private static Review rated(Category category, int score, LocalDateTime time) {
+    private static Review rated(int score, LocalDateTime time) {
         Map<Category, Integer> ratings = new HashMap<>();
         ratings.put(Category.OVERALL, 3);
-        ratings.put(category, score);
+        ratings.put(SortReviewsInteractorTest.OTHER, score);
         return Review.fromGoogleMaps("Reviewer", ratings, null, null, time);
     }
 
@@ -51,8 +51,8 @@ class SortReviewsInteractorTest {
     }
     private static class MockDataAccess implements SortReviewsDataAccessInterface {
         private final Map<String, FoodTruck> trucks = new HashMap<>();
-        void add(String truckId, FoodTruck truck) {
-            trucks.put(truckId, truck);
+        void add(FoodTruck truck) {
+            trucks.put("t1", truck);
         }
 
         @Override
@@ -80,21 +80,21 @@ class SortReviewsInteractorTest {
         }
     }
 
-    private static RecordingPresenter run(FoodTruck truck, Category category, SortDirection direction) {
+    private static RecordingPresenter run(FoodTruck truck, SortDirection direction) {
         MockDataAccess data = new MockDataAccess();
-        data.add("t1", truck);
+        data.add(truck);
         RecordingPresenter presenter = new RecordingPresenter();
-        new SortReviewsInteractor(data, presenter).execute(new SortReviewsInputData("t1", category, direction));
+        new SortReviewsInteractor(data, presenter).execute(new SortReviewsInputData("t1", SortReviewsInteractorTest.OTHER, direction));
         return presenter;
     }
 
     @Test
     void highestFirstOrdersDescending() {
-        Review two = rated(OTHER, 2, JAN);
-        Review five = rated(OTHER, 5, JAN);
-        Review three = rated(OTHER, 3, JAN);
+        Review two = rated(2, JAN);
+        Review five = rated(5, JAN);
+        Review three = rated(3, JAN);
 
-        RecordingPresenter presenter = run(truckWith(two, five, three), OTHER, SortDirection.HIGHEST_FIRST);
+        RecordingPresenter presenter = run(truckWith(two, five, three), SortDirection.HIGHEST_FIRST);
 
         assertNull(presenter.error);
         assertEquals(List.of(five, three, two), presenter.output.getReviews());
@@ -102,16 +102,16 @@ class SortReviewsInteractorTest {
 
     @Test
     void outputRecordsCategorySorting() {
-        RecordingPresenter presenter = run(truckWith(rated(OTHER, 4, JAN)), OTHER, SortDirection.HIGHEST_FIRST);
+        RecordingPresenter presenter = run(truckWith(rated(4, JAN)), SortDirection.HIGHEST_FIRST);
         assertEquals(OTHER, presenter.output.getCategory());
     }
 
     @Test
     void unratedReviewsComeLast() {
         Review newerUnrated = unrated(JUN);
-        Review olderRated = rated(OTHER, 1, JAN);
+        Review olderRated = rated(1, JAN);
 
-        RecordingPresenter presenter = run(truckWith(newerUnrated, olderRated), OTHER, SortDirection.HIGHEST_FIRST);
+        RecordingPresenter presenter = run(truckWith(newerUnrated, olderRated), SortDirection.HIGHEST_FIRST);
         assertEquals(List.of(olderRated, newerUnrated), presenter.output.getReviews());
     }
 
@@ -120,27 +120,27 @@ class SortReviewsInteractorTest {
         Review older = unrated(JAN);
         Review newer = unrated(JUN);
 
-        RecordingPresenter presenter = run(truckWith(older, newer), OTHER, SortDirection.HIGHEST_FIRST);
+        RecordingPresenter presenter = run(truckWith(older, newer), SortDirection.HIGHEST_FIRST);
         assertEquals(List.of(newer, older), presenter.output.getReviews());
     }
 
     @Test
     void tiesBrokenByNewestFirst() {
-        Review older = rated(OTHER, 4, JAN);
-        Review middle = rated(OTHER, 4, MAR);
-        Review newer = rated(OTHER, 4, JUN);
+        Review older = rated(4, JAN);
+        Review middle = rated(4, MAR);
+        Review newer = rated(4, JUN);
 
         FoodTruck truck = truckWith(older, newer, middle);
 
         assertEquals(List.of(newer, middle, older),
-                run(truck, OTHER, SortDirection.HIGHEST_FIRST).output.getReviews());
+                run(truck, SortDirection.HIGHEST_FIRST).output.getReviews());
         assertEquals(List.of(newer, middle, older),
-                run(truck, OTHER, SortDirection.LOWEST_FIRST).output.getReviews());
+                run(truck, SortDirection.LOWEST_FIRST).output.getReviews());
     }
 
     @Test
     void truckWithNoReviewsGivesEmptyList() {
-        RecordingPresenter presenter = run(truckWith(), OTHER, SortDirection.HIGHEST_FIRST);
+        RecordingPresenter presenter = run(truckWith(), SortDirection.HIGHEST_FIRST);
 
         assertNull(presenter.error);
         assertTrue(presenter.output.getReviews().isEmpty());
@@ -169,7 +169,7 @@ class SortReviewsInteractorTest {
     @Test
     void missingCategoryOrDirectionCallsFailView() {
         MockDataAccess data = new MockDataAccess();
-        data.add("t1", truckWith());
+        data.add(truckWith());
 
         RecordingPresenter noCategory = new RecordingPresenter();
         new SortReviewsInteractor(data, noCategory)
