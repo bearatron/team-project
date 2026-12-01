@@ -8,7 +8,12 @@ import entities.Reply;
 import entities.Review;
 import entities.User;
 import entities.UserType;
+import org.apache.commons.lang3.tuple.Pair;
+
 import java.math.BigDecimal;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -17,10 +22,7 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * SQLite database wrapper where all persisting data is stored.
@@ -28,6 +30,8 @@ import java.util.Map;
 public class DataBase {
 
     private final String path;
+
+    private final SecureRandom random = new SecureRandom();
 
     /**
      * Creates a database wrapper for the given path.
@@ -65,6 +69,47 @@ public class DataBase {
             UserType userType = UserType.values()[results.getInt("user_type")];
 
             return new User(username, userType);
+        }
+    }
+
+    /**
+     * Saves a new {@code User} to the database.
+     *
+     * @param user the user to save
+     * @param password the user's password
+     * @throws SQLException if a database access error occurs
+     */
+    public void storeUser(User user, String password) throws SQLException {
+        Pair<String, String> hashSaltPair = hashPassword(password);
+        String hashedPassword = hashSaltPair.getLeft();
+        String salt = hashSaltPair.getRight();
+
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO users (username, password, salt, user_type) VALUES (?, ?, ?, ?)"
+            );
+            statement.setString(1, user.getUserName());
+            statement.setString(2, hashedPassword);
+            statement.setString(3, salt);
+            statement.setInt(4, user.getUserType().ordinal());
+            statement.executeUpdate();
+        }
+    }
+
+    private Pair<String, String> hashPassword(String password) {
+        byte[] salt = new byte[16];
+        random.nextBytes(salt);
+
+        try {
+            MessageDigest messageDigest = MessageDigest.getInstance("SHA-256");
+            messageDigest.update(salt);
+            byte[] hash = messageDigest.digest(password.getBytes());
+
+            String saltStr = Base64.getEncoder().encodeToString(salt);
+            String hashStr = Base64.getEncoder().encodeToString(hash);
+            return Pair.of(hashStr, saltStr);
+        } catch (NoSuchAlgorithmException error) {
+            throw new AssertionError("SHA-256 needed for the program");
         }
     }
 
