@@ -5,9 +5,16 @@ import interface_adapter.add_menu_item.AddMenuItemController;
 import interface_adapter.add_menu_item.AddMenuItemState;
 import interface_adapter.add_menu_item.AddMenuItemViewModel;
 import interface_adapter.add_menu_item.AddMenuItemViewModelListener;
-
-import java.awt.*;
-import javax.swing.*;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.GridLayout;
+import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
 import javax.swing.text.AbstractDocument;
 
 /**
