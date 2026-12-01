@@ -1,0 +1,12 @@
+id,author,associated_truck,text_review,outside_review,time_posted
+1,Bob,Smoke & Spice,Brisket was tender and the line moved fast.,0,1793709000
+2,Alice,Smoke & Spice,Mac & cheese is the best thing on campus. Portions are generous.,0,1793883900
+3,Sam P.,Smoke & Spice,"Solid BBQ, a bit pricey.",1,1789408800
+4,James,Smoke & Spice,,0,1794311100
+5,Bob,Noodle Wagon,Pad Thai had great flavour but the wait was long.,0,1793967300
+6,Priya,Noodle Wagon,Veggie ramen hit the spot on a cold day.,0,1794505200
+7,Jordan L.,Noodle Wagon,"Friendly staff, decent noodles.",1,1787425800
+8,Alice,Taco Loco,Tacos al pastor were fresh and cheap.,0,1794144000
+9,James,Taco Loco,Burrito was a bit dry.,0,1794657600
+10,Priya,Taco Loco,,0,1795012200
+11,Maria G.,Taco Loco,Best tacos near campus!,1,1790971200
