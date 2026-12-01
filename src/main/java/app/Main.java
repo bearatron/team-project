@@ -8,7 +8,7 @@ import javax.swing.*;
 public class Main {
 
     /**
-     * Builds the application window and displays it.
+     * Builds and runs the application.
      *
      * @param args the command-line arguments (unused)
      */
@@ -20,7 +20,10 @@ public class Main {
                 .addMapView()
                 .addDetailsView()
                 .addMapUseCase()
+                .addAddMenuItemView()
+                .addAddMenuItemUseCase()
                 .build();
+
         application.pack();
         application.setLocationRelativeTo(null);
         application.setVisible(true);

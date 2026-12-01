@@ -1,5 +1,20 @@
 package app;
 
+import data_access.InMemoryFoodTruckDataAccessObject;
+import entities.FoodTruck;
+import entities.Location;
+import interface_adapter.add_menu_item.AddMenuItemController;
+import interface_adapter.add_menu_item.AddMenuItemPresenter;
+import interface_adapter.add_menu_item.AddMenuItemViewModel;
+import java.awt.CardLayout;
+import java.util.List;
+import javax.swing.JFrame;
+import javax.swing.JPanel;
+import javax.swing.WindowConstants;
+import use_case.add_menu_item.AddMenuItemInputBoundary;
+import use_case.add_menu_item.AddMenuItemInteractor;
+import use_case.add_menu_item.AddMenuItemOutputBoundary;
+import view.AddMenuItemView;
 import data_access.FileTruckDataAccessObject;
 import interface_adapter.AppViewName;
 import interface_adapter.ViewManagerModel;
@@ -30,14 +45,20 @@ import javax.swing.*;
  */
 public class AppBuilder {
     static final double MAP_VIEW_SIZE = 0.6;
+    // Temporary until signup/login exist: every action runs as this owner
+    private static final String DEMO_OWNER = "owner";
 
     // DAOs
     final FileTruckDataAccessObject fileTruckDataAccessObject;
+    private final JPanel cardPanel = new JPanel();
+    private final CardLayout cardLayout = new CardLayout();
 
     private final ViewManagerModel viewManagerModel;
     private final ViewManager viewManager;
     private final CardLayout rootLayout;
     private final JPanel rootPanel;
+    private final InMemoryFoodTruckDataAccessObject foodTruckDataAccessObject =
+            new InMemoryFoodTruckDataAccessObject();
 
     // dual panel: left = map, right = details
     private MapViewModel mapViewModel;
@@ -46,9 +67,11 @@ public class AppBuilder {
     private DetailsView detailsView;
 
     // login and signup views go here when implemented
+    private AddMenuItemViewModel addMenuItemViewModel;
+    private AddMenuItemView addMenuItemView;
 
     /**
-     * AppBuilder constructor.
+     * Creates a new AppBuilder.
      */
     public AppBuilder() {
         rootPanel = new JPanel();
@@ -59,6 +82,11 @@ public class AppBuilder {
         viewManager = new ViewManager(rootPanel, rootLayout, viewManagerModel);
 
         fileTruckDataAccessObject = new FileTruckDataAccessObject("locations.csv");
+        cardPanel.setLayout(cardLayout);
+
+        // Temporary sample data until trucks can be registered through signup
+        foodTruckDataAccessObject.addTruck(DEMO_OWNER, new FoodTruck("Food Truck 1",
+                new Location(43.66, -79.39), List.of("Korean"), List.of()));
     }
 
     /**
@@ -94,6 +122,19 @@ public class AppBuilder {
     }
 
     /**
+     * Adds the Add Menu Item view to the application.
+     *
+     * @return this builder
+     */
+    public AppBuilder addAddMenuItemView() {
+        addMenuItemViewModel = new AddMenuItemViewModel();
+        addMenuItemView = new AddMenuItemView(addMenuItemViewModel);
+        addMenuItemView.setUsername(DEMO_OWNER);
+        cardPanel.add(addMenuItemView, AddMenuItemViewModel.VIEW_NAME);
+        return this;
+    }
+
+    /**
      * Adds the Map Use Case, which loads the trucks shown on the map.
      * {@link #addMapView()} must be called first.
      *
@@ -108,6 +149,24 @@ public class AppBuilder {
 
         MapController controller = new MapController(interactor);
         mapView.setMapController(controller);
+        return this;
+    }
+
+    /**
+     * Adds the Add Menu Item use case to the application.
+     * Must be called after {@link #addAddMenuItemView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addAddMenuItemUseCase() {
+        final AddMenuItemOutputBoundary addMenuItemPresenter =
+                new AddMenuItemPresenter(addMenuItemViewModel);
+        final AddMenuItemInputBoundary addMenuItemInteractor =
+                new AddMenuItemInteractor(foodTruckDataAccessObject, addMenuItemPresenter);
+
+        final AddMenuItemController addMenuItemController =
+                new AddMenuItemController(addMenuItemInteractor);
+        addMenuItemView.setController(addMenuItemController);
         return this;
     }
 
