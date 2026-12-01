@@ -243,13 +243,19 @@ public class DataBase {
                     "SELECT id FROM reviews WHERE associated_truck = ?"
             );
             statementDeleteRelated.setString(1, truckName);
-            ResultSet results = statementDeleteRelated.executeQuery();
 
-            while (results.next()) {
-                int reviewId = results.getInt("id");
+            List<Integer> reviewIds = new ArrayList<>();
+            try (ResultSet results = statementDeleteRelated.executeQuery()) {
+                while (results.next()) {
+                    reviewIds.add(results.getInt("id"));
+                }
+            }
+
+            for (int reviewId : reviewIds) {
                 deleteRatings(reviewId);
                 deleteReplys(reviewId);
             }
+
 
             PreparedStatement statementDeleteReviews = connection.prepareStatement(
                     "DELETE FROM reviews WHERE associated_truck = ?"
@@ -267,7 +273,7 @@ public class DataBase {
 
             for (Review review : reviews) {
                 statement.setString(1, review.getAuthorName());
-                statement.setString(1, truckName);
+                statement.setString(2, truckName);
                 statement.setString(3, review.getText());
                 statement.setBoolean(4, review.isImported());
                 statement.setInt(5, (int) review.getTimePosted()
@@ -277,9 +283,12 @@ public class DataBase {
 
                 ResultSet key = statement.getGeneratedKeys();
                 if (key.next()) {
-                    int reviewId = key.getInt("id");
+                    int reviewId = key.getInt(1);
                     storeRatings(reviewId, review.getRatings());
-                    storeReplys(reviewId, List.of(review.getReply()));
+
+                    if (review.getReply() != null) {
+                        storeReplys(reviewId, List.of(review.getReply()));
+                    }
                 }
             }
         }
@@ -445,7 +454,7 @@ public class DataBase {
     public void deleteTruck(FoodTruck truck) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
-                    "DELETE FROM food_trucks WHERE truck_name = ?"
+                    "DELETE FROM food_trucks WHERE name = ?"
             );
             statement.setString(1, truck.getName());
             statement.executeUpdate();
@@ -459,7 +468,7 @@ public class DataBase {
     private void storeTruck(FoodTruck truck, User owner) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
-                    "INSERT INTO food_trucks (truck_name, owner, latitude, longitude) VALUES (?, ?, ?, ?)"
+                    "INSERT INTO food_trucks (name, owner, latitude, longitude) VALUES (?, ?, ?, ?)"
             );
             statement.setString(1, truck.getName());
             statement.setString(2, owner.getUserName());

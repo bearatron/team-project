@@ -1,14 +1,12 @@
 import data_access.DataBase;
-import entities.Location;
-import entities.MenuItem;
-import entities.FoodTruck;
-import entities.User;
-import entities.UserType;
+import entities.*;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -89,6 +87,23 @@ public class DataBaseTest {
         DataBase database = new DataBase("src/test/java/mock_database.db");
         FoodTruck foodTruck = database.getTruck("not-real!");
         assertNull(foodTruck);
+    }
+
+    @Test
+    void saveTruck() throws SQLException {
+        FoodTruck truck = new FoodTruck(
+                "Craig's Fried Chicken", new Location(1.0, 2.0), List.of("Fried Chicken"), List.of()
+                );
+
+        truck.addItem(new MenuItem("Ultra deep fried chicken", "The most deep chicken in the county", new BigDecimal("12.50")));
+        truck.addItem(new MenuItem("Ultra deep fried chicken sandwich", "The most deep chicken sandwich in the county", new BigDecimal("15.00")));
+
+        User user = new User("James", UserType.REVIEWER);
+        Review review = Review.fromInApp(user, Map.of(Category.OVERALL, 3, Category.FOOD_QUALITY, 2, Category.SERVICE, 5, Category.VALUE_FOR_MONEY, 1), "Food was mid ngl", List.of(), LocalDateTime.now());
+        truck.addReview(review);
+
+        DataBase database = new DataBase("src/test/java/init_database.db");
+        database.saveTruck(truck, new User("Craig", UserType.OWNER));
     }
 }
 
