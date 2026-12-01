@@ -161,6 +161,24 @@ public class FoodTruck {
     }
 
     /**
+     * Removes the menu item with the given name from this food truck's menu.
+     * Names are compared case-insensitively.
+     *
+     * @param name the name of the menu item to remove
+     * @throws IllegalArgumentException if name is null or no item with that
+     *     name is on the menu
+     */
+    public void removeMenuItem(String name) {
+        if (name == null) {
+            throw new IllegalArgumentException("Menu item name cannot be null");
+        }
+        boolean removed = menu.removeIf(item -> item.getName().equalsIgnoreCase(name));
+        if (!removed) {
+            throw new IllegalArgumentException("Menu item not found: " + name);
+        }
+    }
+
+    /**
      * Returns a read-only view of this food truck's menu.
      *
      * @return the menu items
