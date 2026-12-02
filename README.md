@@ -39,10 +39,10 @@ Informal list of features. Details specified in [user stories](#user-stories) an
 1. log in/log out - reviewer or food truck owner
 2. sign up - account creation
     - a food truck is automatically associated with an owner account when it is made
-3. see where food trucks are on a map and pick one to view info
+3. see where food trucks are on a map and pick one to views info
     - custom API for location of food trucks
-4. view details of a food truck: name, cuisine, price range, menu, images, reviews
-5. view summary of a food truck's reviews (LLM api)
+4. views details of a food truck: name, cuisine, price range, menu, images, reviews
+5. views summary of a food truck's reviews (LLM api)
 6. post a review to a food truck with rating or images
     - rating out of 5
     - optional written review
@@ -54,7 +54,7 @@ Informal list of features. Details specified in [user stories](#user-stories) an
 10. food truck owners can import reviews from Google Maps API
 
 ### Stretch
-1. view most active/popular users based on reviewers
+1. views most active/popular users based on reviewers
 2. followers
 3. see user's review history
 4. report a food truck
@@ -86,7 +86,7 @@ MVP user stories listed below
 
 ### Map and Food Truck Overview
 - As a user, I want to see food trucks on a map of campus, so I can find one close to where I am.
-- As a user, I want to view a food truck's details, so I can decide whether to go there.
+- As a user, I want to views a food truck's details, so I can decide whether to go there.
 
 ### Reviews
 
@@ -98,7 +98,7 @@ Writing and editing reviews
 - (stretch): As a reviewer, I want to delete my review, so I can remove it.
 
 Viewing reviews
-- As a user, I want to view a food truck's reviews, so I can see what other people think.
+- As a user, I want to views a food truck's reviews, so I can see what other people think.
 - As a user, I want to sort a food truck's reviews by a specific rating category, so I can focus on what matters most to me.
 - As a user, I want to see a summary of a food truck's reviews, so I can understand what people think without reading them all.
 
@@ -393,7 +393,7 @@ Data access interfaces that allow the use cases to access external services
 - **Save:** Given an image file that has already passed validation by the calling use case, store it exactly once under a unique ID and return its path. If the write fails, remove any partial file, report a storage error and leave nothing behind.
 - **Delete:** Given an image path, delete the stored file. If deletion fails, report the failure so the caller can still remove the `Image` record and queue the file for later cleanup.
 - **Open question:** Should thumbnails be generated?
-- Resolving paths for display, caching and placeholder images for missing files are view and framework concerns, not part of this interface.
+- Resolving paths for display, caching and placeholder images for missing files are views and framework concerns, not part of this interface.
 
 ### Review summary generator
 
@@ -408,7 +408,7 @@ Data access interfaces that allow the use cases to access external services
 ### Aggregate ratings
 
 - For each category, return the average of the ratings that are present (rounded to two decimal places), plus the number of ratings used.
-- A truck with no ratings in a category has no average for it (shown as "No ratings yet" by the view), which avoids division by zero.
+- A truck with no ratings in a category has no average for it (shown as "No ratings yet" by the views), which avoids division by zero.
 - Reviews missing a category are excluded from that category's average.
 - **Note:** Imported reviews only count toward the average calculation for the `OVERALL` category.
 

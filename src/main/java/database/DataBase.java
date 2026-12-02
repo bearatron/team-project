@@ -1,13 +1,13 @@
-package data_access;
+package database;
 
-import entities.Category;
-import entities.FoodTruck;
-import entities.Location;
-import entities.MenuItem;
-import entities.Reply;
-import entities.Review;
-import entities.User;
-import entities.UserType;
+import entity.Category;
+import entity.FoodTruck;
+import entity.Location;
+import entity.MenuItem;
+import entity.Reply;
+import entity.Review;
+import entity.User;
+import entity.UserType;
 import java.math.BigDecimal;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;

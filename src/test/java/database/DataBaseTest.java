@@ -1,4 +1,4 @@
-package data_access;
+package database;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 

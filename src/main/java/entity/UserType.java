@@ -1,4 +1,4 @@
-package entities;
+package entity;
 
 /**
  * Represents the possible types of users.
