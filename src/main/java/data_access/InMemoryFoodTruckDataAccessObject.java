@@ -4,11 +4,14 @@ import entities.FoodTruck;
 import java.util.HashMap;
 import java.util.Map;
 import use_case.add_menu_item.AddMenuItemDataAccessInterface;
+import use_case.sort_reviews.SortReviewsDataAccessInterface;
+import use_case.sort_reviews.TruckNotFoundException;
 
 /**
  * Stores food trucks in memory, keyed by owner username.
  */
-public class InMemoryFoodTruckDataAccessObject implements AddMenuItemDataAccessInterface {
+public class InMemoryFoodTruckDataAccessObject implements AddMenuItemDataAccessInterface,
+        SortReviewsDataAccessInterface {
     private final Map<String, FoodTruck> trucksByOwner = new HashMap<>();
 
     /**
@@ -29,5 +32,14 @@ public class InMemoryFoodTruckDataAccessObject implements AddMenuItemDataAccessI
     @Override
     public void save(FoodTruck truck) {
         // Trucks are already stored in the map, so nothing else is needed.
+    }
+
+    @Override
+    public FoodTruck findById(String truckId) {
+        final FoodTruck truck = trucksByOwner.get(truckId);
+        if (truck == null) {
+            throw new TruckNotFoundException(truckId);
+        }
+        return truck;
     }
 }
