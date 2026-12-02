@@ -6,7 +6,6 @@ import entities.FoodTruck;
 import entities.MenuItem;
 import entities.PriceRange;
 import entities.Review;
-import interface_adapter.details.DetailsViewName;
 import interface_adapter.import_google_reviews.ImportGoogleReviewsController;
 import interface_adapter.import_google_reviews.ImportGoogleReviewsState;
 import interface_adapter.import_google_reviews.ImportGoogleReviewsViewModel;
@@ -56,6 +55,18 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 final class TestCards {
 
     private TestCards() {
+    }
+
+    /** The names of the cards in the details pane, like each view model's VIEW_NAME. */
+    static final class Views {
+        static final String TRUCK_LIST = "truck list";
+        static final String TRUCK_OVERVIEW = "truck overview";
+        static final String TRUCK_MENU = "truck menu";
+        static final String TRUCK_REVIEWS = PostReviewViewModel.VIEW_NAME;
+        static final String EDIT_TRUCK = ImportGoogleReviewsViewModel.VIEW_NAME;
+
+        private Views() {
+        }
     }
 
     /** Something that can be refreshed when it is about to be shown. */
@@ -125,8 +136,8 @@ final class TestCards {
         private final JPanel root = new JPanel(new BorderLayout(0, 10));
         private final JButton editMyTruck = new JButton("Edit my truck");
 
-        TruckPageCard(TestSession session, DetailsViewName activeTab,
-                      Consumer<DetailsViewName> navigate, Runnable showAllTrucks) {
+        TruckPageCard(TestSession session, String activeTab,
+                      Consumer<String> navigate, Runnable showAllTrucks) {
             this.session = session;
             final JButton back = new JButton("← All trucks");
             back.putClientProperty(FlatClientProperties.BUTTON_TYPE,
@@ -137,23 +148,23 @@ final class TestCards {
             tabs.setOpaque(false);
             final ButtonGroup group = new ButtonGroup();
             for (Object[] tab : new Object[][] {
-                {"Overview", DetailsViewName.TRUCK_OVERVIEW},
-                {"Menu", DetailsViewName.TRUCK_MENU},
-                {"Reviews", DetailsViewName.TRUCK_REVIEWS},
+                {"Overview", Views.TRUCK_OVERVIEW},
+                {"Menu", Views.TRUCK_MENU},
+                {"Reviews", Views.TRUCK_REVIEWS},
             }) {
                 final JToggleButton button =
-                        new JToggleButton((String) tab[0], tab[1] == activeTab);
+                        new JToggleButton((String) tab[0], tab[1].equals(activeTab));
                 button.putClientProperty(FlatClientProperties.BUTTON_TYPE,
                         FlatClientProperties.BUTTON_TYPE_TAB);
-                button.addActionListener(e -> navigate.accept((DetailsViewName) tab[1]));
+                button.addActionListener(e -> navigate.accept((String) tab[1]));
                 group.add(button);
                 tabs.add(button);
             }
-            if (activeTab == DetailsViewName.EDIT_TRUCK) {
+            if (Views.EDIT_TRUCK.equals(activeTab)) {
                 group.clearSelection();
             }
 
-            editMyTruck.addActionListener(e -> navigate.accept(DetailsViewName.EDIT_TRUCK));
+            editMyTruck.addActionListener(e -> navigate.accept(Views.EDIT_TRUCK));
             editMyTruck.setToolTipText("Only the truck's owner sees this");
             final JPanel actions = new JPanel(new BorderLayout());
             actions.setOpaque(false);
@@ -192,8 +203,8 @@ final class TestCards {
     static final class OverviewCard extends TruckPageCard {
         private final JPanel body = TestUi.stack();
 
-        OverviewCard(TestSession session, Consumer<DetailsViewName> navigate, Runnable back) {
-            super(session, DetailsViewName.TRUCK_OVERVIEW, navigate, back);
+        OverviewCard(TestSession session, Consumer<String> navigate, Runnable back) {
+            super(session, Views.TRUCK_OVERVIEW, navigate, back);
             setBody(scroll(body));
         }
 
@@ -238,8 +249,8 @@ final class TestCards {
     static final class MenuCard extends TruckPageCard {
         private final JPanel body = TestUi.stack();
 
-        MenuCard(TestSession session, Consumer<DetailsViewName> navigate, Runnable back) {
-            super(session, DetailsViewName.TRUCK_MENU, navigate, back);
+        MenuCard(TestSession session, Consumer<String> navigate, Runnable back) {
+            super(session, Views.TRUCK_MENU, navigate, back);
             setBody(scroll(body));
         }
 
@@ -280,9 +291,9 @@ final class TestCards {
         private final List<File> files = new ArrayList<>();
         private final JPanel previews = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
 
-        ReviewsCard(TestSession session, Consumer<DetailsViewName> navigate, Runnable back,
+        ReviewsCard(TestSession session, Consumer<String> navigate, Runnable back,
                     PostReviewController controller, PostReviewViewModel viewModel) {
-            super(session, DetailsViewName.TRUCK_REVIEWS, navigate, back);
+            super(session, Views.TRUCK_REVIEWS, navigate, back);
             innerPanel.setOpaque(false);
             innerPanel.add(buildList(), LIST);
             innerPanel.add(buildForm(controller), FORM);
@@ -528,10 +539,10 @@ final class TestCards {
     static final class EditTruckCard extends TruckPageCard {
         private final TestUi.Banner banner = new TestUi.Banner();
 
-        EditTruckCard(TestSession session, Consumer<DetailsViewName> navigate, Runnable back,
+        EditTruckCard(TestSession session, Consumer<String> navigate, Runnable back,
                       ImportGoogleReviewsController controller,
                       ImportGoogleReviewsViewModel viewModel) {
-            super(session, DetailsViewName.EDIT_TRUCK, navigate, back);
+            super(session, Views.EDIT_TRUCK, navigate, back);
             final JComboBox<String> listing = new JComboBox<>(DemoGoogleMapsReviewGateway.LISTINGS);
             listing.setEditable(true);
             final JButton importButton = TestUi.primary("Import reviews");

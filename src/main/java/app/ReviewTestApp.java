@@ -15,7 +15,6 @@ import entities.UserType;
 import interface_adapter.AppViewName;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.details.DetailsViewModel;
-import interface_adapter.details.DetailsViewName;
 import interface_adapter.import_google_reviews.ImportGoogleReviewsController;
 import interface_adapter.import_google_reviews.ImportGoogleReviewsPresenter;
 import interface_adapter.import_google_reviews.ImportGoogleReviewsViewModel;
@@ -51,6 +50,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import javax.swing.JButton;
@@ -90,7 +90,7 @@ public final class ReviewTestApp {
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
     private final MapViewModel mapViewModel = new MapViewModel();
     private final DetailsViewModel detailsViewModel = new DetailsViewModel();
-    private final Map<DetailsViewName, TestCards.Card> cards = new EnumMap<>(DetailsViewName.class);
+    private final Map<String, TestCards.Card> cards = new LinkedHashMap<>();
     private final FileTruckDataAccessObject truckFile =
             new FileTruckDataAccessObject("locations.csv");
 
@@ -155,7 +155,7 @@ public final class ReviewTestApp {
         mapViewModel.addListener(new MapViewModelListener() {
             @Override
             public void stateChanged() {
-                cards.get(DetailsViewName.TRUCK_LIST).refresh();
+                cards.get(TestCards.Views.TRUCK_LIST).refresh();
             }
 
             @Override
@@ -175,7 +175,7 @@ public final class ReviewTestApp {
         // Showing the dual pane makes Ethan's map load the trucks
         viewManagerModel.setState(AppViewName.DUAL_PANE);
         viewManagerModel.notifyViewChanged();
-        navigate(DetailsViewName.TRUCK_LIST);
+        navigate(TestCards.Views.TRUCK_LIST);
         return frame;
     }
 
@@ -192,15 +192,15 @@ public final class ReviewTestApp {
                         new ImportGoogleReviewsPresenter(importViewModel)));
 
         final Runnable showAllTrucks = () -> selectTruck(null);
-        cards.put(DetailsViewName.TRUCK_LIST,
+        cards.put(TestCards.Views.TRUCK_LIST,
                 new TestCards.TruckListCard(session, this::selectTruck));
-        cards.put(DetailsViewName.TRUCK_OVERVIEW,
+        cards.put(TestCards.Views.TRUCK_OVERVIEW,
                 new TestCards.OverviewCard(session, this::navigate, showAllTrucks));
-        cards.put(DetailsViewName.TRUCK_MENU,
+        cards.put(TestCards.Views.TRUCK_MENU,
                 new TestCards.MenuCard(session, this::navigate, showAllTrucks));
-        cards.put(DetailsViewName.TRUCK_REVIEWS, new TestCards.ReviewsCard(session, this::navigate,
+        cards.put(TestCards.Views.TRUCK_REVIEWS, new TestCards.ReviewsCard(session, this::navigate,
                 showAllTrucks, postReviewController, postReviewViewModel));
-        cards.put(DetailsViewName.EDIT_TRUCK, new TestCards.EditTruckCard(session, this::navigate,
+        cards.put(TestCards.Views.EDIT_TRUCK, new TestCards.EditTruckCard(session, this::navigate,
                 showAllTrucks, importController, importViewModel));
         cards.forEach((name, card) -> {
             card.component().setOpaque(false);
@@ -219,8 +219,8 @@ public final class ReviewTestApp {
                 session.setUsername(TEST_USERS[testingAs.getSelectedIndex()][0]));
         session.addListener(() -> {
             badge.setText("@" + session.getUsername());
-            if (currentView() == DetailsViewName.EDIT_TRUCK && !session.ownsSelectedTruck()) {
-                navigate(DetailsViewName.TRUCK_OVERVIEW);
+            if (TestCards.Views.EDIT_TRUCK.equals(currentView()) && !session.ownsSelectedTruck()) {
+                navigate(TestCards.Views.TRUCK_OVERVIEW);
             }
         });
 
@@ -262,27 +262,27 @@ public final class ReviewTestApp {
     private void onTruckSelected(String truckId) {
         session.setSelectedTruckId(truckId);
         if (truckId == null) {
-            navigate(DetailsViewName.TRUCK_LIST);
-        } else if (currentView() == DetailsViewName.TRUCK_LIST
-                || currentView() == DetailsViewName.EDIT_TRUCK) {
-            navigate(DetailsViewName.TRUCK_OVERVIEW);
+            navigate(TestCards.Views.TRUCK_LIST);
+        } else if (TestCards.Views.TRUCK_LIST.equals(currentView())
+                || TestCards.Views.EDIT_TRUCK.equals(currentView())) {
+            navigate(TestCards.Views.TRUCK_OVERVIEW);
         } else {
             currentCard().refresh();
         }
     }
 
-    private void navigate(DetailsViewName name) {
+    private void navigate(String name) {
         cards.get(name).refresh();
         detailsViewModel.getState().setCurrentViewName(name);
         detailsViewModel.notifyStateChanged();
     }
 
-    private DetailsViewName currentView() {
+    private String currentView() {
         return detailsViewModel.getState().getCurrentViewName();
     }
 
     private TestCards.Card currentCard() {
-        return cards.getOrDefault(currentView(), cards.get(DetailsViewName.TRUCK_LIST));
+        return cards.getOrDefault(currentView(), cards.get(TestCards.Views.TRUCK_LIST));
     }
 
     // Sample data
