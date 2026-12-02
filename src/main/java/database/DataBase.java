@@ -1,13 +1,7 @@
 package database;
 
-import entity.Category;
-import entity.FoodTruck;
-import entity.Location;
-import entity.MenuItem;
-import entity.Reply;
-import entity.Review;
-import entity.User;
-import entity.UserType;
+import entity.*;
+
 import java.math.BigDecimal;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -30,7 +24,7 @@ import org.apache.commons.lang3.tuple.Pair;
 /**
  * SQLite database wrapper where all persisting data is stored.
  */
-public class DataBase {
+public class DataBase implements FoodTruckStorage {
 
     private final String path;
 
@@ -418,5 +412,33 @@ public class DataBase {
         storeMenu(truck.getName(), truck.getMenu());
         storeReviews(truck.getName(), truck.getReviews());
         storeCuisines(truck.getName(), truck.getCuisineType());
+    }
+
+    @Override
+    public void saveFoodTruck(FoodTruck truck, User owner) {
+        try {
+            deleteTruck(truck);
+            storeTruck(truck, owner);
+        } catch (SQLException error) {
+            throw new RuntimeException("Database access failed.");
+        }
+    }
+
+    @Override
+    public void deleteFoodTruck(FoodTruck truck) {
+        try {
+            deleteTruck(truck);
+        } catch (SQLException error) {
+            throw new RuntimeException("Database access failed.");
+        }
+    }
+
+    @Override
+    public FoodTruck loadFoodTruck(String name) {
+        try {
+            return getTruck(name);
+        } catch (SQLException error) {
+            throw new RuntimeException("Database access failed.");
+        }
     }
 }
