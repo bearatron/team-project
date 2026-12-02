@@ -3,6 +3,7 @@ package use_case.add_menu_item;
 import entities.FoodTruck;
 import entities.MenuItem;
 import java.math.BigDecimal;
+import use_case.MenuItemInputValidator;
 
 /**
  * The interactor for the Add Menu Item use case.
@@ -32,68 +33,27 @@ public class AddMenuItemInteractor implements AddMenuItemInputBoundary {
             return;
         }
 
-        // 2. Validate the name
-        final String name = inputData.getName() == null ? "" : inputData.getName().trim();
-        if (name.isEmpty()) {
-            presenter.prepareFailView("Item name cannot be empty.");
+        // 2. Clean and validate the fields
+        final String name = MenuItemInputValidator.cleanName(inputData.getName());
+        final String description =
+                MenuItemInputValidator.cleanDescription(inputData.getDescription());
+        final BigDecimal price = MenuItemInputValidator.parsePrice(inputData.getPrice());
+        final String error = MenuItemInputValidator.findError(name, price, description);
+        if (error != null) {
+            presenter.prepareFailView(error);
             return;
         }
 
-        if (name.length() > MenuItem.MAX_NAME_LENGTH) {
-            presenter.prepareFailView("Item name must be at most "
-                    + MenuItem.MAX_NAME_LENGTH + " characters.");
-            return;
-        }
-
-        // 3. Validate the price
-        final BigDecimal price = parsePrice(inputData.getPrice());
-        if (price == null) {
-            presenter.prepareFailView("Price must be a number.");
-            return;
-        }
-        if (price.signum() <= 0) {
-            presenter.prepareFailView("Price must be greater than zero.");
-            return;
-        }
-
-        // 4. Check for a duplicate name
+        // 3. Check for a duplicate name
         if (truck.hasMenuItem(name)) {
             presenter.prepareFailView("An item named \"" + name + "\" already exists.");
             return;
         }
 
-        // 5. Add the item, save, and report success
-        String description = inputData.getDescription();
-        if (description == null) {
-            description = "";
-        }
-
-        if (description.length() > MenuItem.MAX_DESCRIPTION_LENGTH) {
-            presenter.prepareFailView("Description must be at most "
-                    + MenuItem.MAX_DESCRIPTION_LENGTH + " characters.");
-            return;
-        }
-
+        // 4. Add the item, save, and report success
         truck.addMenuItem(new MenuItem(name, description, price));
         dataAccess.save(truck);
 
         presenter.prepareSuccessView(new AddMenuItemOutputData(name, description, price));
-    }
-
-    /**
-     * Converts the price text to a number.
-     *
-     * @param priceText the price as typed by the user
-     * @return the price, or null if it is missing or not a number
-     */
-    private BigDecimal parsePrice(String priceText) {
-        if (priceText == null) {
-            return null;
-        }
-        try {
-            return new BigDecimal(priceText.trim());
-        } catch (NumberFormatException exception) {
-            return null;
-        }
     }
 }
