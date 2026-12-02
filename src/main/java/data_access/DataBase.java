@@ -179,12 +179,12 @@ public class DataBase {
         }
     }
 
-    private void storeReplys(int reviewId, List<Reply> replys) throws SQLException {
+    private void storeReplies(int reviewId, List<Reply> replies) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
-                    "INSERT INTO replys (review_id, response, time_posted) VALUES (?, ?, ?)"
+                    "INSERT INTO replies (review_id, response, time_posted) VALUES (?, ?, ?)"
             );
-            for (Reply reply : replys) {
+            for (Reply reply : replies) {
                 statement.setInt(1, reviewId);
                 statement.setString(2, reply.getText());
                 LocalDateTime timeStamp = reply.getTimestamp();
