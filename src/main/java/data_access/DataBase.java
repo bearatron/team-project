@@ -250,7 +250,10 @@ public class DataBase {
     private List<Review> getTruckReviews(String truckName) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
-                    "SELECT id, author, text_review, outside_review, time_posted FROM reviews WHERE associated_truck = ?"
+                    "SELECT id, author, text_review, outside_review, time_posted"
+                            + " FROM reviews"
+                            + " WHERE associated_truck = ?"
+                            + " ORDER BY time_posted DESC"
             );
             statement.setString(1, truckName);
             ResultSet results = statement.executeQuery();
