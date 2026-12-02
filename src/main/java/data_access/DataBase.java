@@ -287,7 +287,7 @@ public class DataBase {
                     storeRatings(reviewId, review.getRatings());
 
                     if (review.getReply() != null) {
-                        storeReplys(reviewId, List.of(review.getReply()));
+                        storeReplies(reviewId, List.of(review.getReply()));
                     }
                 }
             }
