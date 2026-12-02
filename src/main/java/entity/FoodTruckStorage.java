@@ -8,9 +8,11 @@ public interface FoodTruckStorage {
     /**
      * Saves the given truck replacing the current version.
      *
-     * @param truck the truck to be saved
+     * @param truck the truck to be saved, saving the user as well
+     * @param owner the owner of the truck
+     * @return weather or not the truck was stored (can fail if user does not exist)
      */
-    void saveFoodTruck(FoodTruck truck, User owner);
+    boolean saveFoodTruck(FoodTruck truck, User owner);
 
     /**
      * Deletes the given food truck from the storage.

@@ -50,7 +50,7 @@ public class DataBase implements FoodTruckStorage {
      * @return the matching {@code User}, or {@code null} if no user is found
      * @throws SQLException if a database access error occurs
      */
-    public User getUser(String username) throws SQLException {
+    private User getUser(String username) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
                     "SELECT user_type FROM users WHERE username = ?"
@@ -71,12 +71,13 @@ public class DataBase implements FoodTruckStorage {
 
     /**
      * Saves a new {@code User} to the database.
+     * Does nothing if a user with this username already exists
      *
      * @param user the user to save
      * @param password the user's password
      * @throws SQLException if a database access error occurs
      */
-    public void storeUser(User user, String password) throws SQLException {
+    private void storeUser(User user, String password) throws SQLException {
         Pair<String, String> hashSaltPair = hashPassword(password);
         String hashedPassword = hashSaltPair.getLeft();
         String salt = hashSaltPair.getRight();
@@ -84,6 +85,7 @@ public class DataBase implements FoodTruckStorage {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
                     "INSERT INTO users (username, password, salt, user_type) VALUES (?, ?, ?, ?)"
+                    + " ON CONFLICT (username) DO NOTHING"
             );
             statement.setString(1, user.getUserName());
             statement.setString(2, hashedPassword);
@@ -415,10 +417,16 @@ public class DataBase implements FoodTruckStorage {
     }
 
     @Override
-    public void saveFoodTruck(FoodTruck truck, User owner) {
+    public boolean saveFoodTruck(FoodTruck truck, User owner) {
         try {
+            if (getUser(owner.getUserName()) == null) {
+                return false;
+            }
+
             deleteTruck(truck);
             storeTruck(truck, owner);
+
+            return true;
         } catch (SQLException error) {
             throw new RuntimeException("Database access failed.");
         }
