@@ -232,7 +232,7 @@ public class DataBase {
     private List<Review> getTruckReviews(String truckName) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
-                    "SELECT id, author, text_review, outside_review, time_posted"
+                    "SELECT id, in_app_author, out_app_author, text_review, time_posted"
                             + " FROM reviews"
                             + " WHERE associated_truck = ?"
                             + " ORDER BY time_posted DESC"
@@ -243,17 +243,17 @@ public class DataBase {
             List<Review> reviews = new ArrayList<>();
             while (results.next()) {
                 int reviewId = results.getInt("id");
-                String author = results.getString("author");
+                String inAppAuthor = results.getString("in_app_author");
+                String outAppAuthor = results.getString("out_app_author");
                 String textReview = results.getString("text_review");
-                boolean outSideReview = results.getBoolean("outside_review");
                 int epochSeconds = results.getInt("time_posted");
                 LocalDateTime datePosted = Instant.ofEpochSecond(epochSeconds)
                         .atZone(ZoneId.systemDefault())
                         .toLocalDateTime();
 
                 reviews.add(new Review(
-                        outSideReview ? null : getUser(author),
-                        outSideReview ? author : null,
+                        getUser(inAppAuthor),
+                        outAppAuthor,
                         getRatings(reviewId),
                         textReview,
                         new ArrayList<>(),
@@ -270,15 +270,21 @@ public class DataBase {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
                     "INSERT INTO reviews "
-                            + "(author, associated_truck, text_review, outside_review, time_posted)"
+                            + "(in_app_author, out_app_author, associated_truck, text_review, time_posted)"
                             + " VALUES (?, ?, ?, ?, ?)"
             );
 
             for (Review review : reviews) {
-                statement.setString(1, review.getAuthorName());
-                statement.setString(2, truckName);
-                statement.setString(3, review.getText());
-                statement.setBoolean(4, review.isImported());
+                if (review.isImported()) {
+                    statement.setString(1, null);
+                    statement.setString(2, review.getAuthorName());
+                } else {
+                    statement.setString(1, review.getAuthorName());
+                    statement.setString(2, null);
+                }
+
+                statement.setString(3, truckName);
+                statement.setString(4, review.getText());
                 statement.setInt(5, (int) review.getTimePosted()
                         .atZone(ZoneId.systemDefault())
                         .toEpochSecond());
