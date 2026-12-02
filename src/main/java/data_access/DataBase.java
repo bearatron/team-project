@@ -8,7 +8,6 @@ import entities.Reply;
 import entities.Review;
 import entities.User;
 import entities.UserType;
-import org.apache.commons.lang3.tuple.Pair;
 import java.math.BigDecimal;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -21,7 +20,12 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.apache.commons.lang3.tuple.Pair;
 
 /**
  * SQLite database wrapper where all persisting data is stored.
@@ -265,7 +269,8 @@ public class DataBase {
     private void storeReviews(String truckName, List<Review> reviews) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
-                    "INSERT INTO reviews (author, associated_truck, text_review, outside_review, time_posted)"
+                    "INSERT INTO reviews "
+                            + "(author, associated_truck, text_review, outside_review, time_posted)"
                             + " VALUES (?, ?, ?, ?, ?)"
             );
 
@@ -315,7 +320,8 @@ public class DataBase {
     private void storeMenu(String truckName, List<MenuItem> menu) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
-                    "INSERT INTO menu_items (truck_name, name, description, price) VALUES (?, ?, ?, ?)"
+                    "INSERT INTO menu_items (truck_name, name, description, price)"
+                            + " VALUES (?, ?, ?, ?)"
             );
             for (MenuItem item : menu) {
                 statement.setString(1, truckName);
