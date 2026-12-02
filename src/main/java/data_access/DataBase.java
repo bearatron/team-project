@@ -179,18 +179,16 @@ public class DataBase {
         }
     }
 
-    private void storeReplies(int reviewId, List<Reply> replies) throws SQLException {
+    private void storeReply(int reviewId, Reply reply) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
                     "INSERT INTO replies (review_id, response, time_posted) VALUES (?, ?, ?)"
             );
-            for (Reply reply : replies) {
-                statement.setInt(1, reviewId);
-                statement.setString(2, reply.getText());
-                LocalDateTime timeStamp = reply.getTimestamp();
-                statement.setInt(3, (int) timeStamp.atZone(ZoneId.systemDefault()).toEpochSecond());
-                statement.executeUpdate();
-            }
+            statement.setInt(1, reviewId);
+            statement.setString(2, reply.getText());
+            LocalDateTime timeStamp = reply.getTimestamp();
+            statement.setInt(3, (int) timeStamp.atZone(ZoneId.systemDefault()).toEpochSecond());
+            statement.executeUpdate();
         }
     }
 
@@ -287,7 +285,7 @@ public class DataBase {
                     storeRatings(reviewId, review.getRatings());
 
                     if (review.getReply() != null) {
-                        storeReplies(reviewId, List.of(review.getReply()));
+                        storeReply(reviewId, review.getReply());
                     }
                 }
             }
