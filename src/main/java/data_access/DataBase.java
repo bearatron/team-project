@@ -9,7 +9,6 @@ import entities.Review;
 import entities.User;
 import entities.UserType;
 import org.apache.commons.lang3.tuple.Pair;
-
 import java.math.BigDecimal;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -268,7 +267,7 @@ public class DataBase {
                         .toLocalDateTime();
 
                 reviews.add(new Review(
-                        getUser(author),
+                        outSideReview ? null : getUser(author),
                         outSideReview ? author : null,
                         getRatings(reviewId),
                         textReview,
