@@ -1,6 +1,5 @@
 package interface_adapter.sort_reviews;
 
-import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,14 +29,15 @@ public class SortReviewsViewModel {
     public void setState(SortReviewsState state) {
         this.state = state;
     }
+
     /**
      * Registers a listener that is notified whenever the state changes.
      *
      * @param listener the listener to add
      */
 
-    public void addPropertyChangeListener(PropertyChangeListener listener) {
-        listeners.add((SortReviewsViewModelListener) listener);
+    public void addListener(SortReviewsViewModelListener listener) {
+        listeners.add(listener);
     }
     /**
      * Notifies each listener that the state has changed.

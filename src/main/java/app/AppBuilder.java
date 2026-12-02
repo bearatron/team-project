@@ -1,20 +1,32 @@
 package app;
 
 import data_access.InMemoryFoodTruckDataAccessObject;
+import entities.Category;
 import entities.FoodTruck;
 import entities.Location;
+import entities.Review;
 import interface_adapter.add_menu_item.AddMenuItemController;
 import interface_adapter.add_menu_item.AddMenuItemPresenter;
 import interface_adapter.add_menu_item.AddMenuItemViewModel;
+import interface_adapter.sort_reviews.SortReviewsController;
+import interface_adapter.sort_reviews.SortReviewsPresenter;
+import interface_adapter.sort_reviews.SortReviewsViewModel;
 import java.awt.CardLayout;
+import java.time.LocalDateTime;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.WindowConstants;
 import use_case.add_menu_item.AddMenuItemInputBoundary;
 import use_case.add_menu_item.AddMenuItemInteractor;
 import use_case.add_menu_item.AddMenuItemOutputBoundary;
+import use_case.sort_reviews.SortReviewsInputBoundary;
+import use_case.sort_reviews.SortReviewsInteractor;
+import use_case.sort_reviews.SortReviewsOutputBoundary;
 import view.AddMenuItemView;
+import view.SortReviewsView;
 
 /**
  * Builds the application by creating each view and use case and connecting them.
@@ -32,6 +44,9 @@ public class AppBuilder {
     private AddMenuItemViewModel addMenuItemViewModel;
     private AddMenuItemView addMenuItemView;
 
+    private SortReviewsViewModel sortReviewsViewModel;
+    private SortReviewsView sortReviewsView;
+
     /**
      * Creates a new AppBuilder.
      */
@@ -39,15 +54,53 @@ public class AppBuilder {
         cardPanel.setLayout(cardLayout);
 
         // Temporary sample data until trucks can be registered through signup
-        foodTruckDataAccessObject.addTruck(DEMO_OWNER, new FoodTruck("Food Truck 1",
-                new Location(43.66, -79.39), List.of("Korean"), List.of()));
+        final FoodTruck demoTruck = new FoodTruck("Food Truck 1",
+                new Location(43.66, -79.39), List.of("Korean"), List.of());
+        addSampleReviews(demoTruck);
+        foodTruckDataAccessObject.addTruck(DEMO_OWNER, demoTruck);
     }
 
+    /**
+     * Adds sample reviews to a truck. The last two reviews rate only OVERALL, so
+     * it shows as "Not rated" when sorting by any other category.
+     *
+     * @param truck the truck to add the reviews to
+     */
+    private static void addSampleReviews(FoodTruck truck) {
+        truck.addReview(Review.fromGoogleMaps("Soham", allRated(5, 4),
+                "Great food", null, LocalDateTime.parse("2026-11-01T12:00")));
+        truck.addReview(Review.fromGoogleMaps("Ethan", allRated(3, 2),
+                "Not a good experience", null, LocalDateTime.parse("2026-11-10T12:00")));
+        truck.addReview(Review.fromGoogleMaps("Clelia", allRated(4, 2),
+                "Decent", null, LocalDateTime.parse("2026-11-20T12:00")));
+        truck.addReview(Review.fromGoogleMaps("Joshua", Map.of(Category.OVERALL, 4),
+                "Imported from Google Maps", null, LocalDateTime.parse("2026-11-25T12:00")));
+        truck.addReview(Review.fromGoogleMaps("Gilbert", Map.of(Category.OVERALL, 4),
+                "The hot dog was a great deal", null, LocalDateTime.parse("2026-11-26T12:00")));
+    }
+
+    /**
+     * Builds a rating for every category: one score for OVERALL and another
+     * for all the other categories.
+     *
+     * @param overall the score for OVERALL
+     * @param other the score for every other category
+     * @return the ratings
+     */
+    private static Map<Category, Integer> allRated(int overall, int other) {
+        final Map<Category, Integer> ratings = new EnumMap<>(Category.class);
+        for (Category category : Category.values()) {
+            ratings.put(category, other);
+        }
+        ratings.put(Category.OVERALL, overall);
+        return ratings;
+    }
     /**
      * Adds the Add Menu Item view to the application.
      *
      * @return this builder
      */
+
     public AppBuilder addAddMenuItemView() {
         addMenuItemViewModel = new AddMenuItemViewModel();
         addMenuItemView = new AddMenuItemView(addMenuItemViewModel);
@@ -71,6 +124,37 @@ public class AppBuilder {
         final AddMenuItemController addMenuItemController =
                 new AddMenuItemController(addMenuItemInteractor);
         addMenuItemView.setController(addMenuItemController);
+        return this;
+    }
+
+    /**
+     * Adds the Sort Reviews view to the application.
+     *
+     * @return this builder
+     */
+    public AppBuilder addSortReviewsView() {
+        sortReviewsViewModel = new SortReviewsViewModel();
+        sortReviewsView = new SortReviewsView(sortReviewsViewModel);
+        sortReviewsView.setTruckId(DEMO_OWNER);
+        cardPanel.add(sortReviewsView, SortReviewsViewModel.VIEW_NAME);
+        return this;
+    }
+
+    /**
+     * Adds the Sort Reviews use case to the application.
+     * Must be called after {@link #addSortReviewsView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addSortReviewsUseCase() {
+        final SortReviewsOutputBoundary sortReviewsPresenter =
+                new SortReviewsPresenter(sortReviewsViewModel);
+        final SortReviewsInputBoundary sortReviewsInteractor =
+                new SortReviewsInteractor(foodTruckDataAccessObject, sortReviewsPresenter);
+
+        final SortReviewsController sortReviewsController =
+                new SortReviewsController(sortReviewsInteractor);
+        sortReviewsView.setController(sortReviewsController);
         return this;
     }
 

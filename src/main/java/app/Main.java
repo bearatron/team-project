@@ -20,6 +20,8 @@ public final class Main {
         final JFrame application = appBuilder
                 .addAddMenuItemView()
                 .addAddMenuItemUseCase()
+                .addSortReviewsView()
+                .addSortReviewsUseCase()
                 .build();
 
         application.pack();
