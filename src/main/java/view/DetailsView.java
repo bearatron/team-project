@@ -14,6 +14,7 @@ import javax.swing.*;
  */
 public class DetailsView extends JPanel implements DetailsViewModelListener {
     private final CardLayout cardLayout;
+    private final JPanel contentPanel;
     private final DetailsViewModel detailsViewModel;
 
     /**
@@ -22,10 +23,20 @@ public class DetailsView extends JPanel implements DetailsViewModelListener {
      * @param detailsViewModel the view model that decides which card is shown
      */
     public DetailsView(DetailsViewModel detailsViewModel) {
+        BorderLayout borderLayout = new BorderLayout();
+        setLayout(borderLayout);
+
         this.cardLayout = new CardLayout();
+        contentPanel = new JPanel();
+        contentPanel.setLayout(cardLayout);
+        add(contentPanel, BorderLayout.CENTER);
+
         this.detailsViewModel = detailsViewModel;
         this.detailsViewModel.addListener(this);
-        setLayout(cardLayout);
+    }
+
+    public void setTopBarView(TopBarView topBarView) {
+        add(topBarView, BorderLayout.NORTH);
     }
 
     /**
@@ -35,12 +46,12 @@ public class DetailsView extends JPanel implements DetailsViewModelListener {
      * @param name the name used to switch to it
      */
     public void addView(JPanel view, String name) {
-        add(view, name);
+        contentPanel.add(view, name);
     }
 
     @Override
     public void stateChanged() {
-        cardLayout.show(this, detailsViewModel.getState().getCurrentViewName());
+        cardLayout.show(contentPanel, detailsViewModel.getState().getCurrentViewName());
     }
 
 }

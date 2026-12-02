@@ -10,6 +10,7 @@ import interface_adapter.add_menu_item.*;
 import interface_adapter.details.*;
 import interface_adapter.map.*;
 import interface_adapter.test.TestViewModel;
+import interface_adapter.top_bar.TopBarViewModel;
 import use_case.add_menu_item.*;
 import use_case.map.*;
 import view.*;
@@ -48,6 +49,8 @@ public class AppBuilder {
     // dual panel: left = map, right = details
     private MapViewModel mapViewModel;
     private MapView mapView;
+    private TopBarViewModel topBarViewModel;
+    private TopBarView topBarView;
     private DetailsViewModel detailsViewModel;
     private DetailsView detailsView;
 
@@ -86,6 +89,12 @@ public class AppBuilder {
         return this;
     }
 
+    public AppBuilder addTopBarView() {
+        topBarViewModel = new TopBarViewModel();
+        topBarView = new TopBarView(topBarViewModel, viewManagerModel);
+        return this;
+    }
+
     /**
      * Adds the details view, shown in the right pane of the dual pane view,
      * along with the cards it can switch between.
@@ -95,6 +104,7 @@ public class AppBuilder {
     public AppBuilder addDetailsView() {
         detailsViewModel = new DetailsViewModel();
         detailsView = new DetailsView(detailsViewModel);
+        detailsView.setTopBarView(topBarView);
 
         detailsViewModel.getState().setCurrentViewName("");
         detailsViewModel.notifyStateChanged();
