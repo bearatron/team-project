@@ -179,16 +179,6 @@ public class DataBase {
         }
     }
 
-    private void deleteReplys(int reviewId) throws SQLException {
-        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
-            PreparedStatement statement = connection.prepareStatement(
-                    "DELETE FROM replys WHERE review_id = ?"
-            );
-            statement.setInt(1, reviewId);
-            statement.executeUpdate();
-        }
-    }
-
     private void storeReplys(int reviewId, List<Reply> replys) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
@@ -220,16 +210,6 @@ public class DataBase {
             }
 
             return ratingMap;
-        }
-    }
-
-    private void deleteRatings(int reviewId) throws SQLException {
-        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
-            PreparedStatement statement = connection.prepareStatement(
-                    "DELETE FROM ratings WHERE review_id = ?"
-            );
-            statement.setInt(1, reviewId);
-            statement.executeUpdate();
         }
     }
 
@@ -284,38 +264,11 @@ public class DataBase {
         }
     }
 
-    private void deleteReviews(String truckName) throws SQLException {
-        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
-            PreparedStatement statementDeleteRelated = connection.prepareStatement(
-                    "SELECT id FROM reviews WHERE associated_truck = ?"
-            );
-            statementDeleteRelated.setString(1, truckName);
-
-            List<Integer> reviewIds = new ArrayList<>();
-            try (ResultSet results = statementDeleteRelated.executeQuery()) {
-                while (results.next()) {
-                    reviewIds.add(results.getInt("id"));
-                }
-            }
-
-            for (int reviewId : reviewIds) {
-                deleteRatings(reviewId);
-                deleteReplys(reviewId);
-            }
-
-
-            PreparedStatement statementDeleteReviews = connection.prepareStatement(
-                    "DELETE FROM reviews WHERE associated_truck = ?"
-            );
-            statementDeleteReviews.setString(1, truckName);
-            statementDeleteReviews.executeUpdate();
-        }
-    }
-
     private void storeReviews(String truckName, List<Review> reviews) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
-                    "INSERT INTO reviews (author, associated_truck, text_review, outside_review, time_posted) VALUES (?, ?, ?, ?, ?)"
+                    "INSERT INTO reviews (author, associated_truck, text_review, outside_review, time_posted)"
+                            + " VALUES (?, ?, ?, ?, ?)"
             );
 
             for (Review review : reviews) {
@@ -341,26 +294,7 @@ public class DataBase {
         }
     }
 
-    /**
-     * Saves the reviews for the truck, replacing the current reviews if they exist.
-     *
-     * @param truckName the truck's reviews to be saved
-     * @param reviews the reviews of the truck
-     * @throws SQLException if a database access error occurs
-     */
-    public void saveReviews(String truckName, List<Review> reviews) throws SQLException {
-        deleteReviews(truckName);
-        storeReviews(truckName, reviews);
-    }
-
-    /**
-     * Fetches the menu ({@code List<MenuItem>}) from the database by the truck's name.
-     *
-     * @param truckName of the menu to load
-     * @return the matching {@code List<MenuItem>}
-     * @throws SQLException if a database access error occurs
-     */
-    public List<MenuItem> getMenu(String truckName) throws SQLException {
+    private List<MenuItem> getMenu(String truckName) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
                     "SELECT name, description, price FROM menu_items WHERE truck_name = ?"
@@ -380,16 +314,6 @@ public class DataBase {
         }
     }
 
-    private void deleteMenu(String truckName) throws SQLException {
-        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
-            PreparedStatement statement = connection.prepareStatement(
-                    "DELETE FROM menu_items WHERE truck_name = ?"
-            );
-            statement.setString(1, truckName);
-            statement.executeUpdate();
-        }
-    }
-
     private void storeMenu(String truckName, List<MenuItem> menu) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
@@ -403,18 +327,6 @@ public class DataBase {
                 statement.executeUpdate();
             }
         }
-    }
-
-    /**
-     * Stores the menu of truckName, replacing the current menu if it exists.
-     *
-     * @param truckName the truck's menu to be saved.
-     * @param menu the menu of said truck
-     * @throws SQLException if a database access error occurs
-     */
-    public void saveMenu(String truckName, List<MenuItem> menu) throws SQLException {
-        deleteMenu(truckName);
-        storeMenu(truckName, menu);
     }
 
     private List<String> getTruckCuisines(String truckName) throws SQLException {
@@ -435,16 +347,6 @@ public class DataBase {
         }
     }
 
-    private void deleteCuisines(String truckName) throws SQLException {
-        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
-            PreparedStatement statement = connection.prepareStatement(
-                    "DELETE FROM cuisines WHERE truck_name = ?"
-            );
-            statement.setString(1, truckName);
-            statement.executeUpdate();
-        }
-    }
-
     private void storeCuisines(String truckName, List<String> cuisines) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
@@ -458,19 +360,7 @@ public class DataBase {
         }
     }
 
-    private void saveCuisines(String truckName, List<String> cuisines) throws SQLException {
-        deleteCuisines(truckName);
-        storeCuisines(truckName, cuisines);
-    }
-
-    /**
-     * Fetches the {@code FoodTruck} from the database by the truck's name.
-     *
-     * @param truckName of the menu to load
-     * @return the matching {@code FoodTruck}
-     * @throws SQLException if a database access error occurs
-     */
-    public FoodTruck getTruck(String truckName) throws SQLException {
+    private FoodTruck getTruck(String truckName) throws SQLException {
         String owner = getTruckOwner(truckName);
         Location location = getTruckLocation(truckName);
         List<String> cuisines = getTruckCuisines(truckName);
@@ -492,13 +382,7 @@ public class DataBase {
         return foodTruck;
     }
 
-    /**
-     * Deletes the truck data.
-     *
-     * @param truck the truck to delete
-     * @throws SQLException if a database access error occurs
-     */
-    public void deleteTruck(FoodTruck truck) throws SQLException {
+    private void deleteTruck(FoodTruck truck) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
                     "DELETE FROM food_trucks WHERE name = ?"
@@ -506,10 +390,6 @@ public class DataBase {
             statement.setString(1, truck.getName());
             statement.executeUpdate();
         }
-
-        deleteCuisines(truck.getName());
-        deleteReviews(truck.getName());
-        deleteMenu(truck.getName());
     }
 
     private void storeTruck(FoodTruck truck, User owner) throws SQLException {
@@ -525,20 +405,8 @@ public class DataBase {
         }
 
 
-        saveMenu(truck.getName(), truck.getMenu());
-        saveReviews(truck.getName(), truck.getReviews());
-        saveCuisines(truck.getName(), truck.getCuisineType());
-    }
-
-    /**
-     * Stores the truck in the database, replacing the current truck if it exists.
-     *
-     * @param truck the truck to be stored
-     * @param owner the owner of the truck
-     * @throws SQLException if a database access error occurs
-     */
-    public void saveTruck(FoodTruck truck, User owner) throws SQLException {
-        deleteTruck(truck);
-        storeTruck(truck, owner);
+        storeMenu(truck.getName(), truck.getMenu());
+        storeReviews(truck.getName(), truck.getReviews());
+        storeCuisines(truck.getName(), truck.getCuisineType());
     }
 }
