@@ -6,11 +6,13 @@ import interface_adapter.remove_menu_item.RemoveMenuItemState;
 import interface_adapter.remove_menu_item.RemoveMenuItemViewModel;
 import interface_adapter.remove_menu_item.RemoveMenuItemViewModelListener;
 import java.awt.Color;
-import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
@@ -52,17 +54,13 @@ public class RemoveMenuItemView extends JPanel implements RemoveMenuItemViewMode
         removeButton.addActionListener(event -> onRemoveClicked());
 
         final JLabel title = new JLabel("Remove a menu item");
-        title.setAlignmentX(Component.CENTER_ALIGNMENT);
-        form.setAlignmentX(Component.CENTER_ALIGNMENT);
-        removeButton.setAlignmentX(Component.CENTER_ALIGNMENT);
-        messageLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
-        add(title);
-        add(form);
-        add(removeButton);
-        add(messageLabel);
+        add(centeredRow(title));
+        add(centeredRow(form));
+        add(centeredRow(removeButton));
+        add(centeredRow(messageLabel));
     }
 
     /**
@@ -109,5 +107,12 @@ public class RemoveMenuItemView extends JPanel implements RemoveMenuItemViewMode
         } else {
             messageLabel.setText(" ");
         }
+    }
+
+    private static JPanel centeredRow(JComponent component) {
+        final JPanel row = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        row.add(component);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
+        return row;
     }
 }
