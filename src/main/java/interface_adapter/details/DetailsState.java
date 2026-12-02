@@ -4,13 +4,13 @@ package interface_adapter.details;
  * The state for the Details View Model.
  */
 public class DetailsState {
-    private DetailsViewName currentViewName = DetailsViewName.TRUCK_LIST;
+    private String currentViewName;
 
-    public DetailsViewName getCurrentViewName() {
+    public String getCurrentViewName() {
         return currentViewName;
     }
 
-    public void setCurrentViewName(DetailsViewName newViewName) {
+    public void setCurrentViewName(String newViewName) {
         this.currentViewName = newViewName;
     }
 

@@ -16,15 +16,15 @@ import javax.swing.*;
  */
 public class TestView extends JPanel implements TestViewModelListener, MapViewModelListener {
     private final JLabel numLabel;
-    private TestViewModel testViewModel;
+    private final TestViewModel testViewModel;
     private final JLabel truckLabel;
     private final MapViewModel mapViewModel;
 
     /**
      * Creates the test view and registers it as a listener on its view model.
      */
-    public TestView(MapViewModel mapViewModel) {
-        testViewModel = new TestViewModel();
+    public TestView(TestViewModel testViewModel, MapViewModel mapViewModel) {
+        this.testViewModel = testViewModel;
         testViewModel.addListener(this);
         this.mapViewModel = mapViewModel;
         this.mapViewModel.addListener(this);

@@ -20,7 +20,7 @@ public class FileTruckDataAccessObject implements MapDataAccessInterface {
     private static final int LATITUDE_COLUMN = 2;
     private static final int LONGITUDE_COLUMN = 3;
     private static final int COLUMN_COUNT = 4;
-
+    private static final Path resourcePath = Path.of("./src/main/resources/");
     private final Path csvPath;
 
     /**
@@ -29,7 +29,7 @@ public class FileTruckDataAccessObject implements MapDataAccessInterface {
      * @param csvPath the path of the CSV file, e.g. "locations.csv"
      */
     public FileTruckDataAccessObject(String csvPath) {
-        this.csvPath = Path.of(csvPath);
+        this.csvPath = resourcePath.resolve(csvPath);
     }
 
     @Override

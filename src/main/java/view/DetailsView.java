@@ -2,7 +2,6 @@ package view;
 
 import interface_adapter.details.DetailsViewModel;
 import interface_adapter.details.DetailsViewModelListener;
-import interface_adapter.details.DetailsViewName;
 
 import java.awt.*;
 import javax.swing.*;
@@ -35,13 +34,13 @@ public class DetailsView extends JPanel implements DetailsViewModelListener {
      * @param view the view to add
      * @param name the name used to switch to it
      */
-    public void addView(JPanel view, DetailsViewName name) {
-        add(view, name.toString());
+    public void addView(JPanel view, String name) {
+        add(view, name);
     }
 
     @Override
     public void stateChanged() {
-        cardLayout.show(this, detailsViewModel.getState().getCurrentViewName().toString());
+        cardLayout.show(this, detailsViewModel.getState().getCurrentViewName());
     }
 
 }
