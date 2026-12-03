@@ -3,6 +3,7 @@ package entities;
 import java.awt.Image;
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -127,12 +128,46 @@ public class FoodTruck {
     }
 
     /**
-     * Returns the menu of a FoodTruck.
+     * Returns whether this food truck's menu has an item with the given name.
+     * Names are compared case-insensitively.
      *
-     * @return the menu of the FoodTruck.
+     * @param name the item name to look for
+     * @return true if an item with that name is on the menu
+     */
+    public boolean hasMenuItem(String name) {
+        for (MenuItem item : menu) {
+            if (item.getName().equalsIgnoreCase(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Adds a menu item to this food truck's menu.
+     *
+     * @param item the menu item to add
+     * @throws IllegalArgumentException if item is null or an item with the
+     *     same name is already on the menu
+     */
+    public void addMenuItem(MenuItem item) {
+        if (item == null) {
+            throw new IllegalArgumentException("Menu item cannot be null");
+        }
+        if (hasMenuItem(item.getName())) {
+            throw new IllegalArgumentException(
+                    "Menu item already exists: " + item.getName());
+        }
+        menu.add(item);
+    }
+
+    /**
+     * Returns a read-only view of this food truck's menu.
+     *
+     * @return the menu items
      */
     public List<MenuItem> getMenu() {
-        return menu;
+        return Collections.unmodifiableList(menu);
     }
 
     @Override

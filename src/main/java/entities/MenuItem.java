@@ -2,11 +2,17 @@ package entities;
 
 import java.math.BigDecimal;
 import java.util.Objects;
+import org.apache.commons.lang3.Validate;
 
 /**
  * Returns a MenuItem on a menu for a given FoodTruck.
  */
 public class MenuItem {
+    /** The maximum number of characters in a menu item name. */
+    public static final int MAX_NAME_LENGTH = 50;
+
+    /** The maximum number of characters in a menu item description. */
+    public static final int MAX_DESCRIPTION_LENGTH = 200;
     private final String name;
     private final String description;
     private final BigDecimal price;
@@ -20,6 +26,12 @@ public class MenuItem {
      * @param price The price of the MenuItem.
      */
     public MenuItem(String name, String description, BigDecimal price) {
+        Validate.notNull(name, "Name cannot be null");
+        Validate.isTrue(name.length() <= MAX_NAME_LENGTH,
+                "Name must be at most %d characters", MAX_NAME_LENGTH);
+        Validate.isTrue(description == null || description.length() <= MAX_DESCRIPTION_LENGTH,
+                "Description must be at most %d characters", MAX_DESCRIPTION_LENGTH);
+
         this.name = name;
         this.description = description;
         this.price = price;
