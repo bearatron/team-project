@@ -12,8 +12,10 @@
     import java.util.List;
     import java.util.Map;
     import java.util.Objects;
+    import java.util.Set;
 
     import entities.*;
+    import org.apache.commons.lang3.tuple.Pair;
     import org.junit.jupiter.api.AfterEach;
     import org.junit.jupiter.api.BeforeEach;
     import org.junit.jupiter.api.Test;
@@ -150,5 +152,50 @@
             database.saveFoodTruck(truck, owner);
 
             assertEquals(truck, database.loadFoodTruck("Taco Town"));
+        }
+
+        @Test
+        void getTruckByOwnerReturnsTheirTruck() {
+            FoodTruck truck = new FoodTruck("Taco Town", new Location(1.0, 2.0), List.of(), List.of());
+            database.saveFoodTruck(truck, owner);
+
+            assertEquals(truck, database.getTruckByOwner(owner));
+        }
+
+        @Test
+        void getTruckByOwnerWithNoTruckReturnsNull() {
+            assertNull(database.getTruckByOwner(owner));
+        }
+
+        @Test
+        void loadAllTrucksOnEmptyDatabaseIsEmpty() {
+            assertTrue(database.loadAllTrucks().isEmpty());
+        }
+
+        @Test
+        void loadAllTrucksPairsEachTruckWithItsOwner() throws SQLException {
+            database.storeUser(otherOwner, "password");
+
+            FoodTruck truckA = new FoodTruck("Taco Town", new Location(1.0, 2.0), List.of(), List.of());
+            FoodTruck truckB = new FoodTruck("Taco City", new Location(3.0, 4.0), List.of(), List.of());
+            database.saveFoodTruck(truckA, owner);
+            database.saveFoodTruck(truckB, otherOwner);
+
+            Set<Pair<FoodTruck, User>> expected = Set.of(Pair.of(truckA, owner), Pair.of(truckB, otherOwner));
+            assertEquals(expected, database.loadAllTrucks());
+        }
+
+        @Test
+        void newUserThenLoadUserRoundTrips() {
+            User alice = new User("Alice", UserType.REVIEWER);
+
+            assertTrue(database.newUser(alice, "password"));
+            assertFalse(database.newUser(alice, "password"));
+            assertEquals(alice, database.loadUser("Alice"));
+        }
+
+        @Test
+        void loadUnknownUserReturnsNull() {
+            assertNull(database.loadUser("nobody"));
         }
     }
