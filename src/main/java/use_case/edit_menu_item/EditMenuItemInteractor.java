@@ -2,8 +2,9 @@ package use_case.edit_menu_item;
 
 import entities.FoodTruck;
 import entities.MenuItem;
-import java.math.BigDecimal;
 import use_case.MenuItemInputValidator;
+
+import java.math.BigDecimal;
 
 /**
  * The Edit Menu Item Interactor.

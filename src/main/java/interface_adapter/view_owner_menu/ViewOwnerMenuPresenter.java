@@ -3,9 +3,10 @@ package interface_adapter.view_owner_menu;
 import interface_adapter.manage_menu.ManageMenuState;
 import interface_adapter.manage_menu.ManageMenuViewModel;
 import interface_adapter.manage_menu.MenuItemRow;
-import java.util.List;
 import use_case.view_owner_menu.ViewOwnerMenuOutputBoundary;
 import use_case.view_owner_menu.ViewOwnerMenuOutputData;
+
+import java.util.List;
 
 /**
  * The Presenter for the View Owner Menu Use Case.
