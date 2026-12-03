@@ -20,6 +20,7 @@ public class Main {
                 .addMapView()
                 .addTopBarView()
                 .addDetailsView()
+                .addEditTruckView()
                 .addAddMenuItemView()
                 .addMapUseCase()
                 .addAddMenuItemUseCase()

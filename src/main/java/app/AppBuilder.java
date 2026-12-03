@@ -8,6 +8,7 @@ import interface_adapter.AppViewName;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_menu_item.*;
 import interface_adapter.details.*;
+import interface_adapter.edit_truck.EditTruckViewModel;
 import interface_adapter.map.*;
 import interface_adapter.test.TestViewModel;
 import interface_adapter.top_bar.TopBarViewModel;
@@ -57,6 +58,9 @@ public class AppBuilder {
     private TestViewModel testViewModel;
     private TestView testView;
 
+    private EditTruckViewModel editTruckViewModel;
+    private EditTruckView editTruckView;
+
     private AddMenuItemViewModel addMenuItemViewModel;
     private AddMenuItemView addMenuItemView;
 
@@ -89,6 +93,11 @@ public class AppBuilder {
         return this;
     }
 
+    /**
+     * Adds the top bar view
+     *
+     * @return this builder
+     */
     public AppBuilder addTopBarView() {
         topBarViewModel = new TopBarViewModel();
         topBarView = new TopBarView(topBarViewModel, viewManagerModel);
@@ -98,6 +107,7 @@ public class AppBuilder {
     /**
      * Adds the details view, shown in the right pane of the dual pane view,
      * along with the cards it can switch between.
+     * Should be called after {@link #addTopBarView()}
      *
      * @return this builder
      */
@@ -108,6 +118,20 @@ public class AppBuilder {
 
         detailsViewModel.getState().setCurrentViewName("");
         detailsViewModel.notifyStateChanged();
+        return this;
+    }
+
+    /**
+     * Adds the Edit Truck view to the details panel.
+     *
+     * @return this builder
+     */
+    public AppBuilder addEditTruckView() {
+        editTruckViewModel = new EditTruckViewModel();
+        editTruckView = new EditTruckView(editTruckViewModel);
+        detailsView.addView(editTruckView, EditTruckViewModel.VIEW_NAME);
+        mapView.setEditTruckViewModel(editTruckViewModel);
+        topBarView.setEditTruckDependencies(editTruckViewModel, mapViewModel, detailsViewModel);
         return this;
     }
 

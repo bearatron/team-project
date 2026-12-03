@@ -1,8 +1,12 @@
 package view.map;
 
+import entities.Location;
 import interface_adapter.AppViewName;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.ViewManagerModelListener;
+import interface_adapter.edit_truck.EditTruckState;
+import interface_adapter.edit_truck.EditTruckViewModel;
+import interface_adapter.edit_truck.EditTruckViewModelListener;
 import interface_adapter.map.MapController;
 import interface_adapter.map.MapState;
 import interface_adapter.map.MapViewModel;
@@ -26,7 +30,9 @@ import javax.swing.*;
 /**
  * The view showing the campus map on the left pane. It is always visible.
  */
-public class MapView extends JPanel implements MapViewModelListener, ViewManagerModelListener {
+
+public class MapView extends JPanel implements MapViewModelListener,
+        ViewManagerModelListener, EditTruckViewModelListener {
     // Roughly the center of the UofT campus
     private static final GeoPosition CAMPUS_CENTER = new GeoPosition(43.6629, -79.3957);
     // zoom levels are between [0, 19], where 0 is the closest zoom in
@@ -43,6 +49,7 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
 
     private final MapViewModel mapViewModel;
     private MapController mapController;
+    private EditTruckViewModel editTruckViewModel;
     private final ViewManagerModel viewManagerModel;
 
     private final JXMapViewer mapViewer;
@@ -181,10 +188,21 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
             final String selectedId = mapViewModel.getState().getSelectedTruckId();
             for (TruckWaypoint pin : pins) {
                 if (pin.id().equals(selectedId)) {
+                    TruckWaypoint toDraw = pin;
+
+                    // redraw pin to new coords if owner is editing their truck's location
+                    if (editTruckViewModel != null
+                            && editTruckViewModel.getState().isEditing()
+                            && pin.id().equals(editTruckViewModel.getState().getTruckId())) {
+                        final Location pending = editTruckViewModel.getState().getPendingLocation();
+                        toDraw = new TruckWaypoint(pin.id(), pin.name(),
+                                new GeoPosition(pending.getLatitude(), pending.getLongitude()));
+                    }
+
                     final Rectangle view = map.getViewportBounds();
                     final Graphics2D g2 = (Graphics2D) g.create();
                     g2.translate(-view.getX(), -view.getY());
-                    drawPin(g2, map, pin, true);
+                    drawPin(g2, map, toDraw, true);
                     g2.dispose();
                     break;
                 }
@@ -197,6 +215,16 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
             @Override
             public void mouseClicked(MouseEvent e) {
                 if (!SwingUtilities.isLeftMouseButton(e)) {
+                    return;
+                }
+                if (editTruckViewModel != null && editTruckViewModel.getState().isEditing()) {
+                    final GeoPosition geo = mapViewer.convertPointToGeoPosition(e.getPoint());
+                    final EditTruckState editState = editTruckViewModel.getState();
+                    editState.setPendingLocation(
+                            new Location(geo.getLatitude(), geo.getLongitude()));
+                    editState.setMessage(null);
+                    editState.setError(null);
+                    editTruckViewModel.notifyStateChanged();
                     return;
                 }
                 final TruckWaypoint hit = pinAt(e.getPoint());
@@ -278,5 +306,20 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
         if (viewManagerModel.getCurrentViewName() == AppViewName.DUAL_PANE) {
             mapController.execute();
         }
+    }
+
+    /**
+     * Sets the view model used when an owner moves their truck on the map.
+     *
+     * @param editTruckViewModel the Edit Truck view model
+     */
+    public void setEditTruckViewModel(EditTruckViewModel editTruckViewModel) {
+        this.editTruckViewModel = editTruckViewModel;
+        editTruckViewModel.addListener(this);
+    }
+
+    @Override
+    public void editTruckStateChanged() {
+        mapViewer.repaint();
     }
 }

@@ -14,6 +14,7 @@ import javax.swing.*;
  * {@link DetailsViewModel}.
  */
 public class DetailsView extends JPanel implements DetailsViewModelListener {
+    private static final int HORIZONTAL_PADDING = 8;
     private final CardLayout cardLayout;
     private final JPanel contentPanel;
     private final DetailsViewModel detailsViewModel;
@@ -29,6 +30,9 @@ public class DetailsView extends JPanel implements DetailsViewModelListener {
 
         this.cardLayout = new CardLayout();
         contentPanel = new JPanel();
+        contentPanel.setBorder(BorderFactory.createEmptyBorder(
+                0, HORIZONTAL_PADDING, 0, HORIZONTAL_PADDING
+        ));
         contentPanel.setLayout(cardLayout);
         add(contentPanel, BorderLayout.CENTER);
 
