@@ -257,9 +257,6 @@ public class DataBase implements FoodTruckStorage {
                         .atZone(ZoneId.systemDefault())
                         .toLocalDateTime();
 
-                System.out.println(inAppAuthor);
-                System.out.println(outAppAuthor);
-
                 reviews.add(new Review(
                         getUser(inAppAuthor),
                         outAppAuthor,
