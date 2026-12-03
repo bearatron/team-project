@@ -2,6 +2,7 @@ package app;
 
 import data_access.DataBase;
 import data_access.FileTruckDataAccessObject;
+import data_access.InMemoryCurrentUserDataAccessObject;
 import data_access.InMemoryFoodTruckDataAccessObject;
 import entities.FoodTruck;
 import entities.Location;
@@ -39,6 +40,7 @@ public class AppBuilder {
 
     // DAOs
     private final DataBase database;
+    private final InMemoryCurrentUserDataAccessObject currentUserDataAccessObject;
     final FileTruckDataAccessObject fileTruckDataAccessObject;
     private final InMemoryFoodTruckDataAccessObject foodTruckDataAccessObject =
             new InMemoryFoodTruckDataAccessObject();
@@ -74,6 +76,7 @@ public class AppBuilder {
 
         database = new DataBase("./database/app_database.db");
         database.initialize();
+        currentUserDataAccessObject = new InMemoryCurrentUserDataAccessObject();
         fileTruckDataAccessObject = new FileTruckDataAccessObject("locations.csv");
 
         // Temporary sample data until trucks can be registered through signup
