@@ -5,7 +5,7 @@ import java.util.List;
 
 /**
  * Model for the View Manager for the right details panel. Its state is the name of the View which
- * is currently active. An initial state of EMPTY is used.
+ * is currently active.
  */
 public class ViewManagerModel {
     private final List<ViewManagerModelListener> listeners;

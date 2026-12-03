@@ -9,8 +9,9 @@ import javax.swing.*;
 /**
  * The right-hand details panel of the dual pane view.
  *
- * <p>It holds one card per {@link DetailsViewName} and shows the card named by the
- * current state of its {@link DetailsViewModel}.
+ * <p>It holds one card per view added with {@link #addView} and shows the
+ * card whose name matches the current view name in the state of its
+ * {@link DetailsViewModel}.
  */
 public class DetailsView extends JPanel implements DetailsViewModelListener {
     private final CardLayout cardLayout;
