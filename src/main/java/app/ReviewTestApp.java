@@ -315,9 +315,9 @@ public final class ReviewTestApp {
         }
 
         final FoodTruck blue = session.dataAccess.getTruck(session.truckNameById.get("a1"));
-        blue.addItem(new MenuItem("Popcorn chicken (S)", "", new BigDecimal("5.00")));
-        blue.addItem(new MenuItem("Popcorn chicken (M)", "", new BigDecimal("7.00")));
-        blue.addItem(new MenuItem("Popcorn chicken (L)", "", new BigDecimal("9.00")));
+        blue.addMenuItem(new MenuItem("Popcorn chicken (S)", "", new BigDecimal("5.00")));
+        blue.addMenuItem(new MenuItem("Popcorn chicken (M)", "", new BigDecimal("7.00")));
+        blue.addMenuItem(new MenuItem("Popcorn chicken (L)", "", new BigDecimal("9.00")));
 
         // The two sample reviews from the mockup
         final Map<Category, Integer> bobRatings = new EnumMap<>(Category.class);
