@@ -11,6 +11,7 @@
     import java.util.List;
     import java.util.Map;
 
+    import data_access.DataBase;
     import entities.*;
     import org.junit.jupiter.api.AfterEach;
     import org.junit.jupiter.api.BeforeEach;

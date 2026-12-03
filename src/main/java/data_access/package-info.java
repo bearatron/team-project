@@ -3,4 +3,4 @@
  * defined by the use cases, including database storage and external
  * API calls (food truck locations, Google Maps reviews, review summaries).
  */
-package database;
+package data_access;

@@ -1,4 +1,4 @@
-package database;
+package data_access;
 
 import entities.Category;
 import entities.FoodTruck;
