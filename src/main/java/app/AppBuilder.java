@@ -7,9 +7,14 @@ import entities.MenuItem;
 import interface_adapter.add_menu_item.AddMenuItemController;
 import interface_adapter.add_menu_item.AddMenuItemPresenter;
 import interface_adapter.add_menu_item.AddMenuItemViewModel;
+import interface_adapter.edit_menu_item.EditMenuItemController;
+import interface_adapter.edit_menu_item.EditMenuItemPresenter;
+import interface_adapter.manage_menu.ManageMenuViewModel;
 import interface_adapter.remove_menu_item.RemoveMenuItemController;
 import interface_adapter.remove_menu_item.RemoveMenuItemPresenter;
 import interface_adapter.remove_menu_item.RemoveMenuItemViewModel;
+import interface_adapter.view_owner_menu.ViewOwnerMenuController;
+import interface_adapter.view_owner_menu.ViewOwnerMenuPresenter;
 import java.awt.CardLayout;
 import java.math.BigDecimal;
 import java.util.List;
@@ -19,10 +24,17 @@ import javax.swing.WindowConstants;
 import use_case.add_menu_item.AddMenuItemInputBoundary;
 import use_case.add_menu_item.AddMenuItemInteractor;
 import use_case.add_menu_item.AddMenuItemOutputBoundary;
+import use_case.edit_menu_item.EditMenuItemInputBoundary;
+import use_case.edit_menu_item.EditMenuItemInteractor;
+import use_case.edit_menu_item.EditMenuItemOutputBoundary;
 import use_case.remove_menu_item.RemoveMenuItemInputBoundary;
 import use_case.remove_menu_item.RemoveMenuItemInteractor;
 import use_case.remove_menu_item.RemoveMenuItemOutputBoundary;
+import use_case.view_owner_menu.ViewOwnerMenuInputBoundary;
+import use_case.view_owner_menu.ViewOwnerMenuInteractor;
+import use_case.view_owner_menu.ViewOwnerMenuOutputBoundary;
 import view.AddMenuItemView;
+import view.ManageMenuView;
 import view.RemoveMenuItemView;
 
 /**
@@ -43,6 +55,9 @@ public class AppBuilder {
 
     private RemoveMenuItemViewModel removeMenuItemViewModel;
     private RemoveMenuItemView removeMenuItemView;
+
+    private ManageMenuViewModel manageMenuViewModel;
+    private ManageMenuView manageMenuView;
 
     /**
      * Creates a new AppBuilder.
@@ -123,6 +138,44 @@ public class AppBuilder {
     }
 
     /**
+     * Adds the Manage Menu view to the application.
+     *
+     * @return this builder
+     */
+    public AppBuilder addManageMenuView() {
+        manageMenuViewModel = new ManageMenuViewModel();
+        manageMenuView = new ManageMenuView(manageMenuViewModel);
+        manageMenuView.setUsername(DEMO_OWNER);
+        cardPanel.add(manageMenuView, ManageMenuViewModel.VIEW_NAME);
+        return this;
+    }
+
+    /**
+     * Adds the View Owner Menu and Edit Menu Item use cases to the application,
+     * then loads the owner's menu into the Manage Menu view.
+     * Must be called after {@link #addManageMenuView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addManageMenuUseCases() {
+        final ViewOwnerMenuOutputBoundary viewOwnerMenuPresenter =
+                new ViewOwnerMenuPresenter(manageMenuViewModel);
+        final ViewOwnerMenuInputBoundary viewOwnerMenuInteractor =
+                new ViewOwnerMenuInteractor(foodTruckDataAccessObject, viewOwnerMenuPresenter);
+        manageMenuView.setViewOwnerMenuController(
+                new ViewOwnerMenuController(viewOwnerMenuInteractor));
+
+        final EditMenuItemOutputBoundary editMenuItemPresenter =
+                new EditMenuItemPresenter(manageMenuViewModel);
+        final EditMenuItemInputBoundary editMenuItemInteractor =
+                new EditMenuItemInteractor(foodTruckDataAccessObject, editMenuItemPresenter);
+        manageMenuView.setEditController(new EditMenuItemController(editMenuItemInteractor));
+
+        manageMenuView.loadMenu();
+        return this;
+    }
+
+    /**
      * Builds the application window.
      *
      * @return the application frame
@@ -131,7 +184,8 @@ public class AppBuilder {
         final JFrame application = new JFrame("Food Truck App");
         application.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         application.add(cardPanel);
-        cardLayout.show(cardPanel, AddMenuItemViewModel.VIEW_NAME);
+        // Temporary until there is navigation: start on the Manage Menu view
+        cardLayout.show(cardPanel, ManageMenuViewModel.VIEW_NAME);
         return application;
     }
 }
