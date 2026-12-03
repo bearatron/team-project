@@ -119,7 +119,9 @@
             truck.addItem(new MenuItem("Taco", "Traditional Mexican Taco", new BigDecimal("4.50")));
 
             Map<Category, Integer> inAppRatings = Map.of(Category.OVERALL, 1, Category.SERVICE, 2, Category.VALUE_FOR_MONEY, 3, Category.FOOD_QUALITY, 4);
-            truck.addReview(Review.fromInApp(reviewer, inAppRatings, "Was very good", List.of(), LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)));
+            Review inAppReview = Review.fromInApp(reviewer, inAppRatings, "Was very good", List.of(), LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS));
+            inAppReview.setReply(new Reply("Thank you! Hopefully you come back.", LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)));
+            truck.addReview(inAppReview);
 
             Map<Category, Integer> outAppRatings = Map.of(Category.OVERALL, 3, Category.SERVICE, 2, Category.VALUE_FOR_MONEY, 4, Category.FOOD_QUALITY, 5);
             truck.addReview(Review.fromGoogleMaps("outside_reviewer", outAppRatings, "Didn't care for it.", List.of(), LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)));
