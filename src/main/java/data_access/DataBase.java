@@ -28,7 +28,7 @@ import org.sqlite.SQLiteConfig;
 /**
  * SQLite database wrapper where all persisting data is stored.
  */
-public class DataBase implements FoodTruckStorage {
+public class DataBase implements FoodTruckStorage, UserStorage {
 
     private final String path;
 
@@ -532,6 +532,24 @@ public class DataBase implements FoodTruckStorage {
             }
 
             return trucks;
+        } catch (SQLException error) {
+            throw new RuntimeException("Database access failed.", error);
+        }
+    }
+
+    @Override
+    public boolean newUser(User user, String password) {
+        try {
+            return storeUser(user, password);
+        } catch (SQLException error) {
+            throw new RuntimeException("Database access failed.", error);
+        }
+    }
+
+    @Override
+    public User loadUser(String username) {
+        try {
+            return getUser(username);
         } catch (SQLException error) {
             throw new RuntimeException("Database access failed.", error);
         }
