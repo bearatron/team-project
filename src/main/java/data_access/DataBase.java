@@ -20,11 +20,8 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.Base64;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+
 import org.apache.commons.lang3.tuple.Pair;
 import org.sqlite.SQLiteConfig;
 
@@ -73,6 +70,45 @@ public class DataBase implements FoodTruckStorage {
             UserType userType = UserType.values()[results.getInt("user_type")];
 
             return new User(username, userType);
+        }
+    }
+
+    private Set<User> getAllUsers() throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "SELECT username, user_type FROM users"
+            );
+            ResultSet results = statement.executeQuery();
+
+            Set<User> users = new HashSet<>();
+
+            while (results.next()) {
+                String username = results.getString("username");
+                UserType userType = UserType.values()[results.getInt("user_type")];
+                users.add(new User(username, userType));
+            }
+
+            return users;
+        }
+    }
+
+    private Set<String> getTruckNamesByOwner(User owner) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                     "SELECT name FROM food_trucks WHERE owner = ?"
+            );
+
+            statement.setString(1, owner.getUserName());
+
+            try (ResultSet results = statement.executeQuery()) {
+                Set<String> names = new HashSet<>();
+
+                while (results.next()) {
+                    names.add(results.getString("name"));
+                }
+
+                return names;
+            }
         }
     }
 
@@ -461,6 +497,41 @@ public class DataBase implements FoodTruckStorage {
     public FoodTruck loadFoodTruck(String name) {
         try {
             return getTruck(name);
+        } catch (SQLException error) {
+            throw new RuntimeException("Database access failed.", error);
+        }
+    }
+
+    @Override
+    public Set<Pair<FoodTruck, User>> loadAllTrucks() {
+        try {
+            Set<User> owners = getAllUsers();
+
+            Set<Pair<FoodTruck, User>> ownerTruckPairs = new HashSet<>();
+            for (User owner : owners) {
+                Set<FoodTruck> trucks = getTrucksByOwner(owner);
+                for (FoodTruck truck : trucks) {
+                    ownerTruckPairs.add(Pair.of(truck, owner));
+                }
+            }
+
+            return ownerTruckPairs;
+        } catch (SQLException error) {
+            throw new RuntimeException("Database access failed.", error);
+        }
+    }
+
+    @Override
+    public Set<FoodTruck> getTrucksByOwner(User owner) {
+        try {
+            Set<String> truckNames = getTruckNamesByOwner(owner);
+
+            Set<FoodTruck> trucks = new HashSet<>();
+            for (String name : truckNames) {
+                trucks.add(getTruck(name));
+            }
+
+            return trucks;
         } catch (SQLException error) {
             throw new RuntimeException("Database access failed.", error);
         }
