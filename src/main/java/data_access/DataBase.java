@@ -8,6 +8,9 @@ import entities.Reply;
 import entities.Review;
 import entities.User;
 import entities.UserType;
+import org.apache.commons.lang3.tuple.Pair;
+import org.sqlite.SQLiteConfig;
+
 import java.math.BigDecimal;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -21,9 +24,6 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.*;
-
-import org.apache.commons.lang3.tuple.Pair;
-import org.sqlite.SQLiteConfig;
 
 /**
  * SQLite database wrapper where all persisting data is stored.
