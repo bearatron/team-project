@@ -1,9 +1,10 @@
 package data_access;
 
 import entities.FoodTruck;
+import use_case.add_menu_item.AddMenuItemDataAccessInterface;
+
 import java.util.HashMap;
 import java.util.Map;
-import use_case.add_menu_item.AddMenuItemDataAccessInterface;
 
 /**
  * Stores food trucks in memory, keyed by owner username.
