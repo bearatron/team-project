@@ -8,8 +8,10 @@
     import java.nio.file.StandardCopyOption;
     import java.sql.SQLException;
     import java.time.LocalDateTime;
+    import java.time.temporal.ChronoUnit;
     import java.util.List;
     import java.util.Map;
+    import java.util.Objects;
 
     import entities.*;
     import org.junit.jupiter.api.AfterEach;
@@ -20,8 +22,8 @@
 
     class DataBaseTest {
 
-        private static final Path SCHEMA_PATH = Paths.get("src/test/java/database/schema.db");
-        private static final Path TEST_PATH = Paths.get("src/test/java/database/test.db");
+        private static final Path SCHEMA_PATH = Paths.get("src/test/java/data_access/schema.db");
+        private static final Path TEST_PATH = Paths.get("src/test/java/data_access/test.db");
 
         private DataBase database;
         private User owner;
@@ -109,6 +111,23 @@
         void deleteUnknownTruckDoesNotThrow() {
             FoodTruck truck = new FoodTruck("Taco Town", new Location(1.0, 2.0), List.of(), List.of());
             assertDoesNotThrow(() -> database.deleteFoodTruck(truck));
+        }
+
+        @Test
+        void savedTruckAndLoadedShouldBeEqual() {
+            FoodTruck truck = new FoodTruck("Taco Town", new Location(1.0, 2.0), List.of("Mexican"), List.of());
+            truck.addItem(new MenuItem("Taco", "Traditional Mexican Taco", new BigDecimal("4.50")));
+
+            Map<Category, Integer> inAppRatings = Map.of(Category.OVERALL, 1, Category.SERVICE, 2, Category.VALUE_FOR_MONEY, 3, Category.FOOD_QUALITY, 4);
+            truck.addReview(Review.fromInApp(reviewer, inAppRatings, "Was very good", List.of(), LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)));
+
+            Map<Category, Integer> outAppRatings = Map.of(Category.OVERALL, 3, Category.SERVICE, 2, Category.VALUE_FOR_MONEY, 4, Category.FOOD_QUALITY, 5);
+            truck.addReview(Review.fromGoogleMaps("outside_reviewer", outAppRatings, "Didn't care for it.", List.of(), LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)));
+
+            database.saveFoodTruck(truck, owner);
+
+            FoodTruck loaded = database.loadFoodTruck("Taco Town");
+            assertEquals(truck, loaded);
         }
 
         @Test
