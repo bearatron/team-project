@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS reviews (
                                        out_app_author   TEXT,
                                        text_review      TEXT,
                                        associated_truck TEXT NOT NULL,
+                                       outside_review   INTEGER NOT NULL DEFAULT 0,
                                        time_posted      INTEGER NOT NULL,
                                        FOREIGN KEY (in_app_author) REFERENCES users(username) ON DELETE CASCADE,
                                        FOREIGN KEY (associated_truck) REFERENCES food_trucks(name) ON DELETE CASCADE
@@ -52,4 +53,11 @@ CREATE TABLE IF NOT EXISTS replies (
                                        response    TEXT NOT NULL,
                                        time_posted INTEGER NOT NULL,
                                        FOREIGN KEY (review_id) REFERENCES reviews(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS photos (
+                                      id        INTEGER PRIMARY KEY,
+                                      review_id INTEGER NOT NULL,
+                                      photo     BLOB NOT NULL,
+                                      FOREIGN KEY (review_id) REFERENCES reviews(id) ON DELETE CASCADE
 );
