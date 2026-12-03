@@ -2,7 +2,6 @@ package data_access;
 
 import entities.Category;
 import entities.FoodTruck;
-import entities.FoodTruckStorage;
 import entities.Location;
 import entities.MenuItem;
 import entities.Reply;

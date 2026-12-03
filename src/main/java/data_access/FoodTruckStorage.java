@@ -1,4 +1,7 @@
-package entities;
+package data_access;
+
+import entities.FoodTruck;
+import entities.User;
 
 /**
  * A persistent storage for food trucks.
