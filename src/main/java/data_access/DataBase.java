@@ -1,14 +1,16 @@
-package database;
+package data_access;
 
 import entities.Category;
 import entities.FoodTruck;
-import entities.FoodTruckStorage;
 import entities.Location;
 import entities.MenuItem;
 import entities.Reply;
 import entities.Review;
 import entities.User;
 import entities.UserType;
+import org.apache.commons.lang3.tuple.Pair;
+import org.sqlite.SQLiteConfig;
+
 import java.math.BigDecimal;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -21,18 +23,12 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
-import java.util.ArrayList;
-import java.util.Base64;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import org.apache.commons.lang3.tuple.Pair;
-import org.sqlite.SQLiteConfig;
+import java.util.*;
 
 /**
  * SQLite database wrapper where all persisting data is stored.
  */
-public class DataBase implements FoodTruckStorage {
+public class DataBase implements FoodTruckStorage, UserStorage {
 
     private final String path;
 
@@ -74,6 +70,43 @@ public class DataBase implements FoodTruckStorage {
             UserType userType = UserType.values()[results.getInt("user_type")];
 
             return new User(username, userType);
+        }
+    }
+
+    private Set<User> getAllUsers() throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "SELECT username, user_type FROM users"
+            );
+            ResultSet results = statement.executeQuery();
+
+            Set<User> users = new HashSet<>();
+
+            while (results.next()) {
+                String username = results.getString("username");
+                UserType userType = UserType.values()[results.getInt("user_type")];
+                users.add(new User(username, userType));
+            }
+
+            return users;
+        }
+    }
+
+    private String getTruckNameByOwner(User owner) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                     "SELECT name FROM food_trucks WHERE owner = ?"
+            );
+
+            statement.setString(1, owner.getUserName());
+
+            try (ResultSet results = statement.executeQuery()) {
+                // Owner has no truck
+                if (!results.next()) {
+                    return null;
+                }
+                return results.getString("name");
+            }
         }
     }
 
@@ -168,7 +201,7 @@ public class DataBase implements FoodTruckStorage {
     private Reply getReply(int reviewId) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
-                    "SELECT response, time_posted FROM replys WHERE review_id = ?"
+                    "SELECT response, time_posted FROM replies WHERE review_id = ?"
             );
             statement.setInt(1, reviewId);
             ResultSet results = statement.executeQuery();
@@ -256,9 +289,6 @@ public class DataBase implements FoodTruckStorage {
                 LocalDateTime datePosted = Instant.ofEpochSecond(epochSeconds)
                         .atZone(ZoneId.systemDefault())
                         .toLocalDateTime();
-
-                System.out.println(inAppAuthor);
-                System.out.println(outAppAuthor);
 
                 reviews.add(new Review(
                         getUser(inAppAuthor),
@@ -465,6 +495,57 @@ public class DataBase implements FoodTruckStorage {
     public FoodTruck loadFoodTruck(String name) {
         try {
             return getTruck(name);
+        } catch (SQLException error) {
+            throw new RuntimeException("Database access failed.", error);
+        }
+    }
+
+    @Override
+    public Set<Pair<FoodTruck, User>> loadAllTrucks() {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "SELECT name, owner FROM food_trucks"
+            );
+
+            Set<Pair<FoodTruck, User>> truckOwnerPairs = new HashSet<>();
+
+            try (ResultSet results = statement.executeQuery()) {
+                while (results.next()) {
+                    FoodTruck truck = getTruck(results.getString("name"));
+                    User owner = getUser(results.getString("owner"));
+                    truckOwnerPairs.add(Pair.of(truck, owner));
+                }
+            }
+
+            return truckOwnerPairs;
+        } catch (SQLException error) {
+            throw new RuntimeException("Database access failed.", error);
+        }
+    }
+
+    @Override
+    public FoodTruck getTruckByOwner(User owner) {
+        try {
+            String truckName = getTruckNameByOwner(owner);
+            return getTruck(truckName);
+        } catch (SQLException error) {
+            throw new RuntimeException("Database access failed.", error);
+        }
+    }
+
+    @Override
+    public boolean newUser(User user, String password) {
+        try {
+            return storeUser(user, password);
+        } catch (SQLException error) {
+            throw new RuntimeException("Database access failed.", error);
+        }
+    }
+
+    @Override
+    public User loadUser(String username) {
+        try {
+            return getUser(username);
         } catch (SQLException error) {
             throw new RuntimeException("Database access failed.", error);
         }

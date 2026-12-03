@@ -1,4 +1,10 @@
-package entities;
+package data_access;
+
+import entities.FoodTruck;
+import entities.User;
+import org.apache.commons.lang3.tuple.Pair;
+
+import java.util.Set;
 
 /**
  * A persistent storage for food trucks.
@@ -28,4 +34,19 @@ public interface FoodTruckStorage {
      * @return the food truck with the given name, or null if it is not stored
      */
     FoodTruck loadFoodTruck(String name);
+
+    /**
+     * Loads all the trucks in the storage.
+     *
+     * @return trucks in the storage
+     */
+    Set<Pair<FoodTruck, User>> loadAllTrucks();
+
+    /**
+     * Loads the truck owned by owner.
+     *
+     * @param owner the owner of the food  truck
+     * @return the truck or null if the user doesn't exist or the truck doesn't
+     */
+    FoodTruck getTruckByOwner(User owner);
 }

@@ -1,4 +1,4 @@
-    package database;
+    package data_access;
 
     import java.io.IOException;
     import java.math.BigDecimal;
@@ -8,10 +8,14 @@
     import java.nio.file.StandardCopyOption;
     import java.sql.SQLException;
     import java.time.LocalDateTime;
+    import java.time.temporal.ChronoUnit;
     import java.util.List;
     import java.util.Map;
+    import java.util.Objects;
+    import java.util.Set;
 
     import entities.*;
+    import org.apache.commons.lang3.tuple.Pair;
     import org.junit.jupiter.api.AfterEach;
     import org.junit.jupiter.api.BeforeEach;
     import org.junit.jupiter.api.Test;
@@ -20,11 +24,12 @@
 
     class DataBaseTest {
 
-        private static final Path SCHEMA_PATH = Paths.get("src/test/java/database/schema.db");
-        private static final Path TEST_PATH = Paths.get("src/test/java/database/test.db");
+        private static final Path SCHEMA_PATH = Paths.get("src/test/java/data_access/schema.db");
+        private static final Path TEST_PATH = Paths.get("src/test/java/data_access/test.db");
 
         private DataBase database;
         private User owner;
+        private User otherOwner;
         private User reviewer;
 
         /**
@@ -37,8 +42,10 @@
 
             this.owner = new User("owner_account", UserType.OWNER);
             database.storeUser(owner, "owner_password");
+            this.otherOwner = new User("other_owner_account", UserType.OWNER);
+            database.storeUser(otherOwner, "other_owner_password");
 
-            this.reviewer = new User("reviewer_account", UserType.OWNER);
+            this.reviewer = new User("reviewer_account", UserType.REVIEWER);
             database.storeUser(reviewer, "reviewer_password");
         }
 
@@ -93,11 +100,11 @@
         }
 
         @Test
-        void deleteRemovesOnlyTheTargetTruck() {
+        void deleteRemovesOnlyTheTargetTruck() throws SQLException {
             FoodTruck truckA = new FoodTruck("Taco Town", new Location(1.0, 2.0), List.of(), List.of());
             FoodTruck truckB = new FoodTruck("Taco City", new Location(1.0, 2.0), List.of(), List.of());
             database.saveFoodTruck(truckA, owner);
-            database.saveFoodTruck(truckB, owner);
+            database.saveFoodTruck(truckB, otherOwner);
 
             database.deleteFoodTruck(truckA);
 
@@ -109,6 +116,25 @@
         void deleteUnknownTruckDoesNotThrow() {
             FoodTruck truck = new FoodTruck("Taco Town", new Location(1.0, 2.0), List.of(), List.of());
             assertDoesNotThrow(() -> database.deleteFoodTruck(truck));
+        }
+
+        @Test
+        void savedTruckAndLoadedShouldBeEqual() {
+            FoodTruck truck = new FoodTruck("Taco Town", new Location(1.0, 2.0), List.of("Mexican"), List.of());
+            truck.addItem(new MenuItem("Taco", "Traditional Mexican Taco", new BigDecimal("4.50")));
+
+            Map<Category, Integer> inAppRatings = Map.of(Category.OVERALL, 1, Category.SERVICE, 2, Category.VALUE_FOR_MONEY, 3, Category.FOOD_QUALITY, 4);
+            Review inAppReview = Review.fromInApp(reviewer, inAppRatings, "Was very good", List.of(), LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS));
+            inAppReview.setReply(new Reply("Thank you! Hopefully you come back.", LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)));
+            truck.addReview(inAppReview);
+
+            Map<Category, Integer> outAppRatings = Map.of(Category.OVERALL, 3, Category.SERVICE, 2, Category.VALUE_FOR_MONEY, 4, Category.FOOD_QUALITY, 5);
+            truck.addReview(Review.fromGoogleMaps("outside_reviewer", outAppRatings, "Didn't care for it.", List.of(), LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)));
+
+            database.saveFoodTruck(truck, owner);
+
+            FoodTruck loaded = database.loadFoodTruck("Taco Town");
+            assertEquals(truck, loaded);
         }
 
         @Test
@@ -126,5 +152,50 @@
             database.saveFoodTruck(truck, owner);
 
             assertEquals(truck, database.loadFoodTruck("Taco Town"));
+        }
+
+        @Test
+        void getTruckByOwnerReturnsTheirTruck() {
+            FoodTruck truck = new FoodTruck("Taco Town", new Location(1.0, 2.0), List.of(), List.of());
+            database.saveFoodTruck(truck, owner);
+
+            assertEquals(truck, database.getTruckByOwner(owner));
+        }
+
+        @Test
+        void getTruckByOwnerWithNoTruckReturnsNull() {
+            assertNull(database.getTruckByOwner(owner));
+        }
+
+        @Test
+        void loadAllTrucksOnEmptyDatabaseIsEmpty() {
+            assertTrue(database.loadAllTrucks().isEmpty());
+        }
+
+        @Test
+        void loadAllTrucksPairsEachTruckWithItsOwner() throws SQLException {
+            database.storeUser(otherOwner, "password");
+
+            FoodTruck truckA = new FoodTruck("Taco Town", new Location(1.0, 2.0), List.of(), List.of());
+            FoodTruck truckB = new FoodTruck("Taco City", new Location(3.0, 4.0), List.of(), List.of());
+            database.saveFoodTruck(truckA, owner);
+            database.saveFoodTruck(truckB, otherOwner);
+
+            Set<Pair<FoodTruck, User>> expected = Set.of(Pair.of(truckA, owner), Pair.of(truckB, otherOwner));
+            assertEquals(expected, database.loadAllTrucks());
+        }
+
+        @Test
+        void newUserThenLoadUserRoundTrips() {
+            User alice = new User("Alice", UserType.REVIEWER);
+
+            assertTrue(database.newUser(alice, "password"));
+            assertFalse(database.newUser(alice, "password"));
+            assertEquals(alice, database.loadUser("Alice"));
+        }
+
+        @Test
+        void loadUnknownUserReturnsNull() {
+            assertNull(database.loadUser("nobody"));
         }
     }

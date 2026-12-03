@@ -1,8 +1,9 @@
 package entities;
 
+import org.apache.commons.lang3.Validate;
+
 import java.math.BigDecimal;
 import java.util.Objects;
-import org.apache.commons.lang3.Validate;
 
 /**
  * Returns a MenuItem on a menu for a given FoodTruck.
