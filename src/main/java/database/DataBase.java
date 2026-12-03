@@ -1,7 +1,14 @@
 package database;
 
-import entity.*;
-
+import entities.Category;
+import entities.FoodTruck;
+import entities.FoodTruckStorage;
+import entities.Location;
+import entities.MenuItem;
+import entities.Reply;
+import entities.Review;
+import entities.User;
+import entities.UserType;
 import java.math.BigDecimal;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -20,6 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.apache.commons.lang3.tuple.Pair;
+import org.sqlite.SQLiteConfig;
 
 /**
  * SQLite database wrapper where all persisting data is stored.
@@ -249,6 +257,9 @@ public class DataBase implements FoodTruckStorage {
                         .atZone(ZoneId.systemDefault())
                         .toLocalDateTime();
 
+                System.out.println(inAppAuthor);
+                System.out.println(outAppAuthor);
+
                 reviews.add(new Review(
                         getUser(inAppAuthor),
                         outAppAuthor,
@@ -391,7 +402,9 @@ public class DataBase implements FoodTruckStorage {
     }
 
     private void deleteTruck(FoodTruck truck) throws SQLException {
-        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+        SQLiteConfig config = new SQLiteConfig();
+        config.enforceForeignKeys(true);
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl(), config.toProperties());) {
             PreparedStatement statement = connection.prepareStatement(
                     "DELETE FROM food_trucks WHERE name = ?"
             );
@@ -430,7 +443,7 @@ public class DataBase implements FoodTruckStorage {
 
             return true;
         } catch (SQLException error) {
-            throw new RuntimeException("Database access failed.");
+            throw new RuntimeException("Database access failed.", error);
         }
     }
 
@@ -439,7 +452,7 @@ public class DataBase implements FoodTruckStorage {
         try {
             deleteTruck(truck);
         } catch (SQLException error) {
-            throw new RuntimeException("Database access failed.");
+            throw new RuntimeException("Database access failed.", error);
         }
     }
 
@@ -448,7 +461,7 @@ public class DataBase implements FoodTruckStorage {
         try {
             return getTruck(name);
         } catch (SQLException error) {
-            throw new RuntimeException("Database access failed.");
+            throw new RuntimeException("Database access failed.", error);
         }
     }
 }

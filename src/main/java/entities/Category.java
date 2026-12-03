@@ -1,4 +1,4 @@
-package entity;
+package entities;
 
 /**
  * An aspect of a food truck that a reviewer can rate.

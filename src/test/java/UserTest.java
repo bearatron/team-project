@@ -1,5 +1,5 @@
-import entity.User;
-import entity.UserType;
+import entities.User;
+import entities.UserType;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 

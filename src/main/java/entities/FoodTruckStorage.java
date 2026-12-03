@@ -1,4 +1,4 @@
-package entity;
+package entities;
 
 /**
  * A persistent storage for food trucks.

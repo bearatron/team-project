@@ -1,4 +1,4 @@
-package entity;
+package entities;
 
 import org.junit.jupiter.api.Test;
 

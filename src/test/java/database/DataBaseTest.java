@@ -1,14 +1,17 @@
     package database;
 
     import java.io.IOException;
+    import java.math.BigDecimal;
     import java.nio.file.Files;
     import java.nio.file.Path;
     import java.nio.file.Paths;
     import java.nio.file.StandardCopyOption;
     import java.sql.SQLException;
+    import java.time.LocalDateTime;
+    import java.util.List;
+    import java.util.Map;
 
-    import entity.User;
-    import entity.UserType;
+    import entities.*;
     import org.junit.jupiter.api.AfterEach;
     import org.junit.jupiter.api.BeforeEach;
     import org.junit.jupiter.api.Test;
@@ -21,14 +24,22 @@
         private static final Path TEST_PATH = Paths.get("src/test/java/database/test.db");
 
         private DataBase database;
+        private User owner;
+        private User reviewer;
 
         /**
          * Gives every test a fresh copy of the empty schema.
          */
         @BeforeEach
-        void setUp() throws IOException {
+        void setUp() throws IOException, SQLException {
             Files.copy(SCHEMA_PATH, TEST_PATH, StandardCopyOption.REPLACE_EXISTING);
             this.database = new DataBase(TEST_PATH.toString());
+
+            this.owner = new User("owner_account", UserType.OWNER);
+            database.storeUser(owner, "owner_password");
+
+            this.reviewer = new User("reviewer_account", UserType.OWNER);
+            database.storeUser(reviewer, "reviewer_password");
         }
 
         /**
@@ -40,8 +51,10 @@
         }
 
         @Test
-        void testDatabaseFileIsCopied() {
+        void testSetUp() throws SQLException {
             assertTrue(Files.exists(TEST_PATH));
+            assertNotNull(database.getUser("owner_account"));
+            assertNotNull(database.getUser("reviewer_account"));
         }
 
         @Test
@@ -66,4 +79,52 @@
             assertNotNull(reopened.getUser("Alice"));
         }
 
+        @Test
+        void loadUnknownTruckReturnsNull() {
+            assertNull(database.loadFoodTruck("ghost"));
+        }
+
+        @Test
+        void saveWithNonexistentOwnerReturnsFalseAndStoresNothing() {
+            FoodTruck truck = new FoodTruck("Taco Town", new Location(1.0, 2.0), List.of(), List.of());
+
+            assertFalse(database.saveFoodTruck(truck, new User("nobody", UserType.OWNER)));
+            assertNull(database.loadFoodTruck("Taco Town"));
+        }
+
+        @Test
+        void deleteRemovesOnlyTheTargetTruck() {
+            FoodTruck truckA = new FoodTruck("Taco Town", new Location(1.0, 2.0), List.of(), List.of());
+            FoodTruck truckB = new FoodTruck("Taco City", new Location(1.0, 2.0), List.of(), List.of());
+            database.saveFoodTruck(truckA, owner);
+            database.saveFoodTruck(truckB, owner);
+
+            database.deleteFoodTruck(truckA);
+
+            assertNull(database.loadFoodTruck("Taco Town"));
+            assertEquals(truckB, database.loadFoodTruck("Taco City"));
+        }
+
+        @Test
+        void deleteUnknownTruckDoesNotThrow() {
+            FoodTruck truck = new FoodTruck("Taco Town", new Location(1.0, 2.0), List.of(), List.of());
+            assertDoesNotThrow(() -> database.deleteFoodTruck(truck));
+        }
+
+        @Test
+        void deleteThenResaveHasNoLeftoverMenuOrReviewsOrCuisines() {
+            FoodTruck truck = new FoodTruck("Taco Town", new Location(1.0, 2.0), List.of("Mexican"), List.of());
+            truck.addItem(new MenuItem("Taco", "Traditional Mexican Taco", new BigDecimal("4.50")));
+
+            Map<Category, Integer> ratings = Map.of(Category.OVERALL, 1, Category.SERVICE, 2, Category.VALUE_FOR_MONEY, 3, Category.FOOD_QUALITY, 4);
+            truck.addReview(Review.fromInApp(reviewer, ratings, "Was very good", List.of(), LocalDateTime.now()));
+
+            database.saveFoodTruck(truck, owner);
+            database.deleteFoodTruck(truck);
+
+            truck = new FoodTruck("Taco Town", new Location(2.0, 1.0), List.of(), List.of());
+            database.saveFoodTruck(truck, owner);
+
+            assertEquals(truck, database.loadFoodTruck("Taco Town"));
+        }
     }

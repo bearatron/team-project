@@ -1,4 +1,4 @@
-package entity;
+package entities;
 
 import java.util.Objects;
 
@@ -56,7 +56,8 @@ public class Location {
             return false;
         }
         Location location = (Location) o;
-        return Double.compare(latitude, location.latitude) == 0 && Double.compare(longitude, location.longitude) == 0;
+        return Double.compare(latitude, location.latitude) == 0
+                && Double.compare(longitude, location.longitude) == 0;
     }
 
     @Override
