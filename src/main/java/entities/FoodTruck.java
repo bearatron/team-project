@@ -2,6 +2,7 @@ package entities;
 
 import java.awt.Image;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -124,6 +125,42 @@ public class FoodTruck {
      */
     public List<Review> getReviews() {
         return reviews;
+    }
+
+    /**
+     * Returns whether the given user has already posted a review of this
+     * food truck in the app.
+     *
+     * @param user the user to check
+     * @return true if one of this truck's reviews was written by the user
+     */
+    public boolean hasReviewBy(User user) {
+        for (Review review : reviews) {
+            if (review.isAuthoredBy(user)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Returns whether a review imported from Google Maps is already on this
+     * food truck. Imported reviews match when they have the same author name
+     * and posting time.
+     *
+     * @param authorDisplayName the name shown on the Google Maps review
+     * @param timePosted when the review was posted on Google Maps
+     * @return true if that review has already been imported
+     */
+    public boolean hasImportedReview(String authorDisplayName, LocalDateTime timePosted) {
+        for (Review review : reviews) {
+            if (review.isImported()
+                    && review.getAuthorName().equals(authorDisplayName)
+                    && review.getTimePosted().equals(timePosted)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

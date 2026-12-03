@@ -106,11 +106,9 @@ public class PostReviewInteractor implements PostReviewInputBoundary {
         }
 
         // 3. A reviewer can only review each truck once
-        for (Review existing : truck.getReviews()) {
-            if (existing.isAuthoredBy(user)) {
-                postReviewPresenter.prepareFailView("You have already reviewed this truck.");
-                return;
-            }
+        if (truck.hasReviewBy(user)) {
+            postReviewPresenter.prepareFailView("You have already reviewed this truck.");
+            return;
         }
 
         // 4. Store the valid images; skipped ones are reported but don't stop the review

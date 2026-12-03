@@ -7,7 +7,6 @@ import entities.User;
 import entities.UserType;
 import org.apache.commons.lang3.StringUtils;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -71,19 +70,21 @@ public class ImportGoogleReviewsInteractor implements ImportGoogleReviewsInputBo
             return;
         }
 
-        // 3. Build the new reviews, skipping duplicates and invalid ones
-        final List<Review> newReviews = new ArrayList<>();
+        // 3. Add each new review to the truck, skipping duplicates and invalid ones
+        int imported = 0;
         int skipped = 0;
         for (GoogleMapsReviewData data : fetched.subList(0,
                 Math.min(fetched.size(), GOOGLE_IMPORT_MAX))) {
-            if (data.getTimePosted() == null || isAlreadyImported(truck, newReviews, data)) {
+            if (data.getTimePosted() == null
+                    || truck.hasImportedReview(data.getAuthorDisplayName(), data.getTimePosted())) {
                 skipped++;
                 continue;
             }
             try {
-                newReviews.add(Review.fromGoogleMaps(data.getAuthorDisplayName(),
+                truck.addReview(Review.fromGoogleMaps(data.getAuthorDisplayName(),
                         Map.of(Category.OVERALL, data.getRating()), data.getText(), null,
                         data.getTimePosted()));
+                imported++;
             } catch (IllegalArgumentException exception) {
                 // Google sent a review the entity rejects, such as a blank name
                 // or a rating outside 1 to 5
@@ -91,38 +92,11 @@ public class ImportGoogleReviewsInteractor implements ImportGoogleReviewsInputBo
             }
         }
 
-        // 4. Save them all at once and report how many were imported
-        for (Review review : newReviews) {
-            truck.addReview(review);
-        }
-        if (!newReviews.isEmpty()) {
+        // 4. Save the truck once, with all the new reviews on it
+        if (imported > 0) {
             foodTruckDataAccessObject.save(truck);
         }
         importGoogleReviewsPresenter.prepareSuccessView(
-                new ImportGoogleReviewsOutputData(truck.getName(), newReviews.size(), skipped));
-    }
-
-    /**
-     * Returns whether a Google Maps review is already on the truck, or already
-     * in this batch. Reviews match when they have the same author name and
-     * posting time.
-     *
-     * @param truck the truck being imported to
-     * @param batch the reviews built so far in this import
-     * @param data the review to check
-     * @return true if the review was already imported
-     */
-    private boolean isAlreadyImported(FoodTruck truck, List<Review> batch,
-                                      GoogleMapsReviewData data) {
-        final List<Review> existing = new ArrayList<>(truck.getReviews());
-        existing.addAll(batch);
-        for (Review review : existing) {
-            if (review.isImported()
-                    && review.getAuthorName().equals(data.getAuthorDisplayName())
-                    && review.getTimePosted().equals(data.getTimePosted())) {
-                return true;
-            }
-        }
-        return false;
+                new ImportGoogleReviewsOutputData(truck.getName(), imported, skipped));
     }
 }
