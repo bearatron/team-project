@@ -5,6 +5,7 @@ import interface_adapter.remove_menu_item.RemoveMenuItemController;
 import interface_adapter.remove_menu_item.RemoveMenuItemState;
 import interface_adapter.remove_menu_item.RemoveMenuItemViewModel;
 import interface_adapter.remove_menu_item.RemoveMenuItemViewModelListener;
+
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
