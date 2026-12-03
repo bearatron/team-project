@@ -438,7 +438,7 @@ Data access interfaces that allow the use cases to access external services
 - User
     - type: UserType
     - username: String (unique)
-    - *note: there is a one-to-one relationship between FoodTruck and User (with type `OWNER` or `null`), but this will be encoded in the database*
+    - *note: there is a one-to-one relationship between FoodTruck and User (with type `OWNER` or `null`), but this will be encoded in the data_access*
 - FoodTruck
     - name: String
     - location: Location

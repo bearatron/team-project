@@ -1,4 +1,4 @@
-    package database;
+    package data_access;
 
     import java.io.IOException;
     import java.math.BigDecimal;
@@ -11,7 +11,6 @@
     import java.util.List;
     import java.util.Map;
 
-    import data_access.DataBase;
     import entities.*;
     import org.junit.jupiter.api.AfterEach;
     import org.junit.jupiter.api.BeforeEach;
