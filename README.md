@@ -39,10 +39,10 @@ Informal list of features. Details specified in [user stories](#user-stories) an
 1. log in/log out - reviewer or food truck owner
 2. sign up - account creation
     - a food truck is automatically associated with an owner account when it is made
-3. see where food trucks are on a map and pick one to views info
+3. see where food trucks are on a map and pick one to view info
     - custom API for location of food trucks
-4. views details of a food truck: name, cuisine, price range, menu, images, reviews
-5. views summary of a food truck's reviews (LLM api)
+4. view details of a food truck: name, cuisine, price range, menu, images, reviews
+5. view summary of a food truck's reviews (LLM api)
 6. post a review to a food truck with rating or images
     - rating out of 5
     - optional written review
@@ -86,7 +86,7 @@ MVP user stories listed below
 
 ### Map and Food Truck Overview
 - As a user, I want to see food trucks on a map of campus, so I can find one close to where I am.
-- As a user, I want to views a food truck's details, so I can decide whether to go there.
+- As a user, I want to view a food truck's details, so I can decide whether to go there.
 
 ### Reviews
 
@@ -98,7 +98,7 @@ Writing and editing reviews
 - (stretch): As a reviewer, I want to delete my review, so I can remove it.
 
 Viewing reviews
-- As a user, I want to views a food truck's reviews, so I can see what other people think.
+- As a user, I want to view a food truck's reviews, so I can see what other people think.
 - As a user, I want to sort a food truck's reviews by a specific rating category, so I can focus on what matters most to me.
 - As a user, I want to see a summary of a food truck's reviews, so I can understand what people think without reading them all.
 
