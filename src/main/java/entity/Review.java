@@ -310,4 +310,22 @@ public final class Review {
     private static boolean hasValidReply(Reply reply, LocalDateTime timePosted) {
         return reply == null || !reply.getTimestamp().isBefore(timePosted);
     }
+
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
+        Review review = (Review) o;
+        return Objects.equals(author, review.author)
+                && Objects.equals(authorName, review.authorName)
+                && source == review.source && Objects.equals(ratings, review.ratings)
+                && Objects.equals(text, review.text) && Objects.equals(reply, review.reply)
+                && Objects.equals(timePosted, review.timePosted);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(author, authorName, source, ratings, text, reply, timePosted);
+    }
 }

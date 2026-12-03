@@ -50,7 +50,7 @@ public class DataBase implements FoodTruckStorage {
      * @return the matching {@code User}, or {@code null} if no user is found
      * @throws SQLException if a database access error occurs
      */
-    private User getUser(String username) throws SQLException {
+    public User getUser(String username) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
                     "SELECT user_type FROM users WHERE username = ?"
@@ -75,9 +75,10 @@ public class DataBase implements FoodTruckStorage {
      *
      * @param user the user to save
      * @param password the user's password
+     * @return weather or not the user was inserted, no inserts if user already exists
      * @throws SQLException if a database access error occurs
      */
-    private void storeUser(User user, String password) throws SQLException {
+    public boolean storeUser(User user, String password) throws SQLException {
         Pair<String, String> hashSaltPair = hashPassword(password);
         String hashedPassword = hashSaltPair.getLeft();
         String salt = hashSaltPair.getRight();
@@ -91,7 +92,8 @@ public class DataBase implements FoodTruckStorage {
             statement.setString(2, hashedPassword);
             statement.setString(3, salt);
             statement.setInt(4, user.getUserType().ordinal());
-            statement.executeUpdate();
+            int rowsInsert = statement.executeUpdate();
+            return rowsInsert != 0;
         }
     }
 

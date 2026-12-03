@@ -1,42 +1,69 @@
-package database;
+    package database;
 
-import static org.junit.jupiter.api.Assertions.assertTrue;
+    import java.io.IOException;
+    import java.nio.file.Files;
+    import java.nio.file.Path;
+    import java.nio.file.Paths;
+    import java.nio.file.StandardCopyOption;
+    import java.sql.SQLException;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+    import entity.User;
+    import entity.UserType;
+    import org.junit.jupiter.api.AfterEach;
+    import org.junit.jupiter.api.BeforeEach;
+    import org.junit.jupiter.api.Test;
 
-class DataBaseTest {
+    import static org.junit.jupiter.api.Assertions.*;
 
-    private static final Path SCHEMA_PATH = Paths.get("src/test/java/data_access/schema.db");
-    private static final Path TEST_PATH = Paths.get("src/test/java/data_access/test.db");
+    class DataBaseTest {
 
-    private DataBase database;
+        private static final Path SCHEMA_PATH = Paths.get("src/test/java/database/schema.db");
+        private static final Path TEST_PATH = Paths.get("src/test/java/database/test.db");
 
-    /**
-     * Gives every test a fresh copy of the empty schema.
-     */
-    @BeforeEach
-    void setUp() throws IOException {
-        Files.copy(SCHEMA_PATH, TEST_PATH, StandardCopyOption.REPLACE_EXISTING);
-        this.database = new DataBase(TEST_PATH.toString());
+        private DataBase database;
+
+        /**
+         * Gives every test a fresh copy of the empty schema.
+         */
+        @BeforeEach
+        void setUp() throws IOException {
+            Files.copy(SCHEMA_PATH, TEST_PATH, StandardCopyOption.REPLACE_EXISTING);
+            this.database = new DataBase(TEST_PATH.toString());
+        }
+
+        /**
+         * Removes the copy so no state leaks between tests.
+         */
+        @AfterEach
+        void tearDown() throws IOException {
+            Files.deleteIfExists(TEST_PATH);
+        }
+
+        @Test
+        void testDatabaseFileIsCopied() {
+            assertTrue(Files.exists(TEST_PATH));
+        }
+
+        @Test
+        void getUserThatDoesNotExistReturnsNull() throws SQLException {
+            assertNull(database.getUser("nobody"));
+        }
+
+        @Test
+        void storingDuplicateUsernameFails() throws SQLException {
+            boolean inserted1 =  database.storeUser(new User("Alice", UserType.REVIEWER), "password1");
+            boolean inserted2 =  database.storeUser(new User("Alice", UserType.REVIEWER), "password1");
+            assertTrue(inserted1);
+            assertFalse(inserted2);
+        }
+
+        @Test
+        void dataPersistsAcrossDatabaseInstances() throws SQLException {
+            database.storeUser(new User("Alice", UserType.REVIEWER), "password");
+
+            DataBase reopened = new DataBase(TEST_PATH.toString());
+
+            assertNotNull(reopened.getUser("Alice"));
+        }
+
     }
-
-    /**
-     * Removes the copy so no state leaks between tests.
-     */
-    @AfterEach
-    void tearDown() throws IOException {
-        Files.deleteIfExists(TEST_PATH);
-    }
-
-    @Test
-    void testDatabaseFileIsCopied() {
-        assertTrue(Files.exists(TEST_PATH));
-    }
-}
