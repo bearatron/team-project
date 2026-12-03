@@ -413,7 +413,12 @@ public class DataBase implements FoodTruckStorage {
         }
     }
 
-    private void storeTruck(FoodTruck truck, User owner) throws SQLException {
+    private boolean storeTruck(FoodTruck truck, User owner) throws SQLException {
+
+        if (owner.getUserType() != UserType.OWNER) {
+            return false;
+        }
+
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
                     "INSERT INTO food_trucks (name, owner, latitude, longitude) VALUES (?, ?, ?, ?)"
@@ -429,6 +434,8 @@ public class DataBase implements FoodTruckStorage {
         storeMenu(truck.getName(), truck.getMenu());
         storeReviews(truck.getName(), truck.getReviews());
         storeCuisines(truck.getName(), truck.getCuisineType());
+
+        return true;
     }
 
     @Override
@@ -439,9 +446,9 @@ public class DataBase implements FoodTruckStorage {
             }
 
             deleteTruck(truck);
-            storeTruck(truck, owner);
+            boolean stored = storeTruck(truck, owner);
 
-            return true;
+            return stored;
         } catch (SQLException error) {
             throw new RuntimeException("Database access failed.", error);
         }
