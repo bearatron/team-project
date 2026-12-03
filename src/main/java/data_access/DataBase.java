@@ -168,7 +168,7 @@ public class DataBase implements FoodTruckStorage {
     private Reply getReply(int reviewId) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
-                    "SELECT response, time_posted FROM replys WHERE review_id = ?"
+                    "SELECT response, time_posted FROM replies WHERE review_id = ?"
             );
             statement.setInt(1, reviewId);
             ResultSet results = statement.executeQuery();
