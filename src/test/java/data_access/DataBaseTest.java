@@ -19,6 +19,7 @@
     import org.junit.jupiter.api.AfterEach;
     import org.junit.jupiter.api.BeforeEach;
     import org.junit.jupiter.api.Test;
+    import org.junit.jupiter.api.io.TempDir;
 
     import static org.junit.jupiter.api.Assertions.*;
 
@@ -197,5 +198,12 @@
         @Test
         void loadUnknownUserReturnsNull() {
             assertNull(database.loadUser("nobody"));
+        }
+
+        @Test
+        void initializeCreatesTables(@TempDir Path dir) throws SQLException {
+            DataBase db = new DataBase(dir.resolve("init.db").toString());
+            db.initialize();
+            assertTrue(db.storeUser(new User("alice", UserType.REVIEWER), "pw"));
         }
     }

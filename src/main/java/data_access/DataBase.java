@@ -11,15 +11,16 @@ import entities.UserType;
 import org.apache.commons.lang3.tuple.Pair;
 import org.sqlite.SQLiteConfig;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.sql.*;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -29,7 +30,7 @@ import java.util.*;
  * SQLite database wrapper where all persisting data is stored.
  */
 public class DataBase implements FoodTruckStorage, UserStorage {
-
+    private static final String SCHEMA_RESOURCE = "/schema.sql";
     private final String path;
 
     private final SecureRandom random = new SecureRandom();
@@ -41,6 +42,35 @@ public class DataBase implements FoodTruckStorage, UserStorage {
      */
     public DataBase(final String path) {
         this.path = path;
+    }
+
+    /**
+     * Creates the tables from schema.sql if they do not exist yet.
+     * It is safe to call this method on every startup.
+     */
+    public void initialize() {
+        System.out.println("DB path: " + Path.of(path).toAbsolutePath());
+
+        final String schema;
+        try (InputStream in = DataBase.class.getResourceAsStream(SCHEMA_RESOURCE)) {
+            if (in == null) {
+                throw new IllegalStateException("Missing resource " + SCHEMA_RESOURCE);
+            }
+            schema = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException error) {
+            throw new UncheckedIOException(error);
+        }
+
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());
+             Statement statement = connection.createStatement()) {
+            for (String sql : schema.split(";")) {
+                if (!sql.isBlank()) {
+                    statement.executeUpdate(sql);
+                }
+            }
+        } catch (SQLException error) {
+            throw new RuntimeException("Could not initialize database.", error);
+        }
     }
 
     private String databaseUrl() {
