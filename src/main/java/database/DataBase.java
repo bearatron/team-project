@@ -446,9 +446,7 @@ public class DataBase implements FoodTruckStorage {
             }
 
             deleteTruck(truck);
-            boolean stored = storeTruck(truck, owner);
-
-            return stored;
+            return storeTruck(truck, owner);
         } catch (SQLException error) {
             throw new RuntimeException("Database access failed.", error);
         }
