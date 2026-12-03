@@ -27,6 +27,7 @@
 
         private DataBase database;
         private User owner;
+        private User otherOwner;
         private User reviewer;
 
         /**
@@ -39,8 +40,10 @@
 
             this.owner = new User("owner_account", UserType.OWNER);
             database.storeUser(owner, "owner_password");
+            this.otherOwner = new User("other_owner_account", UserType.OWNER);
+            database.storeUser(otherOwner, "other_owner_password");
 
-            this.reviewer = new User("reviewer_account", UserType.OWNER);
+            this.reviewer = new User("reviewer_account", UserType.REVIEWER);
             database.storeUser(reviewer, "reviewer_password");
         }
 
@@ -95,11 +98,11 @@
         }
 
         @Test
-        void deleteRemovesOnlyTheTargetTruck() {
+        void deleteRemovesOnlyTheTargetTruck() throws SQLException {
             FoodTruck truckA = new FoodTruck("Taco Town", new Location(1.0, 2.0), List.of(), List.of());
             FoodTruck truckB = new FoodTruck("Taco City", new Location(1.0, 2.0), List.of(), List.of());
             database.saveFoodTruck(truckA, owner);
-            database.saveFoodTruck(truckB, owner);
+            database.saveFoodTruck(truckB, otherOwner);
 
             database.deleteFoodTruck(truckA);
 

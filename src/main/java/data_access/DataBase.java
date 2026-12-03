@@ -92,7 +92,7 @@ public class DataBase implements FoodTruckStorage, UserStorage {
         }
     }
 
-    private Set<String> getTruckNamesByOwner(User owner) throws SQLException {
+    private String getTruckNameByOwner(User owner) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
                      "SELECT name FROM food_trucks WHERE owner = ?"
@@ -101,13 +101,11 @@ public class DataBase implements FoodTruckStorage, UserStorage {
             statement.setString(1, owner.getUserName());
 
             try (ResultSet results = statement.executeQuery()) {
-                Set<String> names = new HashSet<>();
-
-                while (results.next()) {
-                    names.add(results.getString("name"));
+                // Owner has no truck
+                if (!results.next()) {
+                    return null;
                 }
-
-                return names;
+                return results.getString("name");
             }
         }
     }
@@ -504,34 +502,32 @@ public class DataBase implements FoodTruckStorage, UserStorage {
 
     @Override
     public Set<Pair<FoodTruck, User>> loadAllTrucks() {
-        try {
-            Set<User> owners = getAllUsers();
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "SELECT name, owner FROM food_trucks"
+            );
 
-            Set<Pair<FoodTruck, User>> ownerTruckPairs = new HashSet<>();
-            for (User owner : owners) {
-                Set<FoodTruck> trucks = getTrucksByOwner(owner);
-                for (FoodTruck truck : trucks) {
-                    ownerTruckPairs.add(Pair.of(truck, owner));
+            Set<Pair<FoodTruck, User>> truckOwnerPairs = new HashSet<>();
+
+            try (ResultSet results = statement.executeQuery()) {
+                while (results.next()) {
+                    FoodTruck truck = getTruck(results.getString("name"));
+                    User owner = getUser(results.getString("owner"));
+                    truckOwnerPairs.add(Pair.of(truck, owner));
                 }
             }
 
-            return ownerTruckPairs;
+            return truckOwnerPairs;
         } catch (SQLException error) {
             throw new RuntimeException("Database access failed.", error);
         }
     }
 
     @Override
-    public Set<FoodTruck> getTrucksByOwner(User owner) {
+    public FoodTruck getTruckByOwner(User owner) {
         try {
-            Set<String> truckNames = getTruckNamesByOwner(owner);
-
-            Set<FoodTruck> trucks = new HashSet<>();
-            for (String name : truckNames) {
-                trucks.add(getTruck(name));
-            }
-
-            return trucks;
+            String truckName = getTruckNameByOwner(owner);
+            return getTruck(truckName);
         } catch (SQLException error) {
             throw new RuntimeException("Database access failed.", error);
         }

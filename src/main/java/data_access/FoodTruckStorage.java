@@ -43,10 +43,10 @@ public interface FoodTruckStorage {
     Set<Pair<FoodTruck, User>> loadAllTrucks();
 
     /**
-     * Loads the trucks owned by owner.
+     * Loads the truck owned by owner.
      *
      * @param owner the owner of the food  truck
      * @return the truck or null if the user doesn't exist or the truck doesn't
      */
-    Set<FoodTruck> getTrucksByOwner(User owner);
+    FoodTruck getTruckByOwner(User owner);
 }
