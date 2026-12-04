@@ -59,6 +59,6 @@ public class SortReviewsPresenter implements SortReviewsOutputBoundary {
                 review.authorName(),
                 scoreText,
                 text,
-                review.timePosted().toLocalDate().toString());
+                review.timePosted().toLocalDate().toString(), review.timePosted());
     }
 }

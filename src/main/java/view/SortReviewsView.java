@@ -8,8 +8,12 @@ import interface_adapter.sort_reviews.SortReviewsViewModel;
 import interface_adapter.sort_reviews.SortReviewsViewModelListener;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.FlowLayout;
+import java.util.ArrayList;
+import java.util.List;
 import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
@@ -31,24 +35,28 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
 
     private final SortReviewsViewModel viewModel;
     private SortReviewsController controller;
-    private String truckName = "";
+    private String truckId = "";
+    private ReplyToReviewView replyView;
+    private List<ReviewRow> rows = new ArrayList<>();
 
     private final JComboBox<Category> categoryPicker = new JComboBox<>(Category.values());
     private final JComboBox<String> directionPicker =
-            new JComboBox<>(new String[] {HIGHEST_FIRST_LABEL, LOWEST_FIRST_LABEL});
+            new JComboBox<>(new String[]{HIGHEST_FIRST_LABEL, LOWEST_FIRST_LABEL});
     private final DefaultTableModel tableModel = new DefaultTableModel(COLUMNS, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
         }
     };
+    private final JTable table = new JTable(tableModel);
     private final JLabel messageLabel = new JLabel(" ");
+    private final JPanel bottomPanel = new JPanel();
+
     /**
-     * Initializes the Sort Reviews view.
+     * Creates the Sort Reviews view.
      *
      * @param viewModel the Sort Reviews view model
      */
-
     public SortReviewsView(SortReviewsViewModel viewModel) {
         this.viewModel = viewModel;
         this.viewModel.addListener(this);
@@ -62,13 +70,17 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
         controls.add(directionPicker);
         controls.add(sortButton);
 
-        final JTable table = new JTable(tableModel);
+        table.getSelectionModel().addListSelectionListener(event -> onSelectionChanged());
+
+        bottomPanel.setLayout(new BoxLayout(bottomPanel, BoxLayout.Y_AXIS));
+        messageLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        bottomPanel.add(messageLabel);
 
         setLayout(new BorderLayout(GAP, GAP));
         setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
         add(controls, BorderLayout.NORTH);
         add(new JScrollPane(table), BorderLayout.CENTER);
-        add(messageLabel, BorderLayout.SOUTH);
+        add(bottomPanel, BorderLayout.SOUTH);
     }
 
     /**
@@ -82,7 +94,21 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
             } else {
                 direction = SortDirection.LOWEST_FIRST;
             }
-            controller.execute(truckName, (Category) categoryPicker.getSelectedItem(), direction);
+            controller.execute(truckId, (Category) categoryPicker.getSelectedItem(), direction);
+        }
+    }
+
+    /**
+     * Passes the selected review to the reply box.
+     */
+    private void onSelectionChanged() {
+        if (replyView != null) {
+            final int index = table.getSelectedRow();
+            if (index >= 0 && index < rows.size()) {
+                replyView.setSelectedReview(rows.get(index));
+            } else {
+                replyView.setSelectedReview(null);
+            }
         }
     }
 
@@ -98,19 +124,32 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
     /**
      * Sets the truck whose reviews are sorted.
      *
-     * @param truckName the identifier of the truck
+     * @param truckId the identifier of the truck
      */
-    public void setTruckName(String truckName) {
-        this.truckName = truckName;
+    public void setTruckId(String truckId) {
+        this.truckId = truckId;
+    }
+
+    /**
+     * Shows the reply box under the review table.
+     *
+     * @param replyView the Reply to Review view
+     */
+    public void setReplyView(ReplyToReviewView replyView) {
+        this.replyView = replyView;
+        replyView.setAlignmentX(Component.LEFT_ALIGNMENT);
+        bottomPanel.add(replyView);
+        bottomPanel.revalidate();
     }
 
     @Override
     public void stateChanged() {
         final SortReviewsState state = viewModel.getState();
 
+        rows = new ArrayList<>(state.getReviews());
         tableModel.setRowCount(0);
         for (ReviewRow row : state.getReviews()) {
-            tableModel.addRow(new Object[] {
+            tableModel.addRow(new Object[]{
                     row.getAuthor(), row.getScore(), row.getText(), row.getPosted(),
             });
         }
