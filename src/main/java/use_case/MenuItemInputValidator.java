@@ -1,6 +1,7 @@
 package use_case;
 
 import entities.MenuItem;
+import entities.PriceRange;
 
 import java.math.BigDecimal;
 
@@ -76,6 +77,9 @@ public final class MenuItemInputValidator {
             error = "Price must be a number.";
         } else if (price.signum() <= 0) {
             error = "Price must be greater than zero.";
+        } else if (!PriceRange.hasValidDecimals(price)) {
+            error = "Price can have at most " + PriceRange.MAX_DECIMAL_PLACES
+                    + " decimal places.";
         } else if (description.length() > MenuItem.MAX_DESCRIPTION_LENGTH) {
             error = "Description must be at most "
                     + MenuItem.MAX_DESCRIPTION_LENGTH + " characters.";
