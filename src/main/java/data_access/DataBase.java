@@ -61,8 +61,10 @@ public class DataBase implements FoodTruckStorage, UserStorage {
             throw new UncheckedIOException(error);
         }
 
-        try (Connection connection = DriverManager.getConnection(this.databaseUrl());
-             Statement statement = connection.createStatement()) {
+        try (
+                Connection connection = DriverManager.getConnection(this.databaseUrl());
+                Statement statement = connection.createStatement()
+        ) {
             for (String sql : schema.split(";")) {
                 if (!sql.isBlank()) {
                     statement.executeUpdate(sql);
