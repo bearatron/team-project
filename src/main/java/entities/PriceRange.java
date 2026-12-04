@@ -7,7 +7,7 @@ import java.util.Objects;
 
 /**
  * The range of prices a food truck charges, from its cheapest to its most
- * expensive item, as set by the truck's owner.
+ * expensive menu item. Food trucks calculate it from their menu.
  */
 public class PriceRange {
     /** The most decimal places a price may have (prices are stored in cents). */
