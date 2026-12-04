@@ -8,8 +8,6 @@ import java.util.List;
  */
 public class CuisineFormViewModel {
 
-    public static final String VIEW_NAME = "cuisine form";
-
     private final List<CuisineFormViewModelListener> listeners = new ArrayList<>();
 
     private CuisineFormState state = new CuisineFormState();
