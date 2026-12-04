@@ -1,3 +1,5 @@
+-- delete .db file after changing the schema
+
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS users (
