@@ -8,8 +8,6 @@ import java.util.List;
  */
 public class ManageMenuViewModel {
 
-    public static final String VIEW_NAME = "manage menu";
-
     private final List<ManageMenuViewModelListener> listeners = new ArrayList<>();
 
     private ManageMenuState state = new ManageMenuState();

@@ -10,11 +10,13 @@ import interface_adapter.remove_menu_item.RemoveMenuItemController;
 import interface_adapter.view_owner_menu.ViewOwnerMenuController;
 
 import java.awt.Color;
+import java.awt.Dialog;
 import java.awt.GridBagLayout;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JOptionPane;
@@ -22,6 +24,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
+import javax.swing.SwingUtilities;
 import javax.swing.text.AbstractDocument;
 
 /**
@@ -37,15 +40,20 @@ public class ManageMenuView extends JPanel implements ManageMenuViewModelListene
     private final ManageMenuViewModel viewModel;
     private EditMenuItemController editController;
     private RemoveMenuItemController removeController;
+    private AddMenuItemView addMenuItemView;
     private ViewOwnerMenuController viewOwnerMenuController;
     private String username = "";
 
     /** True while stateChanged is refreshing the widgets, so selection events are ignored. */
     private boolean refreshing;
 
+    /** True once an item was added in the currently open Add item popup. */
+    private boolean itemAdded;
+
     private final DefaultListModel<MenuItemRow> listModel = new DefaultListModel<>();
     private final JList<MenuItemRow> menuList = new JList<>(listModel);
     private final JLabel emptyMenuLabel = new JLabel("No items on your menu yet.");
+    private final JButton addItemButton = new JButton("Add item");
     private final JTextField nameField = new JTextField(FIELD_WIDTH);
     private final JTextField priceField = new JTextField(FIELD_WIDTH);
     private final JTextField descriptionField = new JTextField(FIELD_WIDTH);
@@ -85,6 +93,7 @@ public class ManageMenuView extends JPanel implements ManageMenuViewModelListene
         saveButton.addActionListener(event -> onSaveClicked());
         saveButton.setEnabled(false);
         removeButton.addActionListener(event -> onRemoveClicked());
+        addItemButton.addActionListener(event -> onAddItemClicked());
         removeButton.setEnabled(false);
 
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
@@ -92,6 +101,7 @@ public class ManageMenuView extends JPanel implements ManageMenuViewModelListene
         add(FormRows.centeredRow(new JLabel("Your menu (select an item to edit it)")));
         add(FormRows.stretchedRow(new JScrollPane(menuList)));
         add(FormRows.centeredRow(emptyMenuLabel));
+        add(FormRows.centeredRow(addItemButton));
         add(FormRows.stretchedRow(form));
         add(FormRows.centeredRow(removeButton, saveButton));
         add(FormRows.centeredRow(messageLabel));
@@ -133,6 +143,36 @@ public class ManageMenuView extends JPanel implements ManageMenuViewModelListene
     }
 
     /**
+     * Opens the Add Menu Item form in a popup. The popup is modal, so the rest
+     * of the app is blocked until it closes. It closes when the owner presses
+     * Cancel or an item is added; after an add, the menu is reloaded so the
+     * new item appears in the list.
+     */
+    private void onAddItemClicked() {
+        if (addMenuItemView != null) {
+            final JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this),
+                    "Add menu item", Dialog.ModalityType.APPLICATION_MODAL);
+            itemAdded = false;
+            addMenuItemView.setOnCancel(dialog::dispose);
+            addMenuItemView.setOnItemAdded(() -> {
+                itemAdded = true;
+                dialog.dispose();
+            });
+            addMenuItemView.clearForm();
+
+            dialog.add(addMenuItemView);
+            dialog.pack();
+            dialog.setLocationRelativeTo(this);
+            // Waits here until the popup closes, because the popup is modal.
+            dialog.setVisible(true);
+
+            if (itemAdded) {
+                loadMenu();
+            }
+        }
+    }
+
+    /**
      * Asks the owner to confirm, then runs the Remove Menu Item use case on the
      * selected item. Nothing happens if the owner chooses No or closes the dialog.
      */
@@ -155,6 +195,15 @@ public class ManageMenuView extends JPanel implements ManageMenuViewModelListene
      */
     public void setEditController(EditMenuItemController editController) {
         this.editController = editController;
+    }
+
+    /**
+     * Sets the Add Menu Item form shown in the Add item popup.
+     *
+     * @param addMenuItemView the Add Menu Item view
+     */
+    public void setAddMenuItemView(AddMenuItemView addMenuItemView) {
+        this.addMenuItemView = addMenuItemView;
     }
 
     /**
