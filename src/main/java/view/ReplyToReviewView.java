@@ -6,6 +6,7 @@ import interface_adapter.reply_to_review.ReplyToReviewState;
 import interface_adapter.reply_to_review.ReplyToReviewViewModel;
 import interface_adapter.reply_to_review.ReplyToReviewViewModelListener;
 import interface_adapter.sort_reviews.ReviewRow;
+
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.FlowLayout;
@@ -72,8 +73,7 @@ public class ReplyToReviewView extends JPanel implements ReplyToReviewViewModelL
         if (selectedReview == null) {
             messageLabel.setForeground(Color.RED);
             messageLabel.setText("Please select a review to reply to.");
-        }
-        else if (controller != null) {
+        } else if (controller != null) {
             controller.execute(username, truckName, selectedReview.getAuthor(),
                     selectedReview.getTimePosted(), replyArea.getText());
         }

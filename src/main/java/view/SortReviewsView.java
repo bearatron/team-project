@@ -1,27 +1,17 @@
 package view;
 
 import entities.Category;
-import interface_adapter.sort_reviews.ReviewRow;
-import interface_adapter.sort_reviews.SortReviewsController;
-import interface_adapter.sort_reviews.SortReviewsState;
-import interface_adapter.sort_reviews.SortReviewsViewModel;
-import interface_adapter.sort_reviews.SortReviewsViewModelListener;
+import interface_adapter.sort_reviews.*;
+import use_case.sort_reviews.SortDirection;
+
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.FlowLayout;
 import java.util.ArrayList;
 import java.util.List;
-import javax.swing.BorderFactory;
-import javax.swing.BoxLayout;
-import javax.swing.JButton;
-import javax.swing.JComboBox;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTable;
+import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
-import use_case.sort_reviews.SortDirection;
 
 /**
  * The view for sorting a food truck's reviews by a rating category.
@@ -165,6 +155,11 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
         }
     }
 
+    /**
+     * Sets the truck name.
+     *
+     * @param demoOwner the owner of the demo
+     */
     public void setTruckName(String demoOwner) {
     }
 }

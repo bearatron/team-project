@@ -1,12 +1,12 @@
 package interface_adapter.sort_reviews;
 
 import entities.Review;
-
-import java.util.ArrayList;
-import java.util.List;
 import use_case.sort_reviews.SortReviewsOutputBoundary;
 import use_case.sort_reviews.SortReviewsOutputData;
 import use_case.sort_reviews.SortedReviewData;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Turns the result of sorting reviews into text for the screen.
