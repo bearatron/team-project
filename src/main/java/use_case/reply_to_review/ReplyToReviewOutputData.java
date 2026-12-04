@@ -6,25 +6,25 @@ import java.time.LocalDateTime;
  * The reply that was saved on a review.
  */
 public class ReplyToReviewOutputData {
-    private final String reviewId;
+    private final String reviewerName;
     private final String replyText;
     private final LocalDateTime timestamp;
 
     /**
      * Creates the result.
      *
-     * @param reviewId the identifier of the review that was replied to
+     * @param reviewerName the name of the reviewer
      * @param replyText the text of the saved reply
      * @param timestamp when the reply was posted
      */
-    public ReplyToReviewOutputData(String reviewId, String replyText, LocalDateTime timestamp) {
-        this.reviewId = reviewId;
+    public ReplyToReviewOutputData(String reviewerName, String replyText, LocalDateTime timestamp) {
+        this.reviewerName = reviewerName;
         this.replyText = replyText;
         this.timestamp = timestamp;
     }
 
-    public String getReviewId() {
-        return reviewId;
+    public String getReviewerName() {
+        return reviewerName;
     }
 
     public String getReplyText() {

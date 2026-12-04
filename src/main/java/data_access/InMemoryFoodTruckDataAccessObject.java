@@ -5,7 +5,6 @@ import java.util.HashMap;
 import java.util.Map;
 import use_case.add_menu_item.AddMenuItemDataAccessInterface;
 import use_case.sort_reviews.SortReviewsDataAccessInterface;
-import use_case.sort_reviews.TruckNotFoundException;
 
 /**
  * Stores food trucks in memory, keyed by owner username.
@@ -35,11 +34,17 @@ public class InMemoryFoodTruckDataAccessObject implements AddMenuItemDataAccessI
     }
 
     @Override
-    public FoodTruck findById(String truckId) {
-        final FoodTruck truck = trucksByOwner.get(truckId);
-        if (truck == null) {
-            throw new TruckNotFoundException(truckId);
+    public FoodTruck getTruckByName(String truckName) {
+        for (FoodTruck truck : trucksByOwner.values()) {
+            if (truck.getName().equals(truckName)) {
+                return truck;
+            }
         }
-        return truck;
+        return null;
+    }
+
+    @Override
+    public FoodTruck findById(String truckId) {
+        return null;
     }
 }

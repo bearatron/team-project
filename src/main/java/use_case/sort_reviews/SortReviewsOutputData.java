@@ -24,7 +24,7 @@ public record SortReviewsOutputData(
      */
     public SortReviewsOutputData(Category category, List<Review> reviews) {
         this.category = Objects.requireNonNull(category, "category must be non-null");
-        this.reviews = Objects.requireNonNull(reviews, "reviews must be non-null");
+        this.reviews = List.copyOf(reviews);
     }
 
     /**

@@ -2,12 +2,12 @@ package entities;
 
 import java.awt.Image;
 import java.time.LocalDateTime;
-import java.util.*;
-
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
-
-
 
 /**
  * A review of a food truck.
@@ -25,7 +25,6 @@ public final class Review {
     /** The highest score a category can be given. */
     public static final int MAX_SCORE = 5;
 
-    private final String id;
     private final User author;
     private final String authorName;
     private final ReviewSource source;
@@ -45,7 +44,6 @@ public final class Review {
      * author's username; an {@code authorDisplayName} makes it an imported
      * Google Maps review.
      *
-     * @param id the id of the user posting the review
      * @param author the in-app author, or {@code null} for imported reviews
      * @param authorDisplayName the author's name on Google Maps, or
      *     {@code null} for in-app reviews
@@ -59,7 +57,7 @@ public final class Review {
      * @throws NullPointerException if {@code timePosted} is {@code null}
      * @throws IllegalArgumentException if any other argument is invalid
      */
-    public Review(String id, User author, String authorDisplayName,
+    public Review(User author, String authorDisplayName,
                   Map<Category, Integer> ratings, String text,
                   List<Image> photos, Reply reply, LocalDateTime timePosted) {
         Validate.notNull(timePosted, "timePosted must be non-null");
@@ -76,7 +74,6 @@ public final class Review {
         Validate.isTrue(hasValidReply(reply, timePosted),
                 "the reply cannot be posted before the review it answers");
 
-        this.id = id;
         this.author = author;
         this.authorName = author != null ? author.getUserName() : authorDisplayName;
         this.source = author != null ? ReviewSource.APP : ReviewSource.GOOGLE_MAPS;
@@ -90,7 +87,6 @@ public final class Review {
     /**
      * Creates a review posted by a reviewer in this app.
      *
-     * @param string
      * @param author     the reviewer; not {@code null}
      * @param ratings    a score from {@value #MIN_SCORE} to {@value #MAX_SCORE}
      *                   for every category
@@ -99,12 +95,12 @@ public final class Review {
      * @param timePosted when the review was posted; not {@code null}
      * @return the new review
      */
-    public static Review fromInApp(String string, User author, Map<Category, Integer> ratings,
+    public static Review fromInApp(User author, Map<Category, Integer> ratings,
                                    String text, List<Image> photos,
                                    LocalDateTime timePosted) {
         Validate.notNull(author, "author must be non-null for an in-app review; "
                 + "use fromGoogleMaps() for an imported review");
-        return new Review(UUID.randomUUID().toString(), author, null, ratings, text, photos,
+        return new Review(author, null, ratings, text, photos,
                 null, timePosted);
     }
 
@@ -124,23 +120,15 @@ public final class Review {
                                         Map<Category, Integer> ratings,
                                         String text, List<Image> photos,
                                         LocalDateTime timePosted) {
-        return new Review(UUID.randomUUID().toString(), null, authorDisplayName, ratings, text, photos,
+        return new Review(null, authorDisplayName, ratings, text, photos,
                 null, timePosted);
-    }
-
-    /**
-     * Returns the review's identifier.
-     *
-     * @return the identifier; never blank
-     */
-    public String getId() {
-        return id;
     }
     /**
      * Returns the owner's reply.
      *
      * @return the reply, or {@code null} if there is none yet
      */
+
     public Reply getReply() {
         return reply;
     }
