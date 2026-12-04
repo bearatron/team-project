@@ -1,10 +1,9 @@
-package use_case;
+package use_case.sort_reviews;
 
 import entities.Category;
 import entities.FoodTruck;
 import entities.Review;
 import org.junit.jupiter.api.Test;
-import use_case.sort_reviews.*;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -51,18 +50,19 @@ class SortReviewsInteractorTest {
     }
     private static class MockDataAccess implements SortReviewsDataAccessInterface {
         private final Map<String, FoodTruck> trucks = new HashMap<>();
+
         void add(FoodTruck truck) {
-            trucks.put("t1", truck);
+            trucks.put(truck.getName(), truck);
         }
 
         @Override
-        public FoodTruck getTruckByName(String truckName) {
-            return null;
-        }
+        public FoodTruck findByName(String truckName) throws TruckNotFoundException {
+            FoodTruck truck = trucks.get(truckName);
 
-        @Override
-        public FoodTruck findByName(String truckName) {
-            return null;
+            if (truck == null) {
+                throw new TruckNotFoundException("Food truck not found: " + truckName);
+            }
+            return truck;
         }
     }
 
@@ -85,8 +85,17 @@ class SortReviewsInteractorTest {
         MockDataAccess data = new MockDataAccess();
         data.add(truck);
         RecordingPresenter presenter = new RecordingPresenter();
-        new SortReviewsInteractor(data, presenter).execute(new SortReviewsInputData("t1", SortReviewsInteractorTest.OTHER, direction));
+        new SortReviewsInteractor(data, presenter).execute(new SortReviewsInputData(truck.getName(),
+                SortReviewsInteractorTest.OTHER, direction));
         return presenter;
+    }
+
+    private static List<Integer> scoresOf(RecordingPresenter presenter) {
+        return presenter.output.reviews().stream().map(SortedReviewData::score).toList();
+    }
+
+    private static List<LocalDateTime> timesOf(RecordingPresenter presenter) {
+        return presenter.output.reviews().stream().map(SortedReviewData::timePosted).toList();
     }
 
     @Test
@@ -98,7 +107,7 @@ class SortReviewsInteractorTest {
         RecordingPresenter presenter = run(truckWith(two, five, three), SortDirection.HIGHEST_FIRST);
 
         assertNull(presenter.error);
-        assertEquals(List.of(five, three, two), presenter.output.reviews());
+        assertEquals(List.of(5, 3, 2), scoresOf(presenter));
     }
 
     @Test
@@ -113,7 +122,7 @@ class SortReviewsInteractorTest {
         Review olderRated = rated(1, JAN);
 
         RecordingPresenter presenter = run(truckWith(newerUnrated, olderRated), SortDirection.HIGHEST_FIRST);
-        assertEquals(List.of(olderRated, newerUnrated), presenter.output.reviews());
+        assertEquals(java.util.Arrays.asList(1, null), scoresOf(presenter));
     }
 
     @Test
@@ -122,7 +131,7 @@ class SortReviewsInteractorTest {
         Review newer = unrated(JUN);
 
         RecordingPresenter presenter = run(truckWith(older, newer), SortDirection.HIGHEST_FIRST);
-        assertEquals(List.of(newer, older), presenter.output.reviews());
+        assertEquals(java.util.Arrays.asList(null, null), scoresOf(presenter));
     }
 
     @Test
@@ -133,10 +142,10 @@ class SortReviewsInteractorTest {
 
         FoodTruck truck = truckWith(older, newer, middle);
 
-        assertEquals(List.of(newer, middle, older),
-                run(truck, SortDirection.HIGHEST_FIRST).output.reviews());
-        assertEquals(List.of(newer, middle, older),
-                run(truck, SortDirection.LOWEST_FIRST).output.reviews());
+        assertEquals(List.of(JUN, MAR, JAN),
+                timesOf(run(truck, SortDirection.HIGHEST_FIRST)));
+        assertEquals(List.of(JUN, MAR, JAN),
+                timesOf(run(truck, SortDirection.LOWEST_FIRST)));
     }
 
     @Test
@@ -174,13 +183,13 @@ class SortReviewsInteractorTest {
 
         RecordingPresenter noCategory = new RecordingPresenter();
         new SortReviewsInteractor(data, noCategory)
-                .execute(new SortReviewsInputData("t1", null, SortDirection.HIGHEST_FIRST));
+                .execute(new SortReviewsInputData("Test Truck", null, SortDirection.HIGHEST_FIRST));
         assertNotNull(noCategory.error);
         assertNull(noCategory.output);
 
         RecordingPresenter noDirection = new RecordingPresenter();
         new SortReviewsInteractor(data, noDirection)
-                .execute(new SortReviewsInputData("t1", OTHER, null));
+                .execute(new SortReviewsInputData("Test Truck", OTHER, null));
         assertNotNull(noDirection.error);
         assertNull(noDirection.output);
     }

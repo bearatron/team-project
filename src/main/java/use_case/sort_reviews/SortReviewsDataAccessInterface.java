@@ -11,13 +11,6 @@ import entities.FoodTruck;
 public interface SortReviewsDataAccessInterface {
 
     /**
-     * Gives the sort-reviews use case access to stored food trucks.
-     * The use case owns this interface, and the data access layer implements it,
-     * meaning the use case never depends on how trucks are stored.
-     */
-    FoodTruck getTruckByName(String truckName);
-
-    /**
      * Finds a truck by its identifier.
      *
      * @param truckName the identifier of the truck

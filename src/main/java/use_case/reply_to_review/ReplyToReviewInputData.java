@@ -20,13 +20,7 @@ public record ReplyToReviewInputData(String username, String truckName, String r
      * @param replyText    the text of the reply
      *
      */
-    public ReplyToReviewInputData(String username, String truckName, String reviewerName,
-                                  LocalDateTime timePosted, String replyText) {
-        this.username = username;
-        this.truckName = truckName;
-        this.reviewerName = reviewerName;
-        this.timePosted = LocalDateTime.now();
-        this.replyText = replyText;
+    public ReplyToReviewInputData {
     }
 
     public String getUsername() {

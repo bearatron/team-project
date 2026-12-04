@@ -13,7 +13,7 @@ import org.apache.commons.lang3.StringUtils;
  */
 public class ReplyToReviewInteractor implements ReplyToReviewInputBoundary {
     private final ReplyToReviewDataAccessInterface dataAccess;
-    private final ReplyToReviewOutputBoundary presenter;
+    private final ReplyToReviewViewOutputBoundary presenter;
 
     /**
      * Initializes the use case.
@@ -22,7 +22,7 @@ public class ReplyToReviewInteractor implements ReplyToReviewInputBoundary {
      * @param presenter where results and errors are sent
      */
     public ReplyToReviewInteractor(ReplyToReviewDataAccessInterface dataAccess,
-                                   ReplyToReviewOutputBoundary presenter) {
+                                   ReplyToReviewViewOutputBoundary presenter) {
         this.dataAccess = dataAccess;
         this.presenter = presenter;
     }
@@ -54,7 +54,7 @@ public class ReplyToReviewInteractor implements ReplyToReviewInputBoundary {
         }
 
         final FoodTruck ownTruck = dataAccess.getTruckByOwner(user.getUserName());
-        if (ownTruck == null || ownTruck.getName().equals(truck.getName())) {
+        if (ownTruck == null || !ownTruck.getName().equals(truck.getName())) {
             presenter.prepareFailView("You can only reply to reviews on your own truck.");
             return;
         }

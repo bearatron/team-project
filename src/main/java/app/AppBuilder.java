@@ -5,9 +5,14 @@ import entities.Category;
 import entities.FoodTruck;
 import entities.Location;
 import entities.Review;
+import entities.User;
+import entities.UserType;
 import interface_adapter.add_menu_item.AddMenuItemController;
 import interface_adapter.add_menu_item.AddMenuItemPresenter;
 import interface_adapter.add_menu_item.AddMenuItemViewModel;
+import interface_adapter.reply_to_review.ReplyToReviewController;
+import interface_adapter.reply_to_review.ReplyToReviewPresenter;
+import interface_adapter.reply_to_review.ReplyToReviewViewModel;
 import interface_adapter.sort_reviews.SortReviewsController;
 import interface_adapter.sort_reviews.SortReviewsPresenter;
 import interface_adapter.sort_reviews.SortReviewsViewModel;
@@ -22,10 +27,15 @@ import javax.swing.WindowConstants;
 import use_case.add_menu_item.AddMenuItemInputBoundary;
 import use_case.add_menu_item.AddMenuItemInteractor;
 import use_case.add_menu_item.AddMenuItemOutputBoundary;
+import use_case.reply_to_review.ReplyToReviewInputBoundary;
+import use_case.reply_to_review.ReplyToReviewInteractor;
+import use_case.reply_to_review.ReplyToReviewOutputBoundary;
+import use_case.reply_to_review.ReplyToReviewViewOutputBoundary;
 import use_case.sort_reviews.SortReviewsInputBoundary;
 import use_case.sort_reviews.SortReviewsInteractor;
 import use_case.sort_reviews.SortReviewsOutputBoundary;
 import view.AddMenuItemView;
+import view.ReplyToReviewView;
 import view.SortReviewsView;
 
 /**
@@ -34,6 +44,7 @@ import view.SortReviewsView;
 public class AppBuilder {
     // Temporary until signup/login exist: every action runs as this owner
     private static final String DEMO_OWNER = "owner";
+    private static final String DEMO_TRUCK_NAME = "Food Truck 1";
 
     private final JPanel cardPanel = new JPanel();
     private final CardLayout cardLayout = new CardLayout();
@@ -47,6 +58,9 @@ public class AppBuilder {
     private SortReviewsViewModel sortReviewsViewModel;
     private SortReviewsView sortReviewsView;
 
+    private ReplyToReviewViewModel replyToReviewViewModel;
+    private ReplyToReviewView replyToReviewView;
+
     /**
      * Creates a new AppBuilder.
      */
@@ -54,6 +68,7 @@ public class AppBuilder {
         cardPanel.setLayout(cardLayout);
 
         // Temporary sample data until trucks can be registered through signup
+        foodTruckDataAccessObject.addUser(new User(DEMO_OWNER, UserType.OWNER));
         final FoodTruck demoTruck = new FoodTruck("Food Truck 1",
                 new Location(43.66, -79.39), List.of("Korean"), List.of());
         addSampleReviews(demoTruck);
@@ -155,6 +170,39 @@ public class AppBuilder {
         final SortReviewsController sortReviewsController =
                 new SortReviewsController(sortReviewsInteractor);
         sortReviewsView.setController(sortReviewsController);
+        return this;
+    }
+
+    /**
+     * Adds the Reply to Review view under the review table.
+     * Must be called after {@link #addSortReviewsView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addReplyToReviewView() {
+        replyToReviewViewModel = new ReplyToReviewViewModel();
+        replyToReviewView = new ReplyToReviewView(replyToReviewViewModel);
+        replyToReviewView.setUsername(DEMO_OWNER);
+        replyToReviewView.setTruckName(DEMO_TRUCK_NAME);
+        sortReviewsView.setReplyView(replyToReviewView);
+        return this;
+    }
+
+    /**
+     * Adds the Reply to Review use case to the application.
+     * Must be called after {@link #addReplyToReviewView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addReplyToReviewUseCase() {
+        final ReplyToReviewViewOutputBoundary replyToReviewPresenter =
+                new ReplyToReviewPresenter(replyToReviewViewModel);
+        final ReplyToReviewInputBoundary replyToReviewInteractor =
+                new ReplyToReviewInteractor(foodTruckDataAccessObject, replyToReviewPresenter);
+
+        final ReplyToReviewController replyToReviewController =
+                new ReplyToReviewController(replyToReviewInteractor);
+        replyToReviewView.setController(replyToReviewController);
         return this;
     }
 

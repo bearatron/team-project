@@ -22,6 +22,8 @@ public final class Main {
                 .addAddMenuItemUseCase()
                 .addSortReviewsView()
                 .addSortReviewsUseCase()
+                .addReplyToReviewView()
+                .addReplyToReviewUseCase()
                 .build();
 
         application.pack();
