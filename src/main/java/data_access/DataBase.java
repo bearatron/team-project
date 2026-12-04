@@ -1,0 +1,553 @@
+package data_access;
+
+import entities.Category;
+import entities.FoodTruck;
+import entities.Location;
+import entities.MenuItem;
+import entities.Reply;
+import entities.Review;
+import entities.User;
+import entities.UserType;
+import org.apache.commons.lang3.tuple.Pair;
+import org.sqlite.SQLiteConfig;
+
+import java.math.BigDecimal;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.*;
+
+/**
+ * SQLite database wrapper where all persisting data is stored.
+ */
+public class DataBase implements FoodTruckStorage, UserStorage {
+
+    private final String path;
+
+    private final SecureRandom random = new SecureRandom();
+
+    /**
+     * Creates a database wrapper for the given path.
+     *
+     * @param path of the sqlite db file.
+     */
+    public DataBase(final String path) {
+        this.path = path;
+    }
+
+    private String databaseUrl() {
+        return String.format("jdbc:sqlite:%s", this.path);
+    }
+
+    /**
+     * Fetches a {@code User} from the database by their username.
+     *
+     * @param username of the user to load
+     * @return the matching {@code User}, or {@code null} if no user is found
+     * @throws SQLException if a database access error occurs
+     */
+    public User getUser(String username) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "SELECT user_type FROM users WHERE username = ?"
+            );
+            statement.setString(1, username);
+            ResultSet results = statement.executeQuery();
+
+            // User doesn't exist
+            if (!results.next()) {
+                return null;
+            }
+
+            UserType userType = UserType.values()[results.getInt("user_type")];
+
+            return new User(username, userType);
+        }
+    }
+
+    private Set<User> getAllUsers() throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "SELECT username, user_type FROM users"
+            );
+            ResultSet results = statement.executeQuery();
+
+            Set<User> users = new HashSet<>();
+
+            while (results.next()) {
+                String username = results.getString("username");
+                UserType userType = UserType.values()[results.getInt("user_type")];
+                users.add(new User(username, userType));
+            }
+
+            return users;
+        }
+    }
+
+    private String getTruckNameByOwner(User owner) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                     "SELECT name FROM food_trucks WHERE owner = ?"
+            );
+
+            statement.setString(1, owner.getUserName());
+
+            try (ResultSet results = statement.executeQuery()) {
+                // Owner has no truck
+                if (!results.next()) {
+                    return null;
+                }
+                return results.getString("name");
+            }
+        }
+    }
+
+    /**
+     * Saves a new {@code User} to the database.
+     * Does nothing if a user with this username already exists
+     *
+     * @param user the user to save
+     * @param password the user's password
+     * @return weather or not the user was inserted, no inserts if user already exists
+     * @throws SQLException if a database access error occurs
+     */
+    public boolean storeUser(User user, String password) throws SQLException {
+        Pair<String, String> hashSaltPair = hashPassword(password);
+        String hashedPassword = hashSaltPair.getLeft();
+        String salt = hashSaltPair.getRight();
+
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO users (username, password, salt, user_type) VALUES (?, ?, ?, ?)"
+                    + " ON CONFLICT (username) DO NOTHING"
+            );
+            statement.setString(1, user.getUserName());
+            statement.setString(2, hashedPassword);
+            statement.setString(3, salt);
+            statement.setInt(4, user.getUserType().ordinal());
+            int rowsInsert = statement.executeUpdate();
+            return rowsInsert != 0;
+        }
+    }
+
+    private Pair<String, String> hashPassword(String password) {
+        byte[] salt = new byte[16];
+        random.nextBytes(salt);
+
+        try {
+            MessageDigest messageDigest = MessageDigest.getInstance("SHA-256");
+            messageDigest.update(salt);
+            byte[] hash = messageDigest.digest(password.getBytes());
+
+            String saltStr = Base64.getEncoder().encodeToString(salt);
+            String hashStr = Base64.getEncoder().encodeToString(hash);
+            return Pair.of(hashStr, saltStr);
+        } catch (NoSuchAlgorithmException error) {
+            throw new AssertionError("SHA-256 needed for the program");
+        }
+    }
+
+    /**
+     * Fetches the {@code Location} from the database by the truck's name.
+     *
+     * @param truckName of the location to load
+     * @return the matching {@code Location}, or {@code null} if no food truck is found
+     * @throws SQLException if a database access error occurs
+     */
+    public Location getTruckLocation(String truckName) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "SELECT latitude, longitude FROM food_trucks WHERE name = ?"
+            );
+            statement.setString(1, truckName);
+            ResultSet locationResults = statement.executeQuery();
+
+            // Truck doesn't exist
+            if (!locationResults.next()) {
+                return null;
+            }
+
+            double latitude = locationResults.getDouble("latitude");
+            double longitude = locationResults.getDouble("longitude");
+            return new Location(latitude, longitude);
+        }
+    }
+
+    private String getTruckOwner(String truckName) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "SELECT owner FROM food_trucks WHERE name = ?"
+            );
+            statement.setString(1, truckName);
+            ResultSet results = statement.executeQuery();
+
+            // Truck doesn't exist
+            if (!results.next()) {
+                return null;
+            }
+
+            return results.getString("owner");
+        }
+    }
+
+    private Reply getReply(int reviewId) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "SELECT response, time_posted FROM replies WHERE review_id = ?"
+            );
+            statement.setInt(1, reviewId);
+            ResultSet results = statement.executeQuery();
+
+            // No reply
+            if (!results.next()) {
+                return null;
+            }
+
+            String response = results.getString("response");
+            int epochSeconds = results.getInt("time_posted");
+
+            LocalDateTime datePosted = Instant.ofEpochSecond(epochSeconds)
+                    .atZone(ZoneId.systemDefault())
+                    .toLocalDateTime();
+
+            return new Reply(response, datePosted);
+        }
+    }
+
+    private void storeReply(int reviewId, Reply reply) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO replies (review_id, response, time_posted) VALUES (?, ?, ?)"
+            );
+            statement.setInt(1, reviewId);
+            statement.setString(2, reply.getText());
+            LocalDateTime timeStamp = reply.getTimestamp();
+            statement.setInt(3, (int) timeStamp.atZone(ZoneId.systemDefault()).toEpochSecond());
+            statement.executeUpdate();
+        }
+    }
+
+    private Map<Category, Integer> getRatings(int reviewId) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "SELECT rating, category FROM ratings WHERE review_id = ?"
+            );
+            statement.setInt(1, reviewId);
+            ResultSet results = statement.executeQuery();
+
+            Map<Category, Integer> ratingMap = new HashMap<>();
+            while (results.next()) {
+                Category category = Category.valueOf(results.getString("category"));
+                Integer rating = results.getInt("rating");
+                ratingMap.put(category, rating);
+            }
+
+            return ratingMap;
+        }
+    }
+
+    private void storeRatings(int reviewId, Map<Category, Integer> ratings) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO ratings (review_id, rating, category) VALUES (?, ?, ?)"
+            );
+            for (Map.Entry<Category, Integer> rating : ratings.entrySet()) {
+                statement.setInt(1, reviewId);
+                statement.setInt(2, rating.getValue());
+                statement.setString(3, rating.getKey().toString());
+                statement.executeUpdate();
+            }
+        }
+    }
+
+    private List<Review> getTruckReviews(String truckName) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "SELECT id, in_app_author, out_app_author, text_review, time_posted"
+                            + " FROM reviews"
+                            + " WHERE associated_truck = ?"
+                            + " ORDER BY time_posted DESC"
+            );
+            statement.setString(1, truckName);
+            ResultSet results = statement.executeQuery();
+
+            List<Review> reviews = new ArrayList<>();
+            while (results.next()) {
+                int reviewId = results.getInt("id");
+                String inAppAuthor = results.getString("in_app_author");
+                String outAppAuthor = results.getString("out_app_author");
+                String textReview = results.getString("text_review");
+                int epochSeconds = results.getInt("time_posted");
+                LocalDateTime datePosted = Instant.ofEpochSecond(epochSeconds)
+                        .atZone(ZoneId.systemDefault())
+                        .toLocalDateTime();
+
+                reviews.add(new Review(
+                        getUser(inAppAuthor),
+                        outAppAuthor,
+                        getRatings(reviewId),
+                        textReview,
+                        new ArrayList<>(),
+                        getReply(reviewId),
+                        datePosted
+                ));
+            }
+
+            return reviews;
+        }
+    }
+
+    private void storeReviews(String truckName, List<Review> reviews) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO reviews "
+                            + "(in_app_author, out_app_author, associated_truck, text_review, time_posted)"
+                            + " VALUES (?, ?, ?, ?, ?)"
+            );
+
+            for (Review review : reviews) {
+                if (review.isImported()) {
+                    statement.setString(1, null);
+                    statement.setString(2, review.getAuthorName());
+                } else {
+                    statement.setString(1, review.getAuthorName());
+                    statement.setString(2, null);
+                }
+
+                statement.setString(3, truckName);
+                statement.setString(4, review.getText());
+                statement.setInt(5, (int) review.getTimePosted()
+                        .atZone(ZoneId.systemDefault())
+                        .toEpochSecond());
+                statement.executeUpdate();
+
+                ResultSet key = statement.getGeneratedKeys();
+                if (key.next()) {
+                    int reviewId = key.getInt(1);
+                    storeRatings(reviewId, review.getRatings());
+
+                    if (review.getReply() != null) {
+                        storeReply(reviewId, review.getReply());
+                    }
+                }
+            }
+        }
+    }
+
+    private List<MenuItem> getMenu(String truckName) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "SELECT name, description, price FROM menu_items WHERE truck_name = ?"
+            );
+            statement.setString(1, truckName);
+            ResultSet results = statement.executeQuery();
+
+            List<MenuItem> menu = new ArrayList<>();
+            while (results.next()) {
+                String name = results.getString("name");
+                String description = results.getString("description");
+                BigDecimal price = BigDecimal.valueOf(results.getInt("price"), 2);
+                menu.add(new MenuItem(name, description, price));
+            }
+
+            return menu;
+        }
+    }
+
+    private void storeMenu(String truckName, List<MenuItem> menu) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO menu_items (truck_name, name, description, price)"
+                            + " VALUES (?, ?, ?, ?)"
+            );
+            for (MenuItem item : menu) {
+                statement.setString(1, truckName);
+                statement.setString(2, item.getName());
+                statement.setString(3, item.getDescription());
+                statement.setInt(4, item.getPrice().movePointRight(2).intValue());
+                statement.executeUpdate();
+            }
+        }
+    }
+
+    private List<String> getTruckCuisines(String truckName) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "SELECT cuisine_type FROM cuisines WHERE truck_name = ?"
+            );
+            statement.setString(1, truckName);
+            ResultSet results = statement.executeQuery();
+
+            List<String> cuisines = new ArrayList<>();
+            while (results.next()) {
+                String cuisine = results.getString("cuisine_type");
+                cuisines.add(cuisine);
+            }
+
+            return cuisines;
+        }
+    }
+
+    private void storeCuisines(String truckName, List<String> cuisines) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO cuisines (truck_name, cuisine_type) VALUES (?, ?)"
+            );
+            for (String cuisineType : cuisines) {
+                statement.setString(1, truckName);
+                statement.setString(2, cuisineType);
+                statement.executeUpdate();
+            }
+        }
+    }
+
+    private FoodTruck getTruck(String truckName) throws SQLException {
+        String owner = getTruckOwner(truckName);
+        Location location = getTruckLocation(truckName);
+        List<String> cuisines = getTruckCuisines(truckName);
+
+        if (owner == null) {
+            return null;
+        }
+
+        FoodTruck foodTruck = new FoodTruck(truckName, location, cuisines, new ArrayList<>());
+
+        for (Review review : getTruckReviews(truckName)) {
+            foodTruck.addReview(review);
+        }
+
+        for (MenuItem menuItem : getMenu(truckName)) {
+            foodTruck.addMenuItem(menuItem);
+        }
+
+        return foodTruck;
+    }
+
+    private void deleteTruck(FoodTruck truck) throws SQLException {
+        SQLiteConfig config = new SQLiteConfig();
+        config.enforceForeignKeys(true);
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl(), config.toProperties());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "DELETE FROM food_trucks WHERE name = ?"
+            );
+            statement.setString(1, truck.getName());
+            statement.executeUpdate();
+        }
+    }
+
+    private boolean storeTruck(FoodTruck truck, User owner) throws SQLException {
+
+        if (owner.getUserType() != UserType.OWNER) {
+            return false;
+        }
+
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "INSERT INTO food_trucks (name, owner, latitude, longitude) VALUES (?, ?, ?, ?)"
+            );
+            statement.setString(1, truck.getName());
+            statement.setString(2, owner.getUserName());
+            statement.setDouble(3, truck.getLocation().getLatitude());
+            statement.setDouble(4, truck.getLocation().getLongitude());
+            statement.executeUpdate();
+        }
+
+
+        storeMenu(truck.getName(), truck.getMenu());
+        storeReviews(truck.getName(), truck.getReviews());
+        storeCuisines(truck.getName(), truck.getCuisineType());
+
+        return true;
+    }
+
+    @Override
+    public boolean saveFoodTruck(FoodTruck truck, User owner) {
+        try {
+            if (getUser(owner.getUserName()) == null) {
+                return false;
+            }
+
+            deleteTruck(truck);
+            return storeTruck(truck, owner);
+        } catch (SQLException error) {
+            throw new RuntimeException("Database access failed.", error);
+        }
+    }
+
+    @Override
+    public void deleteFoodTruck(FoodTruck truck) {
+        try {
+            deleteTruck(truck);
+        } catch (SQLException error) {
+            throw new RuntimeException("Database access failed.", error);
+        }
+    }
+
+    @Override
+    public FoodTruck loadFoodTruck(String name) {
+        try {
+            return getTruck(name);
+        } catch (SQLException error) {
+            throw new RuntimeException("Database access failed.", error);
+        }
+    }
+
+    @Override
+    public Set<Pair<FoodTruck, User>> loadAllTrucks() {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "SELECT name, owner FROM food_trucks"
+            );
+
+            Set<Pair<FoodTruck, User>> truckOwnerPairs = new HashSet<>();
+
+            try (ResultSet results = statement.executeQuery()) {
+                while (results.next()) {
+                    FoodTruck truck = getTruck(results.getString("name"));
+                    User owner = getUser(results.getString("owner"));
+                    truckOwnerPairs.add(Pair.of(truck, owner));
+                }
+            }
+
+            return truckOwnerPairs;
+        } catch (SQLException error) {
+            throw new RuntimeException("Database access failed.", error);
+        }
+    }
+
+    @Override
+    public FoodTruck getTruckByOwner(User owner) {
+        try {
+            String truckName = getTruckNameByOwner(owner);
+            return getTruck(truckName);
+        } catch (SQLException error) {
+            throw new RuntimeException("Database access failed.", error);
+        }
+    }
+
+    @Override
+    public boolean newUser(User user, String password) {
+        try {
+            return storeUser(user, password);
+        } catch (SQLException error) {
+            throw new RuntimeException("Database access failed.", error);
+        }
+    }
+
+    @Override
+    public User loadUser(String username) {
+        try {
+            return getUser(username);
+        } catch (SQLException error) {
+            throw new RuntimeException("Database access failed.", error);
+        }
+    }
+}
