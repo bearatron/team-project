@@ -1,11 +1,11 @@
 package interface_adapter.sort_reviews;
 
-import entities.Category;
 import entities.Review;
 import java.util.ArrayList;
 import java.util.List;
 import use_case.sort_reviews.SortReviewsOutputBoundary;
 import use_case.sort_reviews.SortReviewsOutputData;
+import use_case.sort_reviews.SortedReviewData;
 
 /**
  * Turns the result of sorting reviews into text for the screen.
@@ -27,8 +27,8 @@ public class SortReviewsPresenter implements SortReviewsOutputBoundary {
     @Override
     public void prepareSuccessView(SortReviewsOutputData output) {
         List<ReviewRow> rows = new ArrayList<>();
-        for (Review review : output.reviews()) {
-            rows.add(toRow(review, output.category()));
+        for (SortedReviewData review : output.reviews()) {
+            rows.add(toRow(review));
         }
         viewModel.setState(new SortReviewsState(rows, null));
         viewModel.notifyStateChanged();
@@ -40,15 +40,25 @@ public class SortReviewsPresenter implements SortReviewsOutputBoundary {
         viewModel.notifyStateChanged();
     }
 
-    private ReviewRow toRow(Review review, Category category) {
-        Integer score = review.getRating(category);
-        String scoreText = (score == null) ? "Not rated" : score + "/" + Review.MAX_SCORE;
-        String text = (review.getText() == null) ? "" : review.getText();
+    private ReviewRow toRow(SortedReviewData review) {
+        final String scoreText;
+        if (review.score() == null) {
+            scoreText = "Not rated";
+        } else {
+            scoreText = review.score() + "/" + Review.MAX_SCORE;
+        }
+
+        final String text;
+        if (review.text() == null) {
+            text = "";
+        } else {
+            text = review.text();
+        }
 
         return new ReviewRow(
-                review.getAuthorName(),
+                review.authorName(),
                 scoreText,
                 text,
-                review.getTimePosted().toLocalDate().toString());
+                review.timePosted().toLocalDate().toString());
     }
 }
