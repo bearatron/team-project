@@ -1,9 +1,12 @@
 package app;
 
+import data_access.InMemoryCurrentUserDataAccessObject;
 import data_access.InMemoryReviewDataAccessObject;
 import entities.FoodTruck;
+import entities.User;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +22,12 @@ import java.util.Map;
 final class TestSession {
 
     final InMemoryReviewDataAccessObject dataAccess = new InMemoryReviewDataAccessObject();
+
+    /** Holds the user the tester is "logged in" as, like Ethan's current user DAO. */
+    final InMemoryCurrentUserDataAccessObject currentUser =
+            new InMemoryCurrentUserDataAccessObject();
+
+    private final Map<String, User> usersByName = new HashMap<>();
 
     /** Truck names by the id used in Ethan's locations.csv and map. */
     final Map<String, String> truckNameById = new LinkedHashMap<>();
@@ -36,7 +45,20 @@ final class TestSession {
 
     void setUsername(String username) {
         this.username = username;
+        currentUser.setCurrentUser(usersByName.get(username));
         notifyListeners();
+    }
+
+    /**
+     * Adds a user the tester can log in as.
+     *
+     * @param user the user to add
+     */
+    void addUser(User user) {
+        usersByName.put(user.getUserName(), user);
+        if (user.getUserName().equals(username)) {
+            currentUser.setCurrentUser(user);
+        }
     }
 
     String getSelectedTruckId() {

@@ -9,23 +9,13 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Stores users and food trucks in memory for the review use cases, until the
- * team's database is ready.
+ * Stores food trucks in memory for the review use cases, for tests and the
+ * local test UI.
  */
 public class InMemoryReviewDataAccessObject implements PostReviewFoodTruckDataAccessInterface,
         ImportGoogleReviewsFoodTruckDataAccessInterface {
-    private final Map<String, User> usersByName = new HashMap<>();
     private final Map<String, FoodTruck> trucksByName = new HashMap<>();
     private final Map<String, FoodTruck> trucksByOwner = new HashMap<>();
-
-    /**
-     * Adds a user.
-     *
-     * @param user the user to add
-     */
-    public void addUser(User user) {
-        usersByName.put(user.getUserName(), user);
-    }
 
     /**
      * Adds a food truck, optionally linked to its owner.
@@ -41,18 +31,13 @@ public class InMemoryReviewDataAccessObject implements PostReviewFoodTruckDataAc
     }
 
     @Override
-    public User getUser(String username) {
-        return usersByName.get(username);
-    }
-
-    @Override
     public FoodTruck getTruck(String truckName) {
         return trucksByName.get(truckName);
     }
 
     @Override
-    public FoodTruck getTruckByOwner(String username) {
-        return trucksByOwner.get(username);
+    public FoodTruck getTruckByOwner(User owner) {
+        return trucksByOwner.get(owner.getUserName());
     }
 
     @Override

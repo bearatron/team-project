@@ -5,6 +5,7 @@ import entities.FoodTruck;
 import entities.Review;
 import entities.User;
 import entities.UserType;
+import use_case.current_user.CurrentUserDataAccessInterface;
 import use_case.image_storage.ImageStorage;
 import use_case.image_storage.ImageStorageException;
 
@@ -37,6 +38,7 @@ public class PostReviewInteractor implements PostReviewInputBoundary {
     public static final Set<String> ALLOWED_IMAGE_EXTENSIONS = Set.of("jpg", "jpeg", "png");
 
     private final PostReviewFoodTruckDataAccessInterface foodTruckDataAccessObject;
+    private final CurrentUserDataAccessInterface currentUserDataAccessObject;
     private final ImageStorage imageStorage;
     private final PostReviewOutputBoundary postReviewPresenter;
     private final Clock clock;
@@ -45,33 +47,38 @@ public class PostReviewInteractor implements PostReviewInputBoundary {
      * Creates a new PostReviewInteractor that timestamps reviews with the
      * system clock.
      *
-     * @param foodTruckDataAccessObject the data access object
+     * @param foodTruckDataAccessObject loads and saves food trucks
+     * @param currentUserDataAccessObject gives the logged-in user
      * @param imageStorage where attached images are stored
      * @param postReviewPresenter the output boundary
      */
     public PostReviewInteractor(
             PostReviewFoodTruckDataAccessInterface foodTruckDataAccessObject,
+            CurrentUserDataAccessInterface currentUserDataAccessObject,
             ImageStorage imageStorage,
             PostReviewOutputBoundary postReviewPresenter) {
-        this(foodTruckDataAccessObject, imageStorage, postReviewPresenter,
-                Clock.systemDefaultZone());
+        this(foodTruckDataAccessObject, currentUserDataAccessObject, imageStorage,
+                postReviewPresenter, Clock.systemDefaultZone());
     }
 
     /**
      * Creates a new PostReviewInteractor that timestamps reviews with the
      * given clock, so tests can control the time.
      *
-     * @param foodTruckDataAccessObject the data access object
+     * @param foodTruckDataAccessObject loads and saves food trucks
+     * @param currentUserDataAccessObject gives the logged-in user
      * @param imageStorage where attached images are stored
      * @param postReviewPresenter the output boundary
      * @param clock the clock used for the review's timestamp
      */
     public PostReviewInteractor(
             PostReviewFoodTruckDataAccessInterface foodTruckDataAccessObject,
+            CurrentUserDataAccessInterface currentUserDataAccessObject,
             ImageStorage imageStorage,
             PostReviewOutputBoundary postReviewPresenter,
             Clock clock) {
         this.foodTruckDataAccessObject = foodTruckDataAccessObject;
+        this.currentUserDataAccessObject = currentUserDataAccessObject;
         this.imageStorage = imageStorage;
         this.postReviewPresenter = postReviewPresenter;
         this.clock = clock;
@@ -79,8 +86,8 @@ public class PostReviewInteractor implements PostReviewInputBoundary {
 
     @Override
     public void execute(PostReviewInputData inputData) {
-        // 1. Check the user is a reviewer and the truck exists
-        final User user = foodTruckDataAccessObject.getUser(inputData.getUsername());
+        // 1. Check the logged-in user is a reviewer and the truck exists
+        final User user = currentUserDataAccessObject.getCurrentUser();
         if (user == null || user.getUserType() != UserType.REVIEWER) {
             postReviewPresenter.prepareFailView(
                     "You must be logged in as a reviewer to post a review.");

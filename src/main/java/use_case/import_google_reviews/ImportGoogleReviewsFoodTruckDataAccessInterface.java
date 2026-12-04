@@ -9,20 +9,12 @@ import entities.User;
 public interface ImportGoogleReviewsFoodTruckDataAccessInterface {
 
     /**
-     * Returns the user with the given username.
-     *
-     * @param username the username to look up
-     * @return the user, or null if there is no such user
-     */
-    User getUser(String username);
-
-    /**
      * Returns the food truck owned by the given user.
      *
-     * @param username the owner's username
+     * @param owner the truck's owner
      * @return the owner's food truck, or null if they have no truck
      */
-    FoodTruck getTruckByOwner(String username);
+    FoodTruck getTruckByOwner(User owner);
 
     /**
      * Saves the given food truck, including its reviews.

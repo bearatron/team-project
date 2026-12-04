@@ -22,12 +22,10 @@ public class ImportGoogleReviewsController {
     /**
      * Executes the Import Google Maps Reviews use case.
      *
-     * @param username the logged-in owner
      * @param listingId the identifier of the truck's Google Maps listing
      */
-    public void execute(String username, String listingId) {
-        final ImportGoogleReviewsInputData inputData =
-                new ImportGoogleReviewsInputData(username, listingId);
+    public void execute(String listingId) {
+        final ImportGoogleReviewsInputData inputData = new ImportGoogleReviewsInputData(listingId);
         importGoogleReviewsUseCaseInteractor.execute(inputData);
     }
 }

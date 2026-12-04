@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import data_access.InMemoryCurrentUserDataAccessObject;
 import data_access.InMemoryReviewDataAccessObject;
 import entities.Category;
 import entities.FoodTruck;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -26,6 +28,9 @@ class ImportGoogleReviewsInteractorTest {
 
     private FoodTruck truck;
     private CountingDataAccess dataAccess;
+    private final Map<String, User> users = new HashMap<>();
+    private final InMemoryCurrentUserDataAccessObject currentUser =
+            new InMemoryCurrentUserDataAccessObject();
     private FakeGateway gateway;
     private FakePresenter presenter;
     private ImportGoogleReviewsInteractor interactor;
@@ -35,12 +40,17 @@ class ImportGoogleReviewsInteractorTest {
         truck = new FoodTruck("Taco Truck", new Location(43.66, -79.39),
                 List.of("Mexican"), List.of());
         dataAccess = new CountingDataAccess();
-        dataAccess.addUser(new User("olivia", UserType.OWNER));
-        dataAccess.addUser(new User("alice", UserType.REVIEWER));
+        addUser(new User("olivia", UserType.OWNER));
+        addUser(new User("alice", UserType.REVIEWER));
         dataAccess.addTruck(truck, "olivia");
         gateway = new FakeGateway();
         presenter = new FakePresenter();
-        interactor = new ImportGoogleReviewsInteractor(dataAccess, gateway, presenter);
+        interactor = new ImportGoogleReviewsInteractor(dataAccess, currentUser, gateway,
+                presenter);
+    }
+
+    private void addUser(User user) {
+        users.put(user.getUserName(), user);
     }
 
     private static GoogleMapsReviewData googleReview(String name, int rating, int day) {
@@ -48,8 +58,10 @@ class ImportGoogleReviewsInteractorTest {
                 TEST_DATE.withDayOfMonth(day));
     }
 
+    /** Logs in as the named user (no one, if there is no such user) and imports. */
     private void importAs(String username) {
-        interactor.execute(new ImportGoogleReviewsInputData(username, "listing-123"));
+        currentUser.setCurrentUser(users.get(username));
+        interactor.execute(new ImportGoogleReviewsInputData("listing-123"));
     }
 
     // Main flow
@@ -164,7 +176,7 @@ class ImportGoogleReviewsInteractorTest {
 
     @Test
     void failsWhenOwnerHasNoTruck() {
-        dataAccess.addUser(new User("noah", UserType.OWNER));
+        addUser(new User("noah", UserType.OWNER));
 
         importAs("noah");
 
@@ -172,7 +184,7 @@ class ImportGoogleReviewsInteractorTest {
     }
 
     @Test
-    void failsWhenUserDoesNotExist() {
+    void failsWhenNobodyIsLoggedIn() {
         importAs("nobody");
 
         assertEquals("You must be an owner with a registered truck.", presenter.error);
@@ -180,7 +192,8 @@ class ImportGoogleReviewsInteractorTest {
 
     @Test
     void failsWhenListingIsBlank() {
-        interactor.execute(new ImportGoogleReviewsInputData("olivia", "  "));
+        currentUser.setCurrentUser(users.get("olivia"));
+        interactor.execute(new ImportGoogleReviewsInputData("  "));
 
         assertEquals("Please enter your Google Maps listing.", presenter.error);
         assertNull(gateway.requestedListing);

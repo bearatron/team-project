@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import data_access.InMemoryCurrentUserDataAccessObject;
 import data_access.InMemoryReviewDataAccessObject;
 import entities.Category;
 import entities.FoodTruck;
@@ -43,6 +44,9 @@ class PostReviewInteractorTest {
 
     private FoodTruck truck;
     private InMemoryReviewDataAccessObject dataAccess;
+    private InMemoryCurrentUserDataAccessObject currentUser;
+    private final User alice = new User("alice", UserType.REVIEWER);
+    private final User olivia = new User("olivia", UserType.OWNER);
     private FakeImageStorage imageStorage;
     private FakePresenter presenter;
     private PostReviewInteractor interactor;
@@ -52,12 +56,12 @@ class PostReviewInteractorTest {
         truck = new FoodTruck("Taco Truck", new Location(43.66, -79.39),
                 List.of("Mexican"), List.of());
         dataAccess = new InMemoryReviewDataAccessObject();
-        dataAccess.addUser(new User("alice", UserType.REVIEWER));
-        dataAccess.addUser(new User("olivia", UserType.OWNER));
         dataAccess.addTruck(truck, "olivia");
+        currentUser = new InMemoryCurrentUserDataAccessObject();
+        currentUser.setCurrentUser(alice);
         imageStorage = new FakeImageStorage();
         presenter = new FakePresenter();
-        interactor = new PostReviewInteractor(dataAccess, imageStorage, presenter,
+        interactor = new PostReviewInteractor(dataAccess, currentUser, imageStorage, presenter,
                 Clock.fixed(TEST_INSTANT, ZoneOffset.UTC));
     }
 
@@ -70,7 +74,7 @@ class PostReviewInteractorTest {
     }
 
     private void post(Map<Category, Integer> ratings, String text, List<File> images) {
-        interactor.execute(new PostReviewInputData("alice", "Taco Truck", ratings, text, images));
+        interactor.execute(new PostReviewInputData("Taco Truck", ratings, text, images));
     }
 
     private File imageFile(String name) throws IOException {
@@ -107,25 +111,24 @@ class PostReviewInteractorTest {
 
     @Test
     void failsWhenUserIsNotAReviewer() {
-        interactor.execute(new PostReviewInputData("olivia", "Taco Truck", allRatings(5),
-                null, null));
+        currentUser.setCurrentUser(olivia);
+        interactor.execute(new PostReviewInputData("Taco Truck", allRatings(5), null, null));
 
         assertEquals("You must be logged in as a reviewer to post a review.", presenter.error);
         assertTrue(truck.getReviews().isEmpty());
     }
 
     @Test
-    void failsWhenUserDoesNotExist() {
-        interactor.execute(new PostReviewInputData("nobody", "Taco Truck", allRatings(5),
-                null, null));
+    void failsWhenNobodyIsLoggedIn() {
+        currentUser.setCurrentUser(null);
+        interactor.execute(new PostReviewInputData("Taco Truck", allRatings(5), null, null));
 
         assertEquals("You must be logged in as a reviewer to post a review.", presenter.error);
     }
 
     @Test
     void failsWhenTruckDoesNotExist() {
-        interactor.execute(new PostReviewInputData("alice", "Burger Bus", allRatings(5),
-                null, null));
+        interactor.execute(new PostReviewInputData("Burger Bus", allRatings(5), null, null));
 
         assertEquals("That food truck does not exist.", presenter.error);
     }

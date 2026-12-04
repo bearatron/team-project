@@ -378,7 +378,7 @@ final class TestCards {
                         chosen.put(category, picker.getValue());
                     }
                 });
-                controller.execute(session.getUsername(), session.selectedTruckName(), chosen,
+                controller.execute(session.selectedTruckName(), chosen,
                         text.getText(), new ArrayList<>(files));
             });
             final JButton cancel = new JButton("Cancel");
@@ -548,8 +548,7 @@ final class TestCards {
             final JButton importButton = TestUi.primary("Import reviews");
             importButton.addActionListener(e -> {
                 banner.clear();
-                controller.execute(session.getUsername(),
-                        String.valueOf(listing.getSelectedItem()));
+                controller.execute(String.valueOf(listing.getSelectedItem()));
             });
             viewModel.addListener(() -> {
                 final ImportGoogleReviewsState state = viewModel.getState();

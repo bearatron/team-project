@@ -6,6 +6,7 @@ import entities.Review;
 import entities.User;
 import entities.UserType;
 import org.apache.commons.lang3.StringUtils;
+import use_case.current_user.CurrentUserDataAccessInterface;
 
 import java.util.List;
 import java.util.Map;
@@ -22,31 +23,38 @@ public class ImportGoogleReviewsInteractor implements ImportGoogleReviewsInputBo
     public static final int GOOGLE_IMPORT_MAX = 5;
 
     private final ImportGoogleReviewsFoodTruckDataAccessInterface foodTruckDataAccessObject;
+    private final CurrentUserDataAccessInterface currentUserDataAccessObject;
     private final GoogleMapsReviewGateway gateway;
     private final ImportGoogleReviewsOutputBoundary importGoogleReviewsPresenter;
 
     /**
      * Creates a new ImportGoogleReviewsInteractor.
      *
-     * @param foodTruckDataAccessObject the data access object
+     * @param foodTruckDataAccessObject loads and saves food trucks
+     * @param currentUserDataAccessObject gives the logged-in user
      * @param gateway fetches reviews from Google Maps
      * @param importGoogleReviewsPresenter the output boundary
      */
     public ImportGoogleReviewsInteractor(
             ImportGoogleReviewsFoodTruckDataAccessInterface foodTruckDataAccessObject,
+            CurrentUserDataAccessInterface currentUserDataAccessObject,
             GoogleMapsReviewGateway gateway,
             ImportGoogleReviewsOutputBoundary importGoogleReviewsPresenter) {
         this.foodTruckDataAccessObject = foodTruckDataAccessObject;
+        this.currentUserDataAccessObject = currentUserDataAccessObject;
         this.gateway = gateway;
         this.importGoogleReviewsPresenter = importGoogleReviewsPresenter;
     }
 
     @Override
     public void execute(ImportGoogleReviewsInputData inputData) {
-        // 1. Check the user is an owner with a truck
-        final User user = foodTruckDataAccessObject.getUser(inputData.getUsername());
-        final FoodTruck truck = foodTruckDataAccessObject.getTruckByOwner(inputData.getUsername());
-        if (user == null || user.getUserType() != UserType.OWNER || truck == null) {
+        // 1. Check the logged-in user is an owner with a truck
+        final User user = currentUserDataAccessObject.getCurrentUser();
+        FoodTruck truck = null;
+        if (user != null && user.getUserType() == UserType.OWNER) {
+            truck = foodTruckDataAccessObject.getTruckByOwner(user);
+        }
+        if (truck == null) {
             importGoogleReviewsPresenter.prepareFailView(
                     "You must be an owner with a registered truck.");
             return;

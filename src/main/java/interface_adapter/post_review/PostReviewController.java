@@ -26,16 +26,15 @@ public class PostReviewController {
     /**
      * Executes the Post a Review use case.
      *
-     * @param username the logged-in user
      * @param truckName the name of the truck being reviewed
      * @param ratings the score the user chose for each category
      * @param text the optional review text
      * @param imageFiles the image files the user attached, or null for none
      */
-    public void execute(String username, String truckName, Map<Category, Integer> ratings,
+    public void execute(String truckName, Map<Category, Integer> ratings,
                         String text, List<File> imageFiles) {
         final PostReviewInputData inputData =
-                new PostReviewInputData(username, truckName, ratings, text, imageFiles);
+                new PostReviewInputData(truckName, ratings, text, imageFiles);
         postReviewUseCaseInteractor.execute(inputData);
     }
 }

@@ -182,12 +182,12 @@ public final class ReviewTestApp {
     private void addCards(DetailsView detailsView) {
         final PostReviewViewModel postReviewViewModel = new PostReviewViewModel();
         final PostReviewController postReviewController = new PostReviewController(
-                new PostReviewInteractor(session.dataAccess,
+                new PostReviewInteractor(session.dataAccess, session.currentUser,
                         new LocalImageStorage(createImageFolder()),
                         new PostReviewPresenter(postReviewViewModel)));
         final ImportGoogleReviewsViewModel importViewModel = new ImportGoogleReviewsViewModel();
         final ImportGoogleReviewsController importController = new ImportGoogleReviewsController(
-                new ImportGoogleReviewsInteractor(session.dataAccess,
+                new ImportGoogleReviewsInteractor(session.dataAccess, session.currentUser,
                         new DemoGoogleMapsReviewGateway(),
                         new ImportGoogleReviewsPresenter(importViewModel)));
 
@@ -288,10 +288,10 @@ public final class ReviewTestApp {
     // Sample data
 
     private void seedTestData() {
-        session.dataAccess.addUser(new User("alice", UserType.REVIEWER));
-        session.dataAccess.addUser(new User("bob", UserType.REVIEWER));
-        session.dataAccess.addUser(new User("olivia", UserType.OWNER));
-        session.dataAccess.addUser(new User("noah", UserType.OWNER));
+        session.addUser(new User("alice", UserType.REVIEWER));
+        session.addUser(new User("bob", UserType.REVIEWER));
+        session.addUser(new User("olivia", UserType.OWNER));
+        session.addUser(new User("noah", UserType.OWNER));
 
         // Same trucks as Ethan's map, read from his locations.csv
         List<TruckMapInfo> trucks;
