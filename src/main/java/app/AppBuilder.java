@@ -135,7 +135,7 @@ public class AppBuilder {
     public AppBuilder addSortReviewsView() {
         sortReviewsViewModel = new SortReviewsViewModel();
         sortReviewsView = new SortReviewsView(sortReviewsViewModel);
-        sortReviewsView.setTruckId(DEMO_OWNER);
+        sortReviewsView.setTruckName(DEMO_OWNER);
         cardPanel.add(sortReviewsView, SortReviewsViewModel.VIEW_NAME);
         return this;
     }

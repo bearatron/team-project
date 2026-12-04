@@ -33,7 +33,7 @@ public class SortReviewsInteractor implements SortReviewsInputBoundary {
 
     @Override
     public void execute(SortReviewsInputData input) {
-        if (StringUtils.isEmpty(input.getTruckId())) {
+        if (StringUtils.isEmpty(input.getTruckName())) {
             presenter.prepareFailView("Please enter a truck id");
             return;
         }
@@ -44,7 +44,7 @@ public class SortReviewsInteractor implements SortReviewsInputBoundary {
 
         FoodTruck truck;
         try {
-            truck = trucks.findById(input.getTruckId());
+            truck = trucks.findByName(input.getTruckName());
         } catch (TruckNotFoundException e) {
             presenter.prepareFailView(e.getMessage());
             return;

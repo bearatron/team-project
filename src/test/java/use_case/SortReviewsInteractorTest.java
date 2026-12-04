@@ -56,12 +56,13 @@ class SortReviewsInteractorTest {
         }
 
         @Override
-        public FoodTruck findById(String truckId) {
-            FoodTruck truck = trucks.get(truckId);
-            if (truck == null) {
-                throw new TruckNotFoundException(truckId);
-            }
-            return truck;
+        public FoodTruck getTruckByName(String truckName) {
+            return null;
+        }
+
+        @Override
+        public FoodTruck findByName(String truckName) {
+            return null;
         }
     }
 
@@ -157,7 +158,7 @@ class SortReviewsInteractorTest {
     }
 
     @Test
-    void blankTruckIdCallsFailView() {
+    void blankTruckNameCallsFailView() {
         RecordingPresenter presenter = new RecordingPresenter();
         SortReviewsInteractor interactor = new SortReviewsInteractor(new MockDataAccess(), presenter);
 

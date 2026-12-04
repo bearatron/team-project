@@ -7,9 +7,9 @@ public class TruckNotFoundException extends RuntimeException {
     /**
      * Creates the exception for an identifier that matched no truck.
      *
-     * @param truckId the identifier that was not found
+     * @param truckName the name of the truck that was not found
      */
-    public TruckNotFoundException(String truckId) {
-        super("No truck with id: " + truckId);
+    public TruckNotFoundException(String truckName) {
+        super("No truck with name: " + truckName);
     }
 }

@@ -1,17 +1,21 @@
 package data_access;
 
 import entities.FoodTruck;
+import entities.User;
 import java.util.HashMap;
 import java.util.Map;
 import use_case.add_menu_item.AddMenuItemDataAccessInterface;
+import use_case.reply_to_review.ReplyToReviewDataAccessInterface;
 import use_case.sort_reviews.SortReviewsDataAccessInterface;
+import use_case.sort_reviews.TruckNotFoundException;
 
 /**
  * Stores food trucks in memory, keyed by owner username.
  */
 public class InMemoryFoodTruckDataAccessObject implements AddMenuItemDataAccessInterface,
-        SortReviewsDataAccessInterface {
+        SortReviewsDataAccessInterface, ReplyToReviewDataAccessInterface {
     private final Map<String, FoodTruck> trucksByOwner = new HashMap<>();
+    private final Map<String, User> usersByUsername = new HashMap<>();
 
     /**
      * Registers a truck for the given owner.
@@ -21,6 +25,15 @@ public class InMemoryFoodTruckDataAccessObject implements AddMenuItemDataAccessI
      */
     public void addTruck(String username, FoodTruck truck) {
         trucksByOwner.put(username, truck);
+    }
+
+    /**
+     * Registers a user.
+     *
+     * @param user the user to register
+     */
+    public void addUser(User user) {
+        usersByUsername.put(user.getUserName(), user);
     }
 
     @Override
@@ -34,6 +47,11 @@ public class InMemoryFoodTruckDataAccessObject implements AddMenuItemDataAccessI
     }
 
     @Override
+    public User getUser(String username) {
+        return null;
+    }
+
+    @Override
     public FoodTruck getTruckByName(String truckName) {
         for (FoodTruck truck : trucksByOwner.values()) {
             if (truck.getName().equals(truckName)) {
@@ -44,7 +62,11 @@ public class InMemoryFoodTruckDataAccessObject implements AddMenuItemDataAccessI
     }
 
     @Override
-    public FoodTruck findById(String truckId) {
-        return null;
+    public FoodTruck findByName(String truckName) {
+        final FoodTruck truck = getTruckByName(truckName);
+        if (truck == null) {
+            throw new TruckNotFoundException(truckName);
+        }
+        return truck;
     }
 }

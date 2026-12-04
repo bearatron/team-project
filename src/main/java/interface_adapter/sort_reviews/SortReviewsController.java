@@ -24,12 +24,12 @@ public class SortReviewsController {
      * Sorts through a truck's reviews. The result reaches the screen
      * through the presenter or the view model.
      *
-     * @param truckId the truck identifier
+     * @param truckName the truck identifier
      * @param category the rating category to sort by
      * @param direction decides which direction to sort by
      */
 
-    public void execute(String truckId, Category category, SortDirection direction) {
-        interactor.execute(new SortReviewsInputData(truckId, category, direction));
+    public void execute(String truckName, Category category, SortDirection direction) {
+        interactor.execute(new SortReviewsInputData(truckName, category, direction));
     }
 }

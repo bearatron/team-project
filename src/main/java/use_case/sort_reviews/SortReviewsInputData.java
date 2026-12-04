@@ -7,7 +7,7 @@ import entities.Category;
  */
 
 public class SortReviewsInputData {
-    private final String truckId;
+    private final String truckName;
     private final Category category;
     private final SortDirection direction;
 
@@ -16,18 +16,18 @@ public class SortReviewsInputData {
      * given and are not validated here. The interactor checks them and reports
      * problems through its output boundary.
      *
-     * @param truckId the identifier of the truck whose reviews are sorted
+     * @param truckName the name of the truck whose reviews are sorted
      * @param category the rating category to sort by
      * @param direction whether the highest or the lowest scores come first
      */
-    public SortReviewsInputData(String truckId, Category category, SortDirection direction) {
-        this.truckId = truckId;
+    public SortReviewsInputData(String truckName, Category category, SortDirection direction) {
+        this.truckName = truckName;
         this.category = category;
         this.direction = direction;
     }
 
-    public String getTruckId() {
-        return truckId;
+    public String getTruckName() {
+        return truckName;
     }
 
     public Category getCategory() {

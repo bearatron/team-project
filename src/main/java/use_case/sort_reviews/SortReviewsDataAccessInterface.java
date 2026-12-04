@@ -20,9 +20,9 @@ public interface SortReviewsDataAccessInterface {
     /**
      * Finds a truck by its identifier.
      *
-     * @param truckId the identifier of the truck
+     * @param truckName the identifier of the truck
      * @return the truck
      * @throws TruckNotFoundException if the identifier does not exist
      */
-    FoodTruck findById(String truckId);
+    FoodTruck findByName(String truckName);
 }
