@@ -6,6 +6,9 @@ import interface_adapter.reply_to_review.ReplyToReviewState;
 import interface_adapter.reply_to_review.ReplyToReviewViewModel;
 import interface_adapter.reply_to_review.ReplyToReviewViewModelListener;
 import interface_adapter.sort_reviews.ReviewRow;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.FlowLayout;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -13,9 +16,6 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.text.AbstractDocument;
-import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.FlowLayout;
 
 /**
  * The view for replying to the review selected in the review table.
@@ -88,8 +88,7 @@ public class ReplyToReviewView extends JPanel implements ReplyToReviewViewModelL
         this.selectedReview = review;
         if (review == null) {
             selectedLabel.setText(NO_SELECTION);
-        }
-        else {
+        } else {
             selectedLabel.setText("Replying to " + review.getAuthor()
                     + "'s review from " + review.getPosted());
         }
@@ -129,13 +128,11 @@ public class ReplyToReviewView extends JPanel implements ReplyToReviewViewModelL
         if (state.getErrorMessage() != null) {
             messageLabel.setForeground(Color.RED);
             messageLabel.setText(state.getErrorMessage());
-        }
-        else if (state.getSuccessMessage() != null) {
+        } else if (state.getSuccessMessage() != null) {
             messageLabel.setForeground(SUCCESS_GREEN);
             messageLabel.setText(state.getSuccessMessage());
             replyArea.setText("");
-        }
-        else {
+        } else {
             messageLabel.setText(" ");
         }
     }

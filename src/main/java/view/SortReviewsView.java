@@ -41,7 +41,7 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
 
     private final JComboBox<Category> categoryPicker = new JComboBox<>(Category.values());
     private final JComboBox<String> directionPicker =
-            new JComboBox<>(new String[]{HIGHEST_FIRST_LABEL, LOWEST_FIRST_LABEL});
+            new JComboBox<>(new String[] {HIGHEST_FIRST_LABEL, LOWEST_FIRST_LABEL});
     private final DefaultTableModel tableModel = new DefaultTableModel(COLUMNS, 0) {
         @Override
         public boolean isCellEditable(int row, int column) {
@@ -149,7 +149,7 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
         rows = new ArrayList<>(state.getReviews());
         tableModel.setRowCount(0);
         for (ReviewRow row : state.getReviews()) {
-            tableModel.addRow(new Object[]{
+            tableModel.addRow(new Object[] {
                     row.getAuthor(), row.getScore(), row.getText(), row.getPosted(),
             });
         }
@@ -163,5 +163,8 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
         } else {
             messageLabel.setText(" ");
         }
+    }
+
+    public void setTruckName(String demoOwner) {
     }
 }

@@ -1,5 +1,9 @@
 package use_case.reply_to_review;
 
+/**
+ * Output boundary for the Add Menu Item use case.
+ */
+
 public interface ReplyToReviewViewOutputBoundary {
     /**
      * Presents the saved reply.

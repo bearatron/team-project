@@ -1,7 +1,5 @@
 package interface_adapter.sort_reviews;
 
-import entities.User;
-
 import java.time.LocalDateTime;
 
 /**
@@ -14,7 +12,6 @@ public class ReviewRow {
     private final String posted;
     private final LocalDateTime timePosted;
 
-
     /**
      * Creates the row.
      *
@@ -24,7 +21,8 @@ public class ReviewRow {
      * @param posted the date that the review was posted.
      */
 
-    public ReviewRow(String author, String score, String text, String posted, LocalDateTime timePosted) {
+    public ReviewRow(String author, String score, String text, String posted,
+                     LocalDateTime timePosted) {
         this.author = author;
         this.score = score;
         this.text = text;

@@ -19,9 +19,17 @@ public class ReplyToReviewController {
         this.interactor = interactor;
     }
 
-
-    public void execute(String username, String truckName, String reviewerName, LocalDateTime timePosted,
-                        String replyText) {
+    /**
+     * Runs the reply to review use case with what the user entered.
+     *
+     * @param username the username
+     * @param truckName the name of the truck
+     * @param reviewerName the name of the reviewer
+     * @param timePosted the time that the review was posted
+     * @param replyText the text of the review
+     */
+    public void execute(String username, String truckName, String reviewerName,
+                        LocalDateTime timePosted, String replyText) {
         interactor.execute(new ReplyToReviewInputData(
                 username, truckName, reviewerName, timePosted, replyText));
     }
