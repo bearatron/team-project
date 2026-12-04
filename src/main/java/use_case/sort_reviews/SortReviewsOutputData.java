@@ -1,7 +1,6 @@
 package use_case.sort_reviews;
 
 import entities.Category;
-import entities.Review;
 import java.util.List;
 import java.util.Objects;
 
@@ -9,41 +8,20 @@ import java.util.Objects;
  * The result of sorting a truck's reviews.
  *
  * @param category the rating category the reviews are sorted by
- * @param reviews  the sorted reviews, where the list empty if the truck has none
+ * @param reviews the sorted reviews; the list is empty if the truck has none
  */
 public record SortReviewsOutputData(
-        Category category, List<Review> reviews) {
-    /**
-     * Creates the result.
-     * Additionally, it keeps its own copy of the reviews so that later changes to the caller's list
-     * doesn't change the result.
-     *
-     * @param category the rating category the reviews are sorted by
-     * @param reviews  the sorted reviews, where the list empty if the truck has none
-     * @throws NullPointerException if any of the arguments is {@code null}
-     */
-    public SortReviewsOutputData(Category category, List<Review> reviews) {
-        this.category = Objects.requireNonNull(category, "category must be non-null");
-        this.reviews = List.copyOf(reviews);
-    }
+        Category category, List<SortedReviewData> reviews) {
 
     /**
-     * Returns the category the reviews were sorted by.
+     * Creates the result. It keeps its own unmodifiable copy of the reviews,
+     * so later changes to the caller's list do not change the result.
      *
-     * @return the rating category
+     * @throws NullPointerException if {@code category} or {@code reviews} is
+     *     {@code null}, or if {@code reviews} contains a {@code null} element
      */
-    @Override
-    public Category category() {
-        return category;
-    }
-
-    /**
-     * Returns the sorted reviews.
-     *
-     * @return an unmodifiable list of reviews; empty if the truck has none
-     */
-    @Override
-    public List<Review> reviews() {
-        return reviews;
+    public SortReviewsOutputData {
+        Objects.requireNonNull(category, "category must be non-null");
+        reviews = List.copyOf(reviews);
     }
 }

@@ -50,10 +50,18 @@ public class SortReviewsInteractor implements SortReviewsInputBoundary {
             return;
         }
 
-        List<Review> sorted = new ArrayList<>(truck.getReviews());
+        final List<Review> sorted = new ArrayList<>(truck.getReviews());
         sorted.sort(comparatorFor(input.getCategory(), input.getDirection()));
-        presenter.prepareSuccessView(new SortReviewsOutputData(input.getCategory(), sorted));
 
+        final List<SortedReviewData> data = new ArrayList<>();
+        for (Review review : sorted) {
+            data.add(new SortedReviewData(
+                    review.getAuthorName(),
+                    review.getRating(input.getCategory()),
+                    review.getText(),
+                    review.getTimePosted()));
+        }
+        presenter.prepareSuccessView(new SortReviewsOutputData(input.getCategory(), data));
     }
 
     private Comparator<? super Review> comparatorFor(Category category, SortDirection direction) {
