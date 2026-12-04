@@ -22,8 +22,6 @@ public class Main {
                 .addAddMenuItemView()
                 .addMapUseCase()
                 .addAddMenuItemUseCase()
-                .addRemoveMenuItemView()
-                .addRemoveMenuItemUseCase()
                 .addManageMenuView()
                 .addManageMenuUseCases()
                 .addEditTruckView()

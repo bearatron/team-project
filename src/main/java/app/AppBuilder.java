@@ -8,28 +8,22 @@ import entities.MenuItem;
 import interface_adapter.AppViewName;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_menu_item.*;
-import interface_adapter.cuisine_form.CuisineFormViewModel;
+import interface_adapter.cuisine_form.*;
 import interface_adapter.details.*;
-import interface_adapter.edit_cuisine.EditCuisineController;
-import interface_adapter.edit_cuisine.EditCuisinePresenter;
+import interface_adapter.edit_cuisine.*;
 import interface_adapter.edit_menu_item.*;
 import interface_adapter.manage_menu.ManageMenuViewModel;
 import interface_adapter.map.*;
 import interface_adapter.remove_menu_item.*;
 import interface_adapter.test.TestViewModel;
-import interface_adapter.view_owner_cuisine.ViewOwnerCuisineController;
-import interface_adapter.view_owner_cuisine.ViewOwnerCuisinePresenter;
+import interface_adapter.view_owner_cuisine.*;
 import interface_adapter.view_owner_menu.*;
 import use_case.add_menu_item.*;
-import use_case.edit_cuisine.EditCuisineInputBoundary;
-import use_case.edit_cuisine.EditCuisineInteractor;
-import use_case.edit_cuisine.EditCuisineOutputBoundary;
+import use_case.edit_cuisine.*;
 import use_case.edit_menu_item.*;
 import use_case.map.*;
 import use_case.remove_menu_item.*;
-import use_case.view_owner_cuisine.ViewOwnerCuisineInputBoundary;
-import use_case.view_owner_cuisine.ViewOwnerCuisineInteractor;
-import use_case.view_owner_cuisine.ViewOwnerCuisineOutputBoundary;
+import use_case.view_owner_cuisine.*;
 import use_case.view_owner_menu.*;
 import view.*;
 import view.map.MapView;
@@ -76,9 +70,6 @@ public class AppBuilder {
 
     private AddMenuItemViewModel addMenuItemViewModel;
     private AddMenuItemView addMenuItemView;
-
-    private RemoveMenuItemViewModel removeMenuItemViewModel;
-    private RemoveMenuItemView removeMenuItemView;
 
     private ManageMenuViewModel manageMenuViewModel;
     private ManageMenuView manageMenuView;
@@ -198,37 +189,6 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the Remove Menu Item view to the application.
-     *
-     * @return this builder
-     */
-    public AppBuilder addRemoveMenuItemView() {
-        removeMenuItemViewModel = new RemoveMenuItemViewModel();
-        removeMenuItemView = new RemoveMenuItemView(removeMenuItemViewModel);
-        removeMenuItemView.setUsername(DEMO_OWNER);
-        detailsView.addView(removeMenuItemView, RemoveMenuItemViewModel.VIEW_NAME);
-        return this;
-    }
-
-    /**
-     * Adds the Remove Menu Item use case to the application.
-     * Must be called after {@link #addRemoveMenuItemView()}.
-     *
-     * @return this builder
-     */
-    public AppBuilder addRemoveMenuItemUseCase() {
-        final RemoveMenuItemOutputBoundary removeMenuItemPresenter =
-                new RemoveMenuItemPresenter(removeMenuItemViewModel);
-        final RemoveMenuItemInputBoundary removeMenuItemInteractor =
-                new RemoveMenuItemInteractor(foodTruckDataAccessObject, removeMenuItemPresenter);
-
-        final RemoveMenuItemController removeMenuItemController =
-                new RemoveMenuItemController(removeMenuItemInteractor);
-        removeMenuItemView.setController(removeMenuItemController);
-        return this;
-    }
-
-    /**
      * Adds the Manage Menu view to the application. It is shown as the Edit
      * Menu section of the Edit my truck screen, added by {@link #addEditTruckView()}.
      *
@@ -242,8 +202,8 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the View Owner Menu and Edit Menu Item use cases to the application,
-     * then loads the owner's menu into the Manage Menu view.
+     * Adds the View Owner Menu, Edit Menu Item and Remove Menu Item use cases
+     * to the application, then loads the owner's menu into the Manage Menu view.
      * Must be called after {@link #addManageMenuView()}.
      *
      * @return this builder
@@ -261,6 +221,12 @@ public class AppBuilder {
         final EditMenuItemInputBoundary editMenuItemInteractor =
                 new EditMenuItemInteractor(foodTruckDataAccessObject, editMenuItemPresenter);
         manageMenuView.setEditController(new EditMenuItemController(editMenuItemInteractor));
+
+        final RemoveMenuItemOutputBoundary removeMenuItemPresenter =
+                new RemoveMenuItemPresenter(manageMenuViewModel);
+        final RemoveMenuItemInputBoundary removeMenuItemInteractor =
+                new RemoveMenuItemInteractor(foodTruckDataAccessObject, removeMenuItemPresenter);
+        manageMenuView.setRemoveController(new RemoveMenuItemController(removeMenuItemInteractor));
 
         manageMenuView.loadMenu();
         return this;

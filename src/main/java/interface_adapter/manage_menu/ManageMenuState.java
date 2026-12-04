@@ -51,6 +51,17 @@ public class ManageMenuState {
     }
 
     /**
+     * Removes the row with the given name from the list. Names are compared
+     * case-insensitively, the same way the food truck compares menu item names.
+     * Does nothing if no row has that name.
+     *
+     * @param name the name of the row to remove
+     */
+    public void removeItem(String name) {
+        items.removeIf(row -> row.name().equalsIgnoreCase(name));
+    }
+
+    /**
      * Selects the given row for editing: remembers its name and fills the
      * edit form with its current values. Clears any message from before.
      *

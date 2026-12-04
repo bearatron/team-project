@@ -6,6 +6,7 @@ import interface_adapter.manage_menu.ManageMenuState;
 import interface_adapter.manage_menu.ManageMenuViewModel;
 import interface_adapter.manage_menu.ManageMenuViewModelListener;
 import interface_adapter.manage_menu.MenuItemRow;
+import interface_adapter.remove_menu_item.RemoveMenuItemController;
 import interface_adapter.view_owner_menu.ViewOwnerMenuController;
 
 import java.awt.Color;
@@ -16,6 +17,7 @@ import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextField;
@@ -34,6 +36,7 @@ public class ManageMenuView extends JPanel implements ManageMenuViewModelListene
 
     private final ManageMenuViewModel viewModel;
     private EditMenuItemController editController;
+    private RemoveMenuItemController removeController;
     private ViewOwnerMenuController viewOwnerMenuController;
     private String username = "";
 
@@ -47,6 +50,7 @@ public class ManageMenuView extends JPanel implements ManageMenuViewModelListene
     private final JTextField priceField = new JTextField(FIELD_WIDTH);
     private final JTextField descriptionField = new JTextField(FIELD_WIDTH);
     private final JButton saveButton = new JButton("Save changes");
+    private final JButton removeButton = new JButton("Remove item");
     private final JLabel messageLabel = new JLabel(" ");
 
     /**
@@ -80,6 +84,8 @@ public class ManageMenuView extends JPanel implements ManageMenuViewModelListene
 
         saveButton.addActionListener(event -> onSaveClicked());
         saveButton.setEnabled(false);
+        removeButton.addActionListener(event -> onRemoveClicked());
+        removeButton.setEnabled(false);
 
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
@@ -87,7 +93,7 @@ public class ManageMenuView extends JPanel implements ManageMenuViewModelListene
         add(FormRows.stretchedRow(new JScrollPane(menuList)));
         add(FormRows.centeredRow(emptyMenuLabel));
         add(FormRows.stretchedRow(form));
-        add(FormRows.centeredRow(saveButton));
+        add(FormRows.centeredRow(saveButton, removeButton));
         add(FormRows.centeredRow(messageLabel));
     }
 
@@ -127,12 +133,37 @@ public class ManageMenuView extends JPanel implements ManageMenuViewModelListene
     }
 
     /**
+     * Asks the owner to confirm, then runs the Remove Menu Item use case on the
+     * selected item. Nothing happens if the owner chooses No or closes the dialog.
+     */
+    private void onRemoveClicked() {
+        final String selectedName = viewModel.getState().getSelectedName();
+        if (removeController != null && selectedName != null) {
+            final int choice = JOptionPane.showConfirmDialog(this,
+                    "Remove \"" + selectedName + "\" from your menu?",
+                    "Remove item", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (choice == JOptionPane.YES_OPTION) {
+                removeController.execute(username, selectedName);
+            }
+        }
+    }
+
+    /**
      * Sets the controller this view sends edits to.
      *
      * @param editController the Edit Menu Item controller
      */
     public void setEditController(EditMenuItemController editController) {
         this.editController = editController;
+    }
+
+    /**
+     * Sets the controller this view sends removals to.
+     *
+     * @param removeController the Remove Menu Item controller
+     */
+    public void setRemoveController(RemoveMenuItemController removeController) {
+        this.removeController = removeController;
     }
 
     /**
@@ -172,6 +203,7 @@ public class ManageMenuView extends JPanel implements ManageMenuViewModelListene
         priceField.setText(state.getPrice());
         descriptionField.setText(state.getDescription());
         saveButton.setEnabled(state.getSelectedName() != null);
+        removeButton.setEnabled(state.getSelectedName() != null);
 
         if (state.getErrorMessage() != null) {
             messageLabel.setForeground(Color.RED);
