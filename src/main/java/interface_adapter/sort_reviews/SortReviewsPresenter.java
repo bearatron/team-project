@@ -1,6 +1,7 @@
 package interface_adapter.sort_reviews;
 
 import entities.Review;
+
 import java.util.ArrayList;
 import java.util.List;
 import use_case.sort_reviews.SortReviewsOutputBoundary;
