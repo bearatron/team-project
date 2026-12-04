@@ -2,22 +2,42 @@ package app;
 
 import data_access.FileTruckDataAccessObject;
 import data_access.InMemoryFoodTruckDataAccessObject;
-import entities.Category;
-import entities.FoodTruck;
-import entities.Location;
-import entities.Review;
-import entities.User;
-import entities.UserType;
+import entities.*;
+import interface_adapter.AppViewName;
+import interface_adapter.ViewManagerModel;
 import interface_adapter.add_menu_item.AddMenuItemController;
 import interface_adapter.add_menu_item.AddMenuItemPresenter;
 import interface_adapter.add_menu_item.AddMenuItemViewModel;
+import interface_adapter.details.DetailsViewModel;
+import interface_adapter.map.MapController;
+import interface_adapter.map.MapPresenter;
+import interface_adapter.map.MapViewModel;
 import interface_adapter.reply_to_review.ReplyToReviewController;
 import interface_adapter.reply_to_review.ReplyToReviewPresenter;
 import interface_adapter.reply_to_review.ReplyToReviewViewModel;
 import interface_adapter.sort_reviews.SortReviewsController;
 import interface_adapter.sort_reviews.SortReviewsPresenter;
 import interface_adapter.sort_reviews.SortReviewsViewModel;
+import interface_adapter.test.TestViewModel;
+import use_case.add_menu_item.AddMenuItemInputBoundary;
+import use_case.add_menu_item.AddMenuItemInteractor;
+import use_case.add_menu_item.AddMenuItemOutputBoundary;
+import use_case.map.MapInputBoundary;
+import use_case.map.MapInteractor;
+import use_case.map.MapOutputBoundary;
+import use_case.reply_to_review.ReplyToReviewInputBoundary;
+import use_case.reply_to_review.ReplyToReviewInteractor;
+import use_case.reply_to_review.ReplyToReviewViewOutputBoundary;
+import use_case.sort_reviews.SortReviewsInputBoundary;
+import use_case.sort_reviews.SortReviewsInteractor;
+import use_case.sort_reviews.SortReviewsOutputBoundary;
+import view.*;
+import view.map.MapView;
+
 import java.awt.CardLayout;
+import java.awt.Dimension;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.time.LocalDateTime;
 import java.util.EnumMap;
 import java.util.List;
@@ -25,19 +45,6 @@ import java.util.Map;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.WindowConstants;
-import use_case.add_menu_item.AddMenuItemInputBoundary;
-import use_case.add_menu_item.AddMenuItemInteractor;
-import use_case.add_menu_item.AddMenuItemOutputBoundary;
-import use_case.reply_to_review.ReplyToReviewInputBoundary;
-import use_case.reply_to_review.ReplyToReviewInteractor;
-import use_case.reply_to_review.ReplyToReviewOutputBoundary;
-import use_case.reply_to_review.ReplyToReviewViewOutputBoundary;
-import use_case.sort_reviews.SortReviewsInputBoundary;
-import use_case.sort_reviews.SortReviewsInteractor;
-import use_case.sort_reviews.SortReviewsOutputBoundary;
-import view.AddMenuItemView;
-import view.ReplyToReviewView;
-import view.SortReviewsView;
 
 /**
  * Builds the Swing app using the builder pattern.
@@ -153,13 +160,28 @@ public class AppBuilder {
         detailsView.addView(addMenuItemView, AddMenuItemViewModel.VIEW_NAME);
         return this;
     }
+    /**
+     * Adds the Map and Details views to the application.
+     *
+     * @return this builder
+     */
 
+    public AppBuilder addMapView() {
+        mapViewModel = new MapViewModel();
+        mapView = new MapView(mapViewModel, viewManagerModel);
+
+        detailsViewModel = new DetailsViewModel();
+        detailsView = new DetailsView(detailsViewModel);
+
+        return this;
+    }
     /**
      * Adds the Map Use Case, which loads the trucks shown on the map.
      * {@link #addMapView()} must be called first.
      *
      * @return this builder
      */
+
     public AppBuilder addMapUseCase() {
         final MapOutputBoundary presenter = new MapPresenter(mapViewModel);
         final MapInputBoundary interactor = new MapInteractor(
@@ -199,7 +221,7 @@ public class AppBuilder {
         sortReviewsViewModel = new SortReviewsViewModel();
         sortReviewsView = new SortReviewsView(sortReviewsViewModel);
         sortReviewsView.setTruckName(DEMO_OWNER);
-        cardPanel.add(sortReviewsView, SortReviewsViewModel.VIEW_NAME);
+        detailsView.addView(sortReviewsView, SortReviewsViewModel.VIEW_NAME);
         return this;
     }
 
