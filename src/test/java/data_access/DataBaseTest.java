@@ -121,7 +121,7 @@
         @Test
         void savedTruckAndLoadedShouldBeEqual() {
             FoodTruck truck = new FoodTruck("Taco Town", new Location(1.0, 2.0), List.of("Mexican"), List.of());
-            truck.addItem(new MenuItem("Taco", "Traditional Mexican Taco", new BigDecimal("4.50")));
+            truck.addMenuItem(new MenuItem("Taco", "Traditional Mexican Taco", new BigDecimal("4.50")));
 
             Map<Category, Integer> inAppRatings = Map.of(Category.OVERALL, 1, Category.SERVICE, 2, Category.VALUE_FOR_MONEY, 3, Category.FOOD_QUALITY, 4);
             Review inAppReview = Review.fromInApp(reviewer, inAppRatings, "Was very good", List.of(), LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS));
@@ -140,7 +140,7 @@
         @Test
         void deleteThenResaveHasNoLeftoverMenuOrReviewsOrCuisines() {
             FoodTruck truck = new FoodTruck("Taco Town", new Location(1.0, 2.0), List.of("Mexican"), List.of());
-            truck.addItem(new MenuItem("Taco", "Traditional Mexican Taco", new BigDecimal("4.50")));
+            truck.addMenuItem(new MenuItem("Taco", "Traditional Mexican Taco", new BigDecimal("4.50")));
 
             Map<Category, Integer> ratings = Map.of(Category.OVERALL, 1, Category.SERVICE, 2, Category.VALUE_FOR_MONEY, 3, Category.FOOD_QUALITY, 4);
             truck.addReview(Review.fromInApp(reviewer, ratings, "Was very good", List.of(), LocalDateTime.now()));
