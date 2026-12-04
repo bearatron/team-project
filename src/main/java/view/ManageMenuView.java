@@ -93,7 +93,7 @@ public class ManageMenuView extends JPanel implements ManageMenuViewModelListene
         add(FormRows.stretchedRow(new JScrollPane(menuList)));
         add(FormRows.centeredRow(emptyMenuLabel));
         add(FormRows.stretchedRow(form));
-        add(FormRows.centeredRow(saveButton, removeButton));
+        add(FormRows.centeredRow(removeButton, saveButton));
         add(FormRows.centeredRow(messageLabel));
     }
 
