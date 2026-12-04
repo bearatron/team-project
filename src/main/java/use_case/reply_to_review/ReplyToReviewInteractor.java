@@ -1,12 +1,9 @@
 package use_case.reply_to_review;
 
-import entities.FoodTruck;
-import entities.Reply;
-import entities.Review;
-import entities.User;
-import entities.UserType;
-import java.time.LocalDateTime;
+import entities.*;
 import org.apache.commons.lang3.StringUtils;
+
+import java.time.LocalDateTime;
 
 /**
  * Allows an owner to reply to a review on their own truck.

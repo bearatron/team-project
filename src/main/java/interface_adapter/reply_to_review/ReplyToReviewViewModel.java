@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * View model for the Reply to Review view
+ * View model for the Reply to Review view.
  */
 public class ReplyToReviewViewModel {
     public static final String VIEW_NAME = "reply to review";

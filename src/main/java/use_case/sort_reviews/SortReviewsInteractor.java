@@ -3,10 +3,11 @@ package use_case.sort_reviews;
 import entities.Category;
 import entities.FoodTruck;
 import entities.Review;
+import org.apache.commons.lang3.StringUtils;
+
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import org.apache.commons.lang3.StringUtils;
 
 /**
  * Sorts a truck's reviews by a rating category.

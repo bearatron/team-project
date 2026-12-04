@@ -8,7 +8,7 @@ public class ReplyToReviewState {
     private String successMessage;
 
     /**
-     * Returns the message to be shown
+     * Returns the message to be shown.
      *
      * @return the message to be shown
      */

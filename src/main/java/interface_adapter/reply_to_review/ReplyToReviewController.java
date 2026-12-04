@@ -1,8 +1,9 @@
 package interface_adapter.reply_to_review;
 
-import java.time.LocalDateTime;
 import use_case.reply_to_review.ReplyToReviewInputBoundary;
 import use_case.reply_to_review.ReplyToReviewInputData;
+
+import java.time.LocalDateTime;
 
 /**
  * Passes what the user chose on the screen to the reply-to-review use case.
