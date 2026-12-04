@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Represents a FoodTruck on the UofT campus.
@@ -204,5 +205,24 @@ public class FoodTruck {
      */
     public List<MenuItem> getMenu() {
         return Collections.unmodifiableList(menu);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
+        FoodTruck foodTruck = (FoodTruck) o;
+        return Objects.equals(name, foodTruck.name)
+                && Objects.equals(location, foodTruck.location)
+                && Objects.equals(cuisineType, foodTruck.cuisineType)
+                && Objects.equals(photos, foodTruck.photos)
+                && Objects.equals(menu, foodTruck.menu)
+                && Objects.equals(reviews, foodTruck.reviews);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(name, location, cuisineType, photos, menu, reviews);
     }
 }
