@@ -89,7 +89,7 @@ public class DataBase implements FoodTruckStorage, UserStorage {
     public User getUser(String username) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
-                    "SELECT user_type FROM users WHERE username = ?"
+                    "SELECT username, user_type FROM users WHERE username = ?"
             );
             statement.setString(1, username);
             ResultSet results = statement.executeQuery();
@@ -101,7 +101,8 @@ public class DataBase implements FoodTruckStorage, UserStorage {
 
             UserType userType = UserType.values()[results.getInt("user_type")];
 
-            return new User(username, userType);
+            // use the stored username, which may differ in case from the one given
+            return new User(results.getString("username"), userType);
         }
     }
 
@@ -174,16 +175,48 @@ public class DataBase implements FoodTruckStorage, UserStorage {
         byte[] salt = new byte[16];
         random.nextBytes(salt);
 
+        String saltStr = Base64.getEncoder().encodeToString(salt);
+        String hashStr = hashWithSalt(password, salt);
+        return Pair.of(hashStr, saltStr);
+    }
+
+    private String hashWithSalt(String password, byte[] salt) {
         try {
             MessageDigest messageDigest = MessageDigest.getInstance("SHA-256");
             messageDigest.update(salt);
             byte[] hash = messageDigest.digest(password.getBytes());
-
-            String saltStr = Base64.getEncoder().encodeToString(salt);
-            String hashStr = Base64.getEncoder().encodeToString(hash);
-            return Pair.of(hashStr, saltStr);
+            return Base64.getEncoder().encodeToString(hash);
         } catch (NoSuchAlgorithmException error) {
             throw new AssertionError("SHA-256 needed for the program");
+        }
+    }
+
+    /**
+     * Checks a password against the stored hash for the given user.
+     *
+     * @param username the user to check, matched case-insensitively
+     * @param password the password to check
+     * @return true if the user exists and the password matches, false otherwise
+     * @throws SQLException if a database access error occurs
+     */
+    public boolean verifyPassword(String username, String password) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "SELECT password, salt FROM users WHERE username = ?"
+            );
+            statement.setString(1, username);
+            ResultSet results = statement.executeQuery();
+
+            // User doesn't exist
+            if (!results.next()) {
+                return false;
+            }
+
+            byte[] salt = Base64.getDecoder().decode(results.getString("salt"));
+            String storedHash = results.getString("password");
+            return MessageDigest.isEqual(
+                    storedHash.getBytes(StandardCharsets.UTF_8),
+                    hashWithSalt(password, salt).getBytes(StandardCharsets.UTF_8));
         }
     }
 
@@ -578,6 +611,15 @@ public class DataBase implements FoodTruckStorage, UserStorage {
     public User loadUser(String username) {
         try {
             return getUser(username);
+        } catch (SQLException error) {
+            throw new RuntimeException("Database access failed.", error);
+        }
+    }
+
+    @Override
+    public boolean checkPassword(String username, String password) {
+        try {
+            return verifyPassword(username, password);
         } catch (SQLException error) {
             throw new RuntimeException("Database access failed.", error);
         }

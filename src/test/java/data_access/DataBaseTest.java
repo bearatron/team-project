@@ -206,4 +206,41 @@
             db.initialize();
             assertTrue(db.storeUser(new User("alice", UserType.REVIEWER), "pw"));
         }
+
+        @Test
+        void checkPasswordAcceptsCorrectPassword() {
+            assertTrue(database.checkPassword("owner_account", "owner_password"));
+        }
+
+        @Test
+        void checkPasswordRejectsWrongPassword() {
+            assertFalse(database.checkPassword("owner_account", "wrong_password"));
+        }
+
+        @Test
+        void checkPasswordRejectsUnknownUser() {
+            assertFalse(database.checkPassword("nobody", "owner_password"));
+        }
+
+        @Test
+        void checkPasswordIgnoresUsernameCase() {
+            assertTrue(database.checkPassword("OWNER_Account", "owner_password"));
+        }
+
+        @Test
+        void loadUserIgnoresCaseAndReturnsStoredUsername() {
+            assertEquals(owner, database.loadUser("OWNER_ACCOUNT"));
+        }
+
+        @Test
+        void newUserRejectsUsernameDifferingOnlyInCase() {
+            assertFalse(database.newUser(new User("Owner_Account", UserType.OWNER), "pw"));
+        }
+
+        @Test
+        void loadFoodTruckIgnoresCase() {
+            FoodTruck truck = new FoodTruck("Taco Truck", new Location(43.66, -79.39), List.of(), List.of());
+            assertTrue(database.saveFoodTruck(truck, owner));
+            assertNotNull(database.loadFoodTruck("taco truck"));
+        }
     }

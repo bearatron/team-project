@@ -19,5 +19,13 @@ public interface CurrentUserDataAccessInterface {
      * @return the logged-in user, or {@code null} if no user is logged in
      */
     User getCurrentUser();
+
+    /**
+     * Sets the user who is currently logged in.
+     *
+     * @param user the user who logged in, or {@code null} to record that no
+     *     user is logged in
+     */
+    void setCurrentUser(User user);
 }
 
