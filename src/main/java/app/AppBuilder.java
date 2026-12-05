@@ -23,8 +23,6 @@ import interface_adapter.test.TestViewModel;
 import interface_adapter.top_bar.TopBarState;
 import interface_adapter.top_bar.TopBarViewModel;
 import interface_adapter.view_owner_cuisine.*;
-import interface_adapter.view_owner_cuisine.ViewOwnerCuisineController;
-import interface_adapter.view_owner_cuisine.ViewOwnerCuisinePresenter;
 import interface_adapter.view_owner_menu.*;
 import use_case.add_menu_item.*;
 import use_case.edit_cuisine.*;
@@ -57,6 +55,8 @@ public class AppBuilder {
     private static final String DEMO_OWNER = "owner";
 
     // DAOs
+    private final DataBase database;
+    private final InMemoryCurrentUserDataAccessObject currentUserDataAccessObject;
     final FileTruckDataAccessObject fileTruckDataAccessObject;
     private final InMemoryFoodTruckDataAccessObject foodTruckDataAccessObject =
             new InMemoryFoodTruckDataAccessObject();
@@ -73,14 +73,14 @@ public class AppBuilder {
     private DetailsViewModel detailsViewModel;
     private DetailsView detailsView;
 
+    private TopBarViewModel topBarViewModel;
+    private TopBarView topBarView;
+
     private TestViewModel testViewModel;
     private TestView testView;
 
     private AddMenuItemViewModel addMenuItemViewModel;
     private AddMenuItemView addMenuItemView;
-
-    private RemoveMenuItemViewModel removeMenuItemViewModel;
-    private RemoveMenuItemView removeMenuItemView;
 
     private ManageMenuViewModel manageMenuViewModel;
     private ManageMenuView manageMenuView;
@@ -100,6 +100,9 @@ public class AppBuilder {
         viewManagerModel = new ViewManagerModel();
         viewManager = new ViewManager(rootPanel, rootLayout, viewManagerModel);
 
+        database = new DataBase("./database/app_database.db");
+        database.initialize();
+        currentUserDataAccessObject = new InMemoryCurrentUserDataAccessObject();
         fileTruckDataAccessObject = new FileTruckDataAccessObject("locations.csv");
 
         // Temporary sample data until trucks can be registered through signup
@@ -110,6 +113,18 @@ public class AppBuilder {
         demoTruck.addMenuItem(new MenuItem("Tteokbokki", "Spicy rice cakes",
                 new BigDecimal("8.50")));
         foodTruckDataAccessObject.addTruck(DEMO_OWNER, demoTruck);
+    }
+
+    /**
+     * Temporary: checks that the database was initialized.
+     * Remove before submitting.
+     *
+     * @return this builder
+     */
+    public AppBuilder testDatabase() {
+        database.newUser(new User("test_user", UserType.REVIEWER), "pw");
+        System.out.println("Loaded from DB: " + database.loadUser("test_user").getUserName());
+        return this;
     }
 
     /**
@@ -139,6 +154,35 @@ public class AppBuilder {
     }
 
     /**
+     * Creates the top bar and its view model and adds the bar to the top of the details panel.
+     * Call this after the details panel has been created.
+     *
+     * @return this builder
+     */
+    public AppBuilder addTopBarView() {
+        topBarViewModel = new TopBarViewModel();
+        topBarView = new TopBarView(topBarViewModel);
+        detailsView.addTopBarView(topBarView);
+
+        // temporary action methods
+        // TODO: replace with the login, signup and logout use cases
+        topBarView.setLoginAction(() -> {
+            topBarViewModel.getState().setUser("bob", UserType.OWNER);
+            topBarViewModel.notifyUserChanged();
+        });
+        topBarView.setSignupAction(() -> {
+            topBarViewModel.getState().setUser("alice", UserType.REVIEWER);
+            topBarViewModel.notifyUserChanged();
+        });
+        topBarView.setLogoutAction(() -> {
+            topBarViewModel.getState().resetUser();
+            topBarViewModel.notifyUserChanged();
+        });
+
+        return this;
+    }
+
+    /**
      * Adds a test view to the details panel.
      *
      * @return this builder
@@ -147,19 +191,6 @@ public class AppBuilder {
         testViewModel = new TestViewModel();
         testView = new TestView(testViewModel, mapViewModel);
         detailsView.addView(testView, TestViewModel.VIEW_NAME);
-        return this;
-    }
-
-    /**
-     * Adds the Add Menu Item view to the application.
-     *
-     * @return this builder
-     */
-    public AppBuilder addAddMenuItemView() {
-        addMenuItemViewModel = new AddMenuItemViewModel();
-        addMenuItemView = new AddMenuItemView(addMenuItemViewModel);
-        addMenuItemView.setUsername(DEMO_OWNER);
-        detailsView.addView(addMenuItemView, AddMenuItemViewModel.VIEW_NAME);
         return this;
     }
 
@@ -182,57 +213,9 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the Add Menu Item use case to the application.
-     * Must be called after {@link #addAddMenuItemView()}.
-     *
-     * @return this builder
-     */
-    public AppBuilder addAddMenuItemUseCase() {
-        final AddMenuItemOutputBoundary addMenuItemPresenter =
-                new AddMenuItemPresenter(addMenuItemViewModel);
-        final AddMenuItemInputBoundary addMenuItemInteractor =
-                new AddMenuItemInteractor(foodTruckDataAccessObject, addMenuItemPresenter);
-
-        final AddMenuItemController addMenuItemController =
-                new AddMenuItemController(addMenuItemInteractor);
-        addMenuItemView.setController(addMenuItemController);
-        return this;
-    }
-
-    /**
-     * Adds the Remove Menu Item view to the application.
-     *
-     * @return this builder
-     */
-    public AppBuilder addRemoveMenuItemView() {
-        removeMenuItemViewModel = new RemoveMenuItemViewModel();
-        removeMenuItemView = new RemoveMenuItemView(removeMenuItemViewModel);
-        removeMenuItemView.setUsername(DEMO_OWNER);
-        detailsView.addView(removeMenuItemView, RemoveMenuItemViewModel.VIEW_NAME);
-        return this;
-    }
-
-    /**
-     * Adds the Remove Menu Item use case to the application.
-     * Must be called after {@link #addRemoveMenuItemView()}.
-     *
-     * @return this builder
-     */
-    public AppBuilder addRemoveMenuItemUseCase() {
-        final RemoveMenuItemOutputBoundary removeMenuItemPresenter =
-                new RemoveMenuItemPresenter(removeMenuItemViewModel);
-        final RemoveMenuItemInputBoundary removeMenuItemInteractor =
-                new RemoveMenuItemInteractor(foodTruckDataAccessObject, removeMenuItemPresenter);
-
-        final RemoveMenuItemController removeMenuItemController =
-                new RemoveMenuItemController(removeMenuItemInteractor);
-        removeMenuItemView.setController(removeMenuItemController);
-        return this;
-    }
-
-    /**
      * Adds the Manage Menu view to the application. It is shown as the Edit
      * Menu section of the Edit my truck screen, added by {@link #addEditTruckView()}.
+     * Its Add item button opens the Add Menu Item view in a popup.
      *
      * @return this builder
      */
@@ -240,12 +223,18 @@ public class AppBuilder {
         manageMenuViewModel = new ManageMenuViewModel();
         manageMenuView = new ManageMenuView(manageMenuViewModel);
         manageMenuView.setUsername(DEMO_OWNER);
+
+        addMenuItemViewModel = new AddMenuItemViewModel();
+        addMenuItemView = new AddMenuItemView(addMenuItemViewModel);
+        addMenuItemView.setUsername(DEMO_OWNER);
+        manageMenuView.setAddMenuItemView(addMenuItemView);
         return this;
     }
 
     /**
-     * Adds the View Owner Menu and Edit Menu Item use cases to the application,
-     * then loads the owner's menu into the Manage Menu view.
+     * Adds the View Owner Menu, Add Menu Item, Edit Menu Item and Remove Menu
+     * Item use cases to the application, then loads the owner's menu into the
+     * Manage Menu view.
      * Must be called after {@link #addManageMenuView()}.
      *
      * @return this builder
@@ -258,11 +247,23 @@ public class AppBuilder {
         manageMenuView.setViewOwnerMenuController(
                 new ViewOwnerMenuController(viewOwnerMenuInteractor));
 
+        final AddMenuItemOutputBoundary addMenuItemPresenter =
+                new AddMenuItemPresenter(addMenuItemViewModel);
+        final AddMenuItemInputBoundary addMenuItemInteractor =
+                new AddMenuItemInteractor(foodTruckDataAccessObject, addMenuItemPresenter);
+        addMenuItemView.setController(new AddMenuItemController(addMenuItemInteractor));
+
         final EditMenuItemOutputBoundary editMenuItemPresenter =
                 new EditMenuItemPresenter(manageMenuViewModel);
         final EditMenuItemInputBoundary editMenuItemInteractor =
                 new EditMenuItemInteractor(foodTruckDataAccessObject, editMenuItemPresenter);
         manageMenuView.setEditController(new EditMenuItemController(editMenuItemInteractor));
+
+        final RemoveMenuItemOutputBoundary removeMenuItemPresenter =
+                new RemoveMenuItemPresenter(manageMenuViewModel);
+        final RemoveMenuItemInputBoundary removeMenuItemInteractor =
+                new RemoveMenuItemInteractor(foodTruckDataAccessObject, removeMenuItemPresenter);
+        manageMenuView.setRemoveController(new RemoveMenuItemController(removeMenuItemInteractor));
 
         manageMenuView.loadMenu();
         return this;
