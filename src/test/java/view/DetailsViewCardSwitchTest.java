@@ -29,6 +29,8 @@ class DetailsViewCardSwitchTest {
         detailsView.showView("reviews");
         assertTrue(reviews.isVisible());
         assertFalse(postReview.isVisible());
-        assertEquals(2, ((JPanel) detailsView.getComponent(0)).getComponentCount());
+        final JPanel toolbar = (JPanel) detailsView.getComponent(0);
+        final JPanel navigation = (JPanel) toolbar.getComponent(0);
+        assertEquals(2, navigation.getComponentCount());
     }
 }

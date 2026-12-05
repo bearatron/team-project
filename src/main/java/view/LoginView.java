@@ -5,13 +5,11 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.authentication.AuthenticationViewModel;
 import interface_adapter.authentication.AuthenticationViewModelListener;
 import interface_adapter.authentication.LoginController;
+import view.components.AuthenticationFormPanel;
+import view.components.PillActionButton;
 
 import java.awt.BorderLayout;
-import java.awt.FlowLayout;
-import java.awt.GridLayout;
-import javax.swing.BorderFactory;
 import javax.swing.JButton;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
@@ -20,9 +18,9 @@ import javax.swing.JTextField;
 public class LoginView extends JPanel implements AuthenticationViewModelListener {
     private final AuthenticationViewModel authenticationViewModel;
     private final ViewManagerModel viewManagerModel;
-    private final JTextField usernameField = new JTextField(20);
-    private final JPasswordField passwordField = new JPasswordField(20);
-    private final JLabel messageLabel = new JLabel(" ");
+    private final AuthenticationFormPanel formPanel;
+    private final JTextField usernameField = new JTextField();
+    private final JPasswordField passwordField = new JPasswordField();
     private LoginController controller;
 
     /**
@@ -35,34 +33,26 @@ public class LoginView extends JPanel implements AuthenticationViewModelListener
                      ViewManagerModel viewManagerModel) {
         this.authenticationViewModel = authenticationViewModel;
         this.viewManagerModel = viewManagerModel;
+        this.formPanel = new AuthenticationFormPanel("Welcome back",
+                "Sign in to share reviews and explore local food trucks.");
         authenticationViewModel.addListener(this);
+        formPanel.addField("Username", usernameField);
+        formPanel.addField("Password", passwordField);
 
-        final JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
-        form.add(new JLabel("Username:"));
-        form.add(usernameField);
-        form.add(new JLabel("Password:"));
-        form.add(passwordField);
-
-        final JButton loginButton = new JButton("Log in");
+        final JButton loginButton = new PillActionButton("Log in", true);
         loginButton.addActionListener(event -> logIn());
-        final JButton signUpButton = new JButton("Create account");
+        formPanel.setPrimaryAction(loginButton);
+
+        final JButton signUpButton = new PillActionButton("Create account", false);
         signUpButton.addActionListener(event -> showView(AppViewName.SIGNUP));
-        final JButton guestButton = new JButton("Continue as guest");
+        formPanel.addSecondaryAction(signUpButton);
+
+        final JButton guestButton = new PillActionButton("Continue as guest", false);
         guestButton.addActionListener(event -> showView(AppViewName.DUAL_PANE));
+        formPanel.addSecondaryAction(guestButton);
 
-        final JPanel actions = new JPanel(new FlowLayout(FlowLayout.CENTER));
-        actions.add(loginButton);
-        actions.add(signUpButton);
-        actions.add(guestButton);
-
-        setLayout(new BorderLayout(8, 8));
-        setBorder(BorderFactory.createEmptyBorder(40, 80, 40, 80));
-        add(new JLabel("Food Truck Finder — Log in", JLabel.CENTER), BorderLayout.NORTH);
-        add(form, BorderLayout.CENTER);
-        final JPanel footer = new JPanel(new BorderLayout());
-        footer.add(messageLabel, BorderLayout.NORTH);
-        footer.add(actions, BorderLayout.SOUTH);
-        add(footer, BorderLayout.SOUTH);
+        setLayout(new BorderLayout());
+        add(formPanel, BorderLayout.CENTER);
     }
 
     /**
@@ -88,9 +78,7 @@ public class LoginView extends JPanel implements AuthenticationViewModelListener
 
     @Override
     public void authenticationChanged() {
-        final String message = authenticationViewModel.getMessage();
-        messageLabel.setText(message == null ? " " : message);
-        messageLabel.setForeground(authenticationViewModel.isError()
-                ? java.awt.Color.RED : java.awt.Color.DARK_GRAY);
+        formPanel.setMessage(authenticationViewModel.getMessage(),
+                authenticationViewModel.isError());
     }
 }

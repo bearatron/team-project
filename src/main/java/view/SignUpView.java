@@ -6,14 +6,16 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.authentication.AuthenticationViewModel;
 import interface_adapter.authentication.AuthenticationViewModelListener;
 import interface_adapter.authentication.SignUpController;
+import view.components.AuthenticationFormPanel;
+import view.components.PillActionButton;
 
 import java.awt.BorderLayout;
-import java.awt.FlowLayout;
-import java.awt.GridLayout;
-import javax.swing.BorderFactory;
+import java.awt.Component;
+import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
@@ -22,11 +24,11 @@ import javax.swing.JTextField;
 public class SignUpView extends JPanel implements AuthenticationViewModelListener {
     private final AuthenticationViewModel authenticationViewModel;
     private final ViewManagerModel viewManagerModel;
-    private final JTextField usernameField = new JTextField(20);
-    private final JPasswordField passwordField = new JPasswordField(20);
-    private final JPasswordField repeatedPasswordField = new JPasswordField(20);
+    private final AuthenticationFormPanel formPanel;
+    private final JTextField usernameField = new JTextField();
+    private final JPasswordField passwordField = new JPasswordField();
+    private final JPasswordField repeatedPasswordField = new JPasswordField();
     private final JComboBox<UserType> userTypeField = new JComboBox<>(UserType.values());
-    private final JLabel messageLabel = new JLabel(" ");
     private SignUpController controller;
 
     /**
@@ -39,41 +41,51 @@ public class SignUpView extends JPanel implements AuthenticationViewModelListene
                       ViewManagerModel viewManagerModel) {
         this.authenticationViewModel = authenticationViewModel;
         this.viewManagerModel = viewManagerModel;
+        this.formPanel = new AuthenticationFormPanel("Create your account",
+                "Join the community and help others find great food.");
         authenticationViewModel.addListener(this);
+        userTypeField.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value,
+                                                           int index, boolean selected,
+                                                           boolean focused) {
+                final JLabel label = (JLabel) super.getListCellRendererComponent(list, value,
+                        index, selected, focused);
+                if (value == UserType.REVIEWER) {
+                    label.setText("Reviewer");
+                } else if (value == UserType.OWNER) {
+                    label.setText("Food truck owner");
+                }
+                return label;
+            }
+        });
 
-        final JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
-        form.add(new JLabel("Account type:"));
-        form.add(userTypeField);
-        form.add(new JLabel("Username:"));
-        form.add(usernameField);
-        form.add(new JLabel("Password (8+ characters):"));
-        form.add(passwordField);
-        form.add(new JLabel("Repeat password:"));
-        form.add(repeatedPasswordField);
+        formPanel.addField("Account type", userTypeField);
+        formPanel.addField("Username", usernameField);
+        formPanel.addField("Password · at least 8 characters", passwordField);
+        formPanel.addField("Repeat password", repeatedPasswordField);
 
-        final JButton createButton = new JButton("Create account");
+        final JButton createButton = new PillActionButton("Create account", true);
         createButton.addActionListener(event -> signUp());
-        final JButton loginButton = new JButton("Back to log in");
+        formPanel.setPrimaryAction(createButton);
+
+        final JButton loginButton = new PillActionButton("Back to log in", false);
         loginButton.addActionListener(event -> showView(AppViewName.LOGIN));
-        final JButton guestButton = new JButton("Continue as guest");
+        formPanel.addSecondaryAction(loginButton);
+
+        final JButton guestButton = new PillActionButton("Continue as guest", false);
         guestButton.addActionListener(event -> showView(AppViewName.DUAL_PANE));
+        formPanel.addSecondaryAction(guestButton);
 
-        final JPanel actions = new JPanel(new FlowLayout(FlowLayout.CENTER));
-        actions.add(createButton);
-        actions.add(loginButton);
-        actions.add(guestButton);
-
-        setLayout(new BorderLayout(8, 8));
-        setBorder(BorderFactory.createEmptyBorder(40, 80, 40, 80));
-        add(new JLabel("Food Truck Finder — Sign up", JLabel.CENTER), BorderLayout.NORTH);
-        add(form, BorderLayout.CENTER);
-        final JPanel footer = new JPanel(new BorderLayout());
-        footer.add(messageLabel, BorderLayout.NORTH);
-        footer.add(actions, BorderLayout.SOUTH);
-        add(footer, BorderLayout.SOUTH);
+        setLayout(new BorderLayout());
+        add(formPanel, BorderLayout.CENTER);
     }
 
-    /** Connects this view to the sign-up controller. */
+    /**
+     * Connects this view to the sign-up controller.
+     *
+     * @param signUpController registration action
+     */
     public void setController(SignUpController signUpController) {
         controller = signUpController;
     }
@@ -95,9 +107,7 @@ public class SignUpView extends JPanel implements AuthenticationViewModelListene
 
     @Override
     public void authenticationChanged() {
-        final String message = authenticationViewModel.getMessage();
-        messageLabel.setText(message == null ? " " : message);
-        messageLabel.setForeground(authenticationViewModel.isError()
-                ? java.awt.Color.RED : java.awt.Color.DARK_GRAY);
+        formPanel.setMessage(authenticationViewModel.getMessage(),
+                authenticationViewModel.isError());
     }
 }

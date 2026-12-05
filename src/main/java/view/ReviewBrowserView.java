@@ -10,6 +10,8 @@ import interface_adapter.reviews.ReviewBrowserState;
 import interface_adapter.reviews.ReviewBrowserViewModel;
 import interface_adapter.reviews.ReviewBrowserViewModelListener;
 import view.components.HoverCardPanel;
+import view.components.ModernScrollPane;
+import view.components.PillActionButton;
 import view.components.RefreshableCard;
 
 import java.awt.BorderLayout;
@@ -36,7 +38,6 @@ import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 
 /** Lets guests and signed-in users browse truck ratings and saved reviews. */
@@ -148,7 +149,7 @@ public class ReviewBrowserView extends JPanel implements ReviewBrowserViewModelL
         addStackItem(top, truckTitle, 8);
         averagesPanel.setOpaque(false);
         addStackItem(top, averagesPanel, 8);
-        final JButton writeButton = new JButton("Write a review");
+        final JButton writeButton = new PillActionButton("Write a review", true);
         writeButton.addActionListener(event -> {
             if (writeReviewAction != null) {
                 writeReviewAction.accept(selectedTruck);
@@ -402,7 +403,7 @@ public class ReviewBrowserView extends JPanel implements ReviewBrowserViewModelL
     }
 
     private static JPanel scroll(JPanel content) {
-        final JScrollPane scroll = new JScrollPane(content);
+        final ModernScrollPane scroll = new ModernScrollPane(content);
         final JPanel wrapper = new JPanel(new BorderLayout());
         wrapper.setOpaque(false);
         wrapper.add(scroll, BorderLayout.CENTER);

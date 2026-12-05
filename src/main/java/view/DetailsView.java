@@ -2,13 +2,16 @@ package view;
 
 import interface_adapter.details.DetailsViewModel;
 import interface_adapter.details.DetailsViewModelListener;
+import view.components.PillToggleButton;
 import view.components.RefreshableCard;
+import view.components.SegmentedNavigationPanel;
 
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
-import java.awt.FlowLayout;
+import java.awt.Color;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
 import javax.swing.JPanel;
 import javax.swing.JToggleButton;
@@ -17,7 +20,7 @@ import javax.swing.JToggleButton;
 public class DetailsView extends JPanel implements DetailsViewModelListener {
     private final CardLayout cardLayout;
     private final JPanel cardsPanel;
-    private final JPanel navigationPanel;
+    private final SegmentedNavigationPanel navigationPanel;
     private final ButtonGroup navigationGroup = new ButtonGroup();
     private final Map<String, JToggleButton> navigationButtons = new LinkedHashMap<>();
     private final Map<String, JPanel> cardViews = new LinkedHashMap<>();
@@ -31,11 +34,18 @@ public class DetailsView extends JPanel implements DetailsViewModelListener {
     public DetailsView(DetailsViewModel detailsViewModel) {
         this.cardLayout = new CardLayout();
         this.cardsPanel = new JPanel(cardLayout);
-        this.navigationPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
+        this.navigationPanel = new SegmentedNavigationPanel();
         this.detailsViewModel = detailsViewModel;
         detailsViewModel.addListener(this);
         setLayout(new BorderLayout());
-        add(navigationPanel, BorderLayout.NORTH);
+        final JPanel toolbar = new JPanel(new BorderLayout());
+        toolbar.setBackground(Color.WHITE);
+        toolbar.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(232, 235, 240)),
+                BorderFactory.createEmptyBorder(8, 14, 8, 14)));
+        navigationPanel.setBorder(BorderFactory.createEmptyBorder(2, 2, 2, 2));
+        toolbar.add(navigationPanel, BorderLayout.CENTER);
+        add(toolbar, BorderLayout.NORTH);
         add(cardsPanel, BorderLayout.CENTER);
     }
 
@@ -59,7 +69,8 @@ public class DetailsView extends JPanel implements DetailsViewModelListener {
      */
     public void addNavigableView(JPanel view, String name, String label) {
         addView(view, name);
-        final JToggleButton button = new JToggleButton(label);
+        final JToggleButton button = new PillToggleButton(label);
+        button.setForeground(new Color(95, 102, 112));
         button.addActionListener(event -> showView(name));
         navigationGroup.add(button);
         navigationButtons.put(name, button);
