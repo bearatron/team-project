@@ -1,21 +1,37 @@
 package app;
 
+import data_access.FileAccountDataAccessObject;
+import data_access.FileReviewDataAccessObject;
 import data_access.FileTruckDataAccessObject;
+import data_access.InMemoryCurrentUserDataAccessObject;
 import data_access.InMemoryFoodTruckDataAccessObject;
 import entities.FoodTruck;
 import entities.Location;
 import interface_adapter.AppViewName;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_menu_item.*;
+import interface_adapter.authentication.AuthenticationPresenter;
+import interface_adapter.authentication.AuthenticationViewModel;
+import interface_adapter.authentication.LoginController;
+import interface_adapter.authentication.LogoutController;
+import interface_adapter.authentication.SignUpController;
 import interface_adapter.details.*;
 import interface_adapter.map.*;
+import interface_adapter.post_review.PostReviewController;
+import interface_adapter.post_review.PostReviewPresenter;
+import interface_adapter.post_review.PostReviewViewModel;
 import interface_adapter.test.TestViewModel;
 import use_case.add_menu_item.*;
+import use_case.login.LoginInteractor;
+import use_case.logout.LogoutInteractor;
 import use_case.map.*;
+import use_case.post_review.PostReviewInteractor;
+import use_case.signup.SignUpInteractor;
 import view.*;
 import view.map.MapView;
 
 import java.awt.*;
+import java.nio.file.Path;
 import java.util.List;
 import javax.swing.*;
 
@@ -38,12 +54,19 @@ public class AppBuilder {
     final FileTruckDataAccessObject fileTruckDataAccessObject;
     private final InMemoryFoodTruckDataAccessObject foodTruckDataAccessObject =
             new InMemoryFoodTruckDataAccessObject();
+    private final FileAccountDataAccessObject accountDataAccessObject;
+    private final FileReviewDataAccessObject reviewDataAccessObject;
+    private final InMemoryCurrentUserDataAccessObject currentUserDataAccessObject =
+            new InMemoryCurrentUserDataAccessObject();
 
     // Root view for app
     private final ViewManagerModel viewManagerModel;
     private final ViewManager viewManager;
     private final CardLayout rootLayout;
     private final JPanel rootPanel;
+    private final AuthenticationViewModel authenticationViewModel =
+            new AuthenticationViewModel();
+    private final AuthenticationPresenter authenticationPresenter;
 
     // dual panel: left = map, right = details
     private MapViewModel mapViewModel;
@@ -57,6 +80,12 @@ public class AppBuilder {
     private AddMenuItemViewModel addMenuItemViewModel;
     private AddMenuItemView addMenuItemView;
 
+    private PostReviewViewModel postReviewViewModel;
+    private PostReviewView postReviewView;
+
+    private LoginView loginView;
+    private SignUpView signUpView;
+
     /**
      * Creates a new AppBuilder.
      */
@@ -67,6 +96,15 @@ public class AppBuilder {
 
         viewManagerModel = new ViewManagerModel();
         viewManager = new ViewManager(rootPanel, rootLayout, viewManagerModel);
+        authenticationPresenter = new AuthenticationPresenter(authenticationViewModel,
+                viewManagerModel);
+
+        final Path applicationData = Path.of(System.getProperty("user.home"),
+                ".food-truck-finder");
+        accountDataAccessObject = new FileAccountDataAccessObject(
+                applicationData.resolve("accounts.properties"));
+        reviewDataAccessObject = new FileReviewDataAccessObject(
+                applicationData.resolve("reviews.properties"));
 
         fileTruckDataAccessObject = new FileTruckDataAccessObject("locations.csv");
 
@@ -94,10 +132,36 @@ public class AppBuilder {
      */
     public AppBuilder addDetailsView() {
         detailsViewModel = new DetailsViewModel();
-        detailsView = new DetailsView(detailsViewModel);
+        detailsView = new DetailsView(detailsViewModel, authenticationViewModel,
+                viewManagerModel);
+        return this;
+    }
 
-        detailsViewModel.getState().setCurrentViewName("");
+    /**
+     * Adds the post-review card to the details panel.
+     *
+     * @return this builder
+     */
+    public AppBuilder addPostReviewView() {
+        postReviewViewModel = new PostReviewViewModel();
+        final List<String> truckNames = fileTruckDataAccessObject.getAllTruckMapInfo().stream()
+                .map(TruckMapInfo::name).distinct().toList();
+        postReviewView = new PostReviewView(postReviewViewModel, truckNames);
+        detailsView.addView(postReviewView, PostReviewViewModel.VIEW_NAME);
         detailsViewModel.notifyStateChanged();
+        return this;
+    }
+
+    /**
+     * Adds the login and sign-up cards to the top-level view manager.
+     *
+     * @return this builder
+     */
+    public AppBuilder addAuthenticationViews() {
+        loginView = new LoginView(authenticationViewModel, viewManagerModel);
+        signUpView = new SignUpView(authenticationViewModel, viewManagerModel);
+        rootPanel.add(loginView, AppViewName.LOGIN.toString());
+        rootPanel.add(signUpView, AppViewName.SIGNUP.toString());
         return this;
     }
 
@@ -159,6 +223,37 @@ public class AppBuilder {
         final AddMenuItemController addMenuItemController =
                 new AddMenuItemController(addMenuItemInteractor);
         addMenuItemView.setController(addMenuItemController);
+        return this;
+    }
+
+    /**
+     * Adds login, sign-up, and logout use cases.
+     *
+     * @return this builder
+     */
+    public AppBuilder addAuthenticationUseCases() {
+        final LoginController loginController = new LoginController(new LoginInteractor(
+                accountDataAccessObject, currentUserDataAccessObject, authenticationPresenter));
+        final SignUpController signUpController = new SignUpController(new SignUpInteractor(
+                accountDataAccessObject, currentUserDataAccessObject, authenticationPresenter));
+        final LogoutController logoutController = new LogoutController(new LogoutInteractor(
+                currentUserDataAccessObject, authenticationPresenter));
+        loginView.setController(loginController);
+        signUpView.setController(signUpController);
+        detailsView.setLogoutController(logoutController);
+        return this;
+    }
+
+    /**
+     * Adds the post-review use case.
+     *
+     * @return this builder
+     */
+    public AppBuilder addPostReviewUseCase() {
+        final PostReviewPresenter presenter = new PostReviewPresenter(postReviewViewModel);
+        final PostReviewInteractor interactor = new PostReviewInteractor(reviewDataAccessObject,
+                currentUserDataAccessObject, presenter);
+        postReviewView.setController(new PostReviewController(interactor));
         return this;
     }
 

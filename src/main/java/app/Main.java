@@ -19,9 +19,13 @@ public class Main {
         JFrame application = appBuilder
                 .addMapView()
                 .addDetailsView()
+                .addPostReviewView()
                 .addAddMenuItemView()
+                .addAuthenticationViews()
                 .addMapUseCase()
                 .addAddMenuItemUseCase()
+                .addAuthenticationUseCases()
+                .addPostReviewUseCase()
                 .build();
 
         application.pack();
