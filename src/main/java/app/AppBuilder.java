@@ -1,9 +1,12 @@
 package app;
 
+import data_access.DataBase;
 import data_access.FileTruckDataAccessObject;
+import data_access.InMemoryCurrentUserDataAccessObject;
 import data_access.InMemoryFoodTruckDataAccessObject;
 import entities.FoodTruck;
 import entities.Location;
+import entities.User;
 import entities.UserType;
 import interface_adapter.AppViewName;
 import interface_adapter.ViewManagerModel;
@@ -38,6 +41,8 @@ public class AppBuilder {
     private static final String DEMO_OWNER = "owner";
 
     // DAOs
+    private final DataBase database;
+    private final InMemoryCurrentUserDataAccessObject currentUserDataAccessObject;
     final FileTruckDataAccessObject fileTruckDataAccessObject;
     private final InMemoryFoodTruckDataAccessObject foodTruckDataAccessObject =
             new InMemoryFoodTruckDataAccessObject();
@@ -74,11 +79,26 @@ public class AppBuilder {
         viewManagerModel = new ViewManagerModel();
         viewManager = new ViewManager(rootPanel, rootLayout, viewManagerModel);
 
+        database = new DataBase("./database/app_database.db");
+        database.initialize();
+        currentUserDataAccessObject = new InMemoryCurrentUserDataAccessObject();
         fileTruckDataAccessObject = new FileTruckDataAccessObject("locations.csv");
 
         // Temporary sample data until trucks can be registered through signup
         foodTruckDataAccessObject.addTruck(DEMO_OWNER, new FoodTruck("Food Truck 1",
                 new Location(43.66, -79.39), List.of("Korean"), List.of()));
+    }
+
+    /**
+     * Temporary: checks that the database was initialized.
+     * Remove before submitting.
+     *
+     * @return this builder
+     */
+    public AppBuilder testDatabase() {
+        database.newUser(new User("test_user", UserType.REVIEWER), "pw");
+        System.out.println("Loaded from DB: " + database.loadUser("test_user").getUserName());
+        return this;
     }
 
     /**
