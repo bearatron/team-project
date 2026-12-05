@@ -21,14 +21,21 @@ public class Main {
                 .addMapView()
                 .addDetailsView()
                 .addTopBarView()
+                .addAddMenuItemView()
                 .addMapUseCase()
                 .addManageMenuView()
                 .addManageMenuUseCases()
                 .addEditTruckView()
                 .addCuisineUseCases()
+                .addAddMenuItemView()
+                .addSortReviewsView()
+                .addSortReviewsUseCase()
+                .addReplyToReviewView()
+                .addReplyToReviewUseCase()
                 .build();
 
         application.pack();
+        application.setSize(1200, 700);
         application.setLocationRelativeTo(null);
         application.setVisible(true);
     }
