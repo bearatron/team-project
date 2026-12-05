@@ -21,9 +21,11 @@ public class Main {
                 .addMapView()
                 .addDetailsView()
                 .addTopBarView()
-                .addAddMenuItemView()
                 .addMapUseCase()
-                .addAddMenuItemUseCase()
+                .addManageMenuView()
+                .addManageMenuUseCases()
+                .addEditTruckView()
+                .addCuisineUseCases()
                 .build();
 
         application.pack();
