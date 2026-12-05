@@ -22,12 +22,16 @@ public class Main {
                 .addSignUpView()
                 .addMapView()
                 .addDetailsView()
+                .addReviewBrowserView()
+                .addPostReviewView()
                 .addAddMenuItemView()
                 .addMapUseCase()
                 .addAddMenuItemUseCase()
                 .addLoginUseCase()
                 .addSignUpUseCase()
                 .addLogoutUseCase()
+                .addReviewBrowserUseCase()
+                .addPostReviewUseCase()
                 .build();
 
         application.pack();
