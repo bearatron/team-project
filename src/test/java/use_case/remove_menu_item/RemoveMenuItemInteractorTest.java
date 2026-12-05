@@ -83,6 +83,16 @@ class RemoveMenuItemInteractorTest {
         assertNull(dao.savedTruck);
     }
 
+    @Test
+    void failsWhenNameIsNull() {
+        interactor.execute(new RemoveMenuItemInputData(OWNER, null));
+
+        assertNotNull(presenter.failMessage);
+        assertNull(presenter.successData);
+        assertTrue(truck.hasMenuItem("Poutine"));
+        assertNull(dao.savedTruck);
+    }
+
     private static FoodTruck createTruck() {
         return new FoodTruck("Test Truck", new Location(0.0, 0.0),
                 List.of("Mexican"), List.of());
