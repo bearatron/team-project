@@ -27,6 +27,7 @@ public class Main {
                 .addAddMenuItemUseCase()
                 .addLoginUseCase()
                 .addSignUpUseCase()
+                .addLogoutUseCase()
                 .build();
 
         application.pack();

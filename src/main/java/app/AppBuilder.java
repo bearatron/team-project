@@ -15,6 +15,8 @@ import interface_adapter.add_menu_item.*;
 import interface_adapter.authentication.AuthenticationPresenter;
 import interface_adapter.authentication.AuthenticationViewModel;
 import interface_adapter.authentication.LoginController;
+import interface_adapter.authentication.LogoutController;
+import interface_adapter.authentication.LogoutPresenter;
 import interface_adapter.authentication.SignUpController;
 import interface_adapter.authentication.SignUpPresenter;
 import interface_adapter.details.*;
@@ -22,6 +24,7 @@ import interface_adapter.map.*;
 import interface_adapter.test.TestViewModel;
 import use_case.add_menu_item.*;
 import use_case.login.LoginInteractor;
+import use_case.logout.LogoutInteractor;
 import use_case.map.*;
 import use_case.signup.SignUpInteractor;
 import view.*;
@@ -79,6 +82,8 @@ public class AppBuilder {
     private LoginView loginView;
 
     private SignUpView signUpView;
+
+    private LogoutController logoutController;
 
     /**
      * Creates a new AppBuilder.
@@ -174,6 +179,26 @@ public class AppBuilder {
                 new SignUpPresenter(authenticationViewModel, viewManagerModel)));
         signUpView.setController(signUpController);
         return this;
+    }
+
+    /** Creates the logout action for the shared authentication session. */
+    public AppBuilder addLogoutUseCase() {
+        logoutController = new LogoutController(new LogoutInteractor(currentUserDataAccessObject,
+                new LogoutPresenter(authenticationViewModel, viewManagerModel)));
+        return this;
+    }
+
+    /**
+     * Returns the logout controller for the account navigation component.
+     *
+     * @return logout controller
+     * @throws IllegalStateException if {@link #addLogoutUseCase()} has not been called
+     */
+    public LogoutController getLogoutController() {
+        if (logoutController == null) {
+            throw new IllegalStateException("Add the logout use case before requesting its controller.");
+        }
+        return logoutController;
     }
 
     /**
