@@ -54,7 +54,6 @@ public class AppBuilder {
     // DAOs
     private final DataBase database;
     private final InMemoryCurrentUserDataAccessObject currentUserDataAccessObject;
-    // private final FileTruckDataAccessObject fileTruckDataAccessObject;
     private final DatabaseMapDataAccessObject databaseMapDataAccessObject;
     private final InMemoryFoodTruckDataAccessObject foodTruckDataAccessObject =
             new InMemoryFoodTruckDataAccessObject();
@@ -103,7 +102,6 @@ public class AppBuilder {
         new DatabaseSeeder(database, database).seed();
 
         currentUserDataAccessObject = new InMemoryCurrentUserDataAccessObject();
-        // fileTruckDataAccessObject = new FileTruckDataAccessObject("locations.csv");
         databaseMapDataAccessObject = new DatabaseMapDataAccessObject(database);
 
         // Temporary sample data until trucks can be registered through signup
