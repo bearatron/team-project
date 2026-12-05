@@ -5,25 +5,23 @@ import data_access.FileTruckDataAccessObject;
 import data_access.InMemoryCurrentUserDataAccessObject;
 import data_access.InMemoryFoodTruckDataAccessObject;
 import entities.*;
-import entities.MenuItem;
-import entities.*;
 import interface_adapter.AppViewName;
 import interface_adapter.ViewManagerModel;
-import interface_adapter.add_menu_item.*;
-import interface_adapter.cuisine_form.*;
-import interface_adapter.details.*;
-import interface_adapter.edit_cuisine.*;
-import interface_adapter.edit_menu_item.*;
-import interface_adapter.manage_menu.ManageMenuViewModel;
-import interface_adapter.map.*;
-import interface_adapter.remove_menu_item.*;
 import interface_adapter.add_menu_item.AddMenuItemController;
 import interface_adapter.add_menu_item.AddMenuItemPresenter;
 import interface_adapter.add_menu_item.AddMenuItemViewModel;
+import interface_adapter.cuisine_form.CuisineFormViewModel;
 import interface_adapter.details.DetailsViewModel;
+import interface_adapter.edit_cuisine.EditCuisineController;
+import interface_adapter.edit_cuisine.EditCuisinePresenter;
+import interface_adapter.edit_menu_item.EditMenuItemController;
+import interface_adapter.edit_menu_item.EditMenuItemPresenter;
+import interface_adapter.manage_menu.ManageMenuViewModel;
 import interface_adapter.map.MapController;
 import interface_adapter.map.MapPresenter;
 import interface_adapter.map.MapViewModel;
+import interface_adapter.remove_menu_item.RemoveMenuItemController;
+import interface_adapter.remove_menu_item.RemoveMenuItemPresenter;
 import interface_adapter.reply_to_review.ReplyToReviewController;
 import interface_adapter.reply_to_review.ReplyToReviewPresenter;
 import interface_adapter.reply_to_review.ReplyToReviewViewModel;
@@ -31,38 +29,46 @@ import interface_adapter.sort_reviews.SortReviewsController;
 import interface_adapter.sort_reviews.SortReviewsPresenter;
 import interface_adapter.sort_reviews.SortReviewsViewModel;
 import interface_adapter.test.TestViewModel;
-import interface_adapter.top_bar.TopBarState;
 import interface_adapter.top_bar.TopBarViewModel;
-import interface_adapter.view_owner_cuisine.*;
-import interface_adapter.view_owner_menu.*;
-import use_case.add_menu_item.*;
-import use_case.edit_cuisine.*;
-import use_case.edit_menu_item.*;
-import use_case.map.*;
-import use_case.remove_menu_item.*;
-import use_case.view_owner_cuisine.*;
-import use_case.view_owner_menu.*;
+import interface_adapter.view_owner_cuisine.ViewOwnerCuisineController;
+import interface_adapter.view_owner_cuisine.ViewOwnerCuisinePresenter;
+import interface_adapter.view_owner_menu.ViewOwnerMenuController;
+import interface_adapter.view_owner_menu.ViewOwnerMenuPresenter;
 import use_case.add_menu_item.AddMenuItemInputBoundary;
 import use_case.add_menu_item.AddMenuItemInteractor;
 import use_case.add_menu_item.AddMenuItemOutputBoundary;
+import use_case.edit_cuisine.EditCuisineInputBoundary;
+import use_case.edit_cuisine.EditCuisineInteractor;
+import use_case.edit_cuisine.EditCuisineOutputBoundary;
+import use_case.edit_menu_item.EditMenuItemInputBoundary;
+import use_case.edit_menu_item.EditMenuItemInteractor;
+import use_case.edit_menu_item.EditMenuItemOutputBoundary;
 import use_case.map.MapInputBoundary;
 import use_case.map.MapInteractor;
 import use_case.map.MapOutputBoundary;
+import use_case.remove_menu_item.RemoveMenuItemInputBoundary;
+import use_case.remove_menu_item.RemoveMenuItemInteractor;
+import use_case.remove_menu_item.RemoveMenuItemOutputBoundary;
 import use_case.reply_to_review.ReplyToReviewInputBoundary;
 import use_case.reply_to_review.ReplyToReviewInteractor;
-import use_case.reply_to_review.ReplyToReviewViewOutputBoundary;
+import use_case.reply_to_review.ReplyToReviewOutputBoundary;
 import use_case.sort_reviews.SortReviewsInputBoundary;
 import use_case.sort_reviews.SortReviewsInteractor;
 import use_case.sort_reviews.SortReviewsOutputBoundary;
+import use_case.view_owner_cuisine.ViewOwnerCuisineInputBoundary;
+import use_case.view_owner_cuisine.ViewOwnerCuisineInteractor;
+import use_case.view_owner_cuisine.ViewOwnerCuisineOutputBoundary;
+import use_case.view_owner_menu.ViewOwnerMenuInputBoundary;
+import use_case.view_owner_menu.ViewOwnerMenuInteractor;
+import use_case.view_owner_menu.ViewOwnerMenuOutputBoundary;
 import view.*;
 import view.map.MapView;
 
-import java.awt.*;
-import java.math.BigDecimal;
 import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.EnumMap;
 import java.util.List;
@@ -192,17 +198,26 @@ public class AppBuilder {
      * for all the other categories.
      *
      * @param overall the score for OVERALL
-     * @param other the score for every other category
+     * @param other   the score for every other category
      * @return the ratings
      */
-    private Map<Category, Integer> allRated(int overall, int other) {
+    private static Map<Category, Integer> allRated(int overall, int other) {
         final Map<Category, Integer> ratings = new EnumMap<>(Category.class);
         for (Category category : Category.values()) {
             ratings.put(category, other);
         }
         ratings.put(Category.OVERALL, overall);
         return ratings;
+    }
+
+    /**
+     * Adds the Details view to the application.
+     *
+     * @return this builder
+     */
+
     public AppBuilder addDetailsView() {
+
         detailsViewModel = new DetailsViewModel();
         detailsView = new DetailsView(detailsViewModel);
 
@@ -251,6 +266,7 @@ public class AppBuilder {
         detailsView.addView(testView, TestViewModel.VIEW_NAME);
         return this;
     }
+
     /**
      * Adds the Add Menu Item view to the application.
      *
@@ -264,6 +280,7 @@ public class AppBuilder {
         detailsView.addView(addMenuItemView, AddMenuItemViewModel.VIEW_NAME);
         return this;
     }
+
     /**
      * Adds the Map and Details views to the application.
      *
@@ -432,7 +449,7 @@ public class AppBuilder {
         final SortReviewsController sortReviewsController =
                 new SortReviewsController(sortReviewsInteractor);
         sortReviewsView.setController(sortReviewsController);
-        return (Map<Category, Integer>) this;
+        return this;
     }
 
     /**
@@ -457,7 +474,7 @@ public class AppBuilder {
      * @return this builder
      */
     public AppBuilder addReplyToReviewUseCase() {
-        final ReplyToReviewViewOutputBoundary replyToReviewPresenter =
+        final ReplyToReviewOutputBoundary replyToReviewPresenter =
                 new ReplyToReviewPresenter(replyToReviewViewModel);
         final ReplyToReviewInputBoundary replyToReviewInteractor =
                 new ReplyToReviewInteractor(foodTruckDataAccessObject, replyToReviewPresenter);

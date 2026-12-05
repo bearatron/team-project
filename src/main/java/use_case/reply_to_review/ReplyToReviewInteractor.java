@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
  */
 public class ReplyToReviewInteractor implements ReplyToReviewInputBoundary {
     private final ReplyToReviewDataAccessInterface dataAccess;
-    private final ReplyToReviewViewOutputBoundary presenter;
+    private final ReplyToReviewOutputBoundary presenter;
 
     /**
      * Initializes the use case.
@@ -19,7 +19,7 @@ public class ReplyToReviewInteractor implements ReplyToReviewInputBoundary {
      * @param presenter where results and errors are sent
      */
     public ReplyToReviewInteractor(ReplyToReviewDataAccessInterface dataAccess,
-                                   ReplyToReviewViewOutputBoundary presenter) {
+                                   ReplyToReviewOutputBoundary presenter) {
         this.dataAccess = dataAccess;
         this.presenter = presenter;
     }

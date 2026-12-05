@@ -262,7 +262,7 @@ class ReplyToReviewInteractorTest {
         }
     }
 
-    private static class RecordingPresenter implements ReplyToReviewViewOutputBoundary {
+    private static class RecordingPresenter implements ReplyToReviewOutputBoundary {
         private ReplyToReviewOutputData output;
         private String error;
 

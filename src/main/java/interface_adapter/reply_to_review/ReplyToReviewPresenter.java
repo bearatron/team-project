@@ -1,12 +1,12 @@
 package interface_adapter.reply_to_review;
 
+import use_case.reply_to_review.ReplyToReviewOutputBoundary;
 import use_case.reply_to_review.ReplyToReviewOutputData;
-import use_case.reply_to_review.ReplyToReviewViewOutputBoundary;
 
 /**
  * Turns the result of replying to a review into text to be shown.
  */
-public class ReplyToReviewPresenter implements ReplyToReviewViewOutputBoundary {
+public class ReplyToReviewPresenter implements ReplyToReviewOutputBoundary {
     private final ReplyToReviewViewModel viewModel;
     /**
      * Creates the presenter.
