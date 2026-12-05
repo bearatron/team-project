@@ -24,7 +24,8 @@ public class RemoveMenuItemInteractor implements RemoveMenuItemInputBoundary {
     @Override
     public void execute(RemoveMenuItemInputData removeMenuItemInputData) {
         final String username = removeMenuItemInputData.getUsername();
-        final String name = removeMenuItemInputData.getName().trim();
+        final String name = removeMenuItemInputData.getName() == null
+                ? "" : removeMenuItemInputData.getName().trim();
         final FoodTruck truck = dataAccessObject.getTruckByOwner(username);
 
         if (name.isEmpty()) {
