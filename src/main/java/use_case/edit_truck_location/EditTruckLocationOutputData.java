@@ -1,10 +1,10 @@
-package use_case.update_truck_location;
+package use_case.edit_truck_location;
 
 /**
- * Output Data for the Update Truck Location Use Case: the truck and the
+ * Output Data for the Edit Truck Location Use Case: the truck and the
  * location it was saved at.
  */
-public class UpdateTruckLocationOutputData {
+public class EditTruckLocationOutputData {
 
     private final String truckName;
     private final double latitude;
@@ -17,7 +17,7 @@ public class UpdateTruckLocationOutputData {
      * @param latitude the saved latitude
      * @param longitude the saved longitude
      */
-    public UpdateTruckLocationOutputData(String truckName, double latitude, double longitude) {
+    public EditTruckLocationOutputData(String truckName, double latitude, double longitude) {
         this.truckName = truckName;
         this.latitude = latitude;
         this.longitude = longitude;

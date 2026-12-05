@@ -1,47 +1,47 @@
-package interface_adapter.update_truck_location;
+package interface_adapter.edit_truck_location;
 
+import interface_adapter.location_form.LocationFormState;
+import interface_adapter.location_form.LocationFormViewModel;
 import interface_adapter.map.MapState;
 import interface_adapter.map.MapViewModel;
-import interface_adapter.truck_location.TruckLocationState;
-import interface_adapter.truck_location.TruckLocationViewModel;
+import use_case.edit_truck_location.EditTruckLocationOutputBoundary;
+import use_case.edit_truck_location.EditTruckLocationOutputData;
 import use_case.map.TruckMapInfo;
-import use_case.update_truck_location.UpdateTruckLocationOutputBoundary;
-import use_case.update_truck_location.UpdateTruckLocationOutputData;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Presenter for the Update Truck Location Use Case: shows that the
+ * The Presenter for the Edit Truck Location Use Case: shows that the
  * location was saved and moves the truck's pin on the map, or shows an error.
  */
-public class UpdateTruckLocationPresenter implements UpdateTruckLocationOutputBoundary {
+public class EditTruckLocationPresenter implements EditTruckLocationOutputBoundary {
 
     /** The message shown after the location is saved. */
     public static final String SUCCESS_MESSAGE = "Saved your location.";
 
-    private final TruckLocationViewModel truckLocationViewModel;
+    private final LocationFormViewModel locationFormViewModel;
     private final MapViewModel mapViewModel;
 
     /**
      * Creates a presenter that updates the given view models.
      *
-     * @param truckLocationViewModel the truck location view model to update
+     * @param locationFormViewModel the truck location view model to update
      * @param mapViewModel the map view model, whose pin for the truck is moved
      */
-    public UpdateTruckLocationPresenter(TruckLocationViewModel truckLocationViewModel,
-                                        MapViewModel mapViewModel) {
-        this.truckLocationViewModel = truckLocationViewModel;
+    public EditTruckLocationPresenter(LocationFormViewModel locationFormViewModel,
+                                      MapViewModel mapViewModel) {
+        this.locationFormViewModel = locationFormViewModel;
         this.mapViewModel = mapViewModel;
     }
 
     @Override
-    public void prepareSuccessView(UpdateTruckLocationOutputData outputData) {
-        final TruckLocationState state = truckLocationViewModel.getState();
+    public void prepareSuccessView(EditTruckLocationOutputData outputData) {
+        final LocationFormState state = locationFormViewModel.getState();
         state.markSaved(outputData.getLatitude(), outputData.getLongitude());
         state.setErrorMessage(null);
         state.setSuccessMessage(SUCCESS_MESSAGE);
-        truckLocationViewModel.notifyStateChanged();
+        locationFormViewModel.notifyStateChanged();
 
         final MapState mapState = mapViewModel.getState();
         final List<TruckMapInfo> trucks = new ArrayList<>();
@@ -65,9 +65,9 @@ public class UpdateTruckLocationPresenter implements UpdateTruckLocationOutputBo
      */
     @Override
     public void prepareFailView(String errorMessage) {
-        final TruckLocationState state = truckLocationViewModel.getState();
+        final LocationFormState state = locationFormViewModel.getState();
         state.setErrorMessage(errorMessage);
         state.setSuccessMessage(null);
-        truckLocationViewModel.notifyStateChanged();
+        locationFormViewModel.notifyStateChanged();
     }
 }

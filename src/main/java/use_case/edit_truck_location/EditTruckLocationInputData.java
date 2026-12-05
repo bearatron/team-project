@@ -1,9 +1,9 @@
-package use_case.update_truck_location;
+package use_case.edit_truck_location;
 
 /**
- * The Input Data for the Update Truck Location Use Case.
+ * The Input Data for the Edit Truck Location Use Case.
  */
-public class UpdateTruckLocationInputData {
+public class EditTruckLocationInputData {
 
     private final String username;
     private final double latitude;
@@ -16,7 +16,7 @@ public class UpdateTruckLocationInputData {
      * @param latitude the new latitude
      * @param longitude the new longitude
      */
-    public UpdateTruckLocationInputData(String username, double latitude, double longitude) {
+    public EditTruckLocationInputData(String username, double latitude, double longitude) {
         this.username = username;
         this.latitude = latitude;
         this.longitude = longitude;

@@ -3,7 +3,7 @@ package data_access;
 import entities.FoodTruck;
 import entities.User;
 import entities.UserType;
-import use_case.update_truck_location.UpdateTruckLocationDataAccessInterface;
+import use_case.edit_truck_location.EditTruckLocationDataAccessInterface;
 import use_case.view_owner_location.ViewOwnerLocationDataAccessInterface;
 
 /**
@@ -11,7 +11,7 @@ import use_case.view_owner_location.ViewOwnerLocationDataAccessInterface;
  * the database storage interfaces.
  */
 public class DatabaseOwnerTruckDataAccessObject
-        implements ViewOwnerLocationDataAccessInterface, UpdateTruckLocationDataAccessInterface {
+        implements ViewOwnerLocationDataAccessInterface, EditTruckLocationDataAccessInterface {
 
     private final FoodTruckStorage foodTruckStorage;
     private final UserStorage userStorage;

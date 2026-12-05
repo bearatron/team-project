@@ -1,9 +1,9 @@
 package interface_adapter.view_owner_location;
 
+import interface_adapter.location_form.LocationFormState;
+import interface_adapter.location_form.LocationFormViewModel;
 import interface_adapter.map.MapState;
 import interface_adapter.map.MapViewModel;
-import interface_adapter.truck_location.TruckLocationState;
-import interface_adapter.truck_location.TruckLocationViewModel;
 import use_case.view_owner_location.ViewOwnerLocationOutputBoundary;
 import use_case.view_owner_location.ViewOwnerLocationOutputData;
 
@@ -13,27 +13,27 @@ import use_case.view_owner_location.ViewOwnerLocationOutputData;
  */
 public class ViewOwnerLocationPresenter implements ViewOwnerLocationOutputBoundary {
 
-    private final TruckLocationViewModel truckLocationViewModel;
+    private final LocationFormViewModel locationFormViewModel;
     private final MapViewModel mapViewModel;
 
     /**
      * Creates a presenter that updates the given view models.
      *
-     * @param truckLocationViewModel the truck location view model to update
+     * @param locationFormViewModel the truck location view model to update
      * @param mapViewModel the map view model, used to select the owner's truck
      */
-    public ViewOwnerLocationPresenter(TruckLocationViewModel truckLocationViewModel,
+    public ViewOwnerLocationPresenter(LocationFormViewModel locationFormViewModel,
                                       MapViewModel mapViewModel) {
-        this.truckLocationViewModel = truckLocationViewModel;
+        this.locationFormViewModel = locationFormViewModel;
         this.mapViewModel = mapViewModel;
     }
 
     @Override
     public void prepareSuccessView(ViewOwnerLocationOutputData outputData) {
-        final TruckLocationState state = truckLocationViewModel.getState();
+        final LocationFormState state = locationFormViewModel.getState();
         state.startEditing(outputData.getTruckName(),
                 outputData.getLatitude(), outputData.getLongitude());
-        truckLocationViewModel.notifyStateChanged();
+        locationFormViewModel.notifyStateChanged();
 
         final MapState mapState = mapViewModel.getState();
         mapState.setSelectedTruckName(outputData.getTruckName());
@@ -42,9 +42,9 @@ public class ViewOwnerLocationPresenter implements ViewOwnerLocationOutputBounda
 
     @Override
     public void prepareFailView(String errorMessage) {
-        final TruckLocationState state = truckLocationViewModel.getState();
+        final LocationFormState state = locationFormViewModel.getState();
         state.stopEditing();
         state.setErrorMessage(errorMessage);
-        truckLocationViewModel.notifyStateChanged();
+        locationFormViewModel.notifyStateChanged();
     }
 }

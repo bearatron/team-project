@@ -1,13 +1,13 @@
-package use_case.update_truck_location;
+package use_case.edit_truck_location;
 
 import entities.FoodTruck;
 import entities.Location;
 
 /**
- * The Update Truck Location Interactor: moves the logged-in owner's truck to
+ * The Edit Truck Location Interactor: moves the logged-in owner's truck to
  * new coordinates and saves it.
  */
-public class UpdateTruckLocationInteractor implements UpdateTruckLocationInputBoundary {
+public class EditTruckLocationInteractor implements EditTruckLocationInputBoundary {
 
     /** Shown when the user is not an owner or has no truck. */
     public static final String NO_TRUCK_MESSAGE = "You must be an owner with a registered truck.";
@@ -18,23 +18,23 @@ public class UpdateTruckLocationInteractor implements UpdateTruckLocationInputBo
     /** Shown when loading or saving the truck fails. */
     public static final String SAVE_FAILED_MESSAGE = "Could not save your location. Try again.";
 
-    private final UpdateTruckLocationDataAccessInterface dataAccessObject;
-    private final UpdateTruckLocationOutputBoundary presenter;
+    private final EditTruckLocationDataAccessInterface dataAccessObject;
+    private final EditTruckLocationOutputBoundary presenter;
 
     /**
-     * Creates a new interactor for the Update Truck Location Use Case.
+     * Creates a new interactor for the Edit Truck Location Use Case.
      *
      * @param dataAccessObject the data access object for food trucks
      * @param presenter the output boundary to send results to
      */
-    public UpdateTruckLocationInteractor(UpdateTruckLocationDataAccessInterface dataAccessObject,
-                                         UpdateTruckLocationOutputBoundary presenter) {
+    public EditTruckLocationInteractor(EditTruckLocationDataAccessInterface dataAccessObject,
+                                       EditTruckLocationOutputBoundary presenter) {
         this.dataAccessObject = dataAccessObject;
         this.presenter = presenter;
     }
 
     @Override
-    public void execute(UpdateTruckLocationInputData inputData) {
+    public void execute(EditTruckLocationInputData inputData) {
         final Location location = createLocation(inputData.getLatitude(), inputData.getLongitude());
 
         if (location == null) {
@@ -62,7 +62,7 @@ public class UpdateTruckLocationInteractor implements UpdateTruckLocationInputBo
         } else {
             truck.updateLocation(location);
             dataAccessObject.saveTruck(username, truck);
-            presenter.prepareSuccessView(new UpdateTruckLocationOutputData(
+            presenter.prepareSuccessView(new EditTruckLocationOutputData(
                     truck.getName(), location.getLatitude(), location.getLongitude()));
         }
     }

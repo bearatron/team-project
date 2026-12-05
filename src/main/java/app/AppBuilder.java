@@ -13,19 +13,24 @@ import interface_adapter.cuisine_form.*;
 import interface_adapter.details.*;
 import interface_adapter.edit_cuisine.*;
 import interface_adapter.edit_menu_item.*;
+import interface_adapter.edit_truck_location.*;
+import interface_adapter.location_form.*;
 import interface_adapter.manage_menu.ManageMenuViewModel;
 import interface_adapter.map.*;
 import interface_adapter.remove_menu_item.*;
 import interface_adapter.test.TestViewModel;
 import interface_adapter.top_bar.TopBarViewModel;
 import interface_adapter.view_owner_cuisine.*;
+import interface_adapter.view_owner_location.*;
 import interface_adapter.view_owner_menu.*;
 import use_case.add_menu_item.*;
 import use_case.edit_cuisine.*;
 import use_case.edit_menu_item.*;
+import use_case.edit_truck_location.*;
 import use_case.map.*;
 import use_case.remove_menu_item.*;
 import use_case.view_owner_cuisine.*;
+import use_case.view_owner_location.*;
 import use_case.view_owner_menu.*;
 import view.*;
 import view.map.MapView;
@@ -54,6 +59,7 @@ public class AppBuilder {
     private final DataBase database;
     private final InMemoryCurrentUserDataAccessObject currentUserDataAccessObject;
     private final DatabaseMapDataAccessObject databaseMapDataAccessObject;
+    private final DatabaseOwnerTruckDataAccessObject ownerTruckDataAccessObject;
     private final InMemoryFoodTruckDataAccessObject foodTruckDataAccessObject =
             new InMemoryFoodTruckDataAccessObject();
 
@@ -85,6 +91,9 @@ public class AppBuilder {
     private CuisineFormView cuisineFormView;
     private EditTruckView editTruckView;
 
+    private LocationFormViewModel locationFormViewModel;
+    private LocationFormFormView locationFormView;
+
     /**
      * Creates a new AppBuilder.
      */
@@ -115,6 +124,13 @@ public class AppBuilder {
         demoTruck.addMenuItem(new MenuItem("Tteokbokki", "Spicy rice cakes",
                 new BigDecimal("8.50")));
         foodTruckDataAccessObject.addTruck(DEMO_OWNER, demoTruck);
+
+        // Temporary: also store the demo owner and truck in the database, so the
+        // truck shows on the map and its location can be updated
+        final User demoOwner = new User(DEMO_OWNER, UserType.OWNER);
+        database.newUser(demoOwner, "password");
+        database.saveFoodTruck(demoTruck, demoOwner);
+        ownerTruckDataAccessObject = new DatabaseOwnerTruckDataAccessObject(database, database);
     }
 
     /**
@@ -283,7 +299,13 @@ public class AppBuilder {
         cuisineFormView = new CuisineFormView(cuisineFormViewModel);
         cuisineFormView.setUsername(DEMO_OWNER);
 
-        editTruckView = new EditTruckView(cuisineFormView, manageMenuView, manageMenuViewModel);
+        locationFormViewModel = new LocationFormViewModel();
+        locationFormView = new LocationFormFormView(locationFormViewModel);
+        locationFormView.setUsername(DEMO_OWNER);
+        mapView.setLocationFormViewModel(locationFormViewModel);
+
+        editTruckView = new EditTruckView(cuisineFormView, locationFormView,
+                manageMenuView, manageMenuViewModel);
         detailsView.addView(editTruckView, EditTruckView.VIEW_NAME);
 
         // Temporary until there is navigation: show this screen in the details pane
@@ -315,6 +337,35 @@ public class AppBuilder {
         cuisineFormView.setEditCuisineController(new EditCuisineController(editCuisineInteractor));
 
         editTruckView.loadTruck();
+        return this;
+    }
+
+    /**
+     * Adds the View Owner Location and Edit Truck Location use cases to the
+     * application, then loads the owner's location, which selects their truck
+     * on the map and lets them move it.
+     * Must be called after {@link #addMapView()} and {@link #addEditTruckView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addLocationUseCases() {
+        final ViewOwnerLocationOutputBoundary viewOwnerLocationPresenter =
+                new ViewOwnerLocationPresenter(locationFormViewModel, mapViewModel);
+        final ViewOwnerLocationInputBoundary viewOwnerLocationInteractor =
+                new ViewOwnerLocationInteractor(
+                        ownerTruckDataAccessObject, viewOwnerLocationPresenter);
+        locationFormView.setViewOwnerLocationController(
+                new ViewOwnerLocationController(viewOwnerLocationInteractor));
+
+        final EditTruckLocationOutputBoundary editTruckLocationPresenter =
+                new EditTruckLocationPresenter(locationFormViewModel, mapViewModel);
+        final EditTruckLocationInputBoundary editTruckLocationInteractor =
+                new EditTruckLocationInteractor(
+                        ownerTruckDataAccessObject, editTruckLocationPresenter);
+        locationFormView.setEditTruckLocationController(
+                new EditTruckLocationController(editTruckLocationInteractor));
+
+        locationFormView.loadLocation();
         return this;
     }
 

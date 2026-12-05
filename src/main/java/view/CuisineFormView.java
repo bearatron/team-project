@@ -33,7 +33,6 @@ public class CuisineFormView extends JPanel implements CuisineFormViewModelListe
 
     private final JTextField cuisineField = new JTextField(FIELD_WIDTH);
     private final JLabel priceRangeLabel = new JLabel(" ");
-    private final JButton changeLocationButton = new JButton("Change location");
     private final JButton saveButton = new JButton("Save details");
     private final JLabel messageLabel = new JLabel(" ");
 
@@ -53,10 +52,6 @@ public class CuisineFormView extends JPanel implements CuisineFormViewModelListe
         FormRows.addFormRow(form, 0, "Cuisines:", cuisineField);
         FormRows.addFormRow(form, 1, "Price range:", priceRangeLabel);
 
-        // Placeholder until the Update Location use case is connected here.
-        changeLocationButton.setEnabled(false);
-        changeLocationButton.setToolTipText("Changing your location is coming soon.");
-
         saveButton.addActionListener(event -> onSaveClicked());
         cuisineField.addActionListener(event -> onSaveClicked());
 
@@ -66,7 +61,7 @@ public class CuisineFormView extends JPanel implements CuisineFormViewModelListe
         add(FormRows.stretchedRow(form));
         add(FormRows.centeredRow(new JLabel("Separate cuisines with commas.")));
         add(FormRows.centeredRow(new JLabel("The price range is based on your menu.")));
-        add(FormRows.centeredRow(changeLocationButton, saveButton));
+        add(FormRows.centeredRow(saveButton));
         add(FormRows.centeredRow(messageLabel));
     }
 

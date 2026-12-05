@@ -1,4 +1,4 @@
-package interface_adapter.truck_location;
+package interface_adapter.location_form;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -7,18 +7,18 @@ import java.util.List;
  * The View Model for the owner's truck location. Both the Location section of
  * the Edit my truck screen and the map listen to it.
  */
-public class TruckLocationViewModel {
+public class LocationFormViewModel {
 
-    private final List<TruckLocationViewModelListener> listeners = new ArrayList<>();
+    private final List<LocationFormViewModelListener> listeners = new ArrayList<>();
 
-    private TruckLocationState state = new TruckLocationState();
+    private LocationFormState state = new LocationFormState();
 
     /**
      * Returns the current state.
      *
      * @return the current state
      */
-    public TruckLocationState getState() {
+    public LocationFormState getState() {
         return state;
     }
 
@@ -27,7 +27,7 @@ public class TruckLocationViewModel {
      *
      * @param state the new state
      */
-    public void setState(TruckLocationState state) {
+    public void setState(LocationFormState state) {
         this.state = state;
     }
 
@@ -36,7 +36,7 @@ public class TruckLocationViewModel {
      *
      * @param listener the listener to add
      */
-    public void addListener(TruckLocationViewModelListener listener) {
+    public void addListener(LocationFormViewModelListener listener) {
         listeners.add(listener);
     }
 
@@ -44,7 +44,7 @@ public class TruckLocationViewModel {
      * Notifies all registered listeners that the state has changed.
      */
     public void notifyStateChanged() {
-        for (TruckLocationViewModelListener listener : listeners) {
+        for (LocationFormViewModelListener listener : listeners) {
             listener.stateChanged();
         }
     }

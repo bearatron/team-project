@@ -1,11 +1,11 @@
-package use_case.update_truck_location;
+package use_case.edit_truck_location;
 
 import entities.FoodTruck;
 
 /**
- * DAO interface for the Update Truck Location Use Case.
+ * DAO interface for the Edit Truck Location Use Case.
  */
-public interface UpdateTruckLocationDataAccessInterface {
+public interface EditTruckLocationDataAccessInterface {
 
     /**
      * Returns the food truck owned by the given user.

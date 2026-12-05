@@ -1,9 +1,9 @@
 package view;
 
-import interface_adapter.truck_location.TruckLocationState;
-import interface_adapter.truck_location.TruckLocationViewModel;
-import interface_adapter.truck_location.TruckLocationViewModelListener;
-import interface_adapter.update_truck_location.UpdateTruckLocationController;
+import interface_adapter.edit_truck_location.EditTruckLocationController;
+import interface_adapter.location_form.LocationFormState;
+import interface_adapter.location_form.LocationFormViewModel;
+import interface_adapter.location_form.LocationFormViewModelListener;
 import interface_adapter.view_owner_location.ViewOwnerLocationController;
 
 import java.awt.Color;
@@ -20,14 +20,14 @@ import javax.swing.JPanel;
  * loaded, clicking the map moves the owner's pin; the owner then saves the new
  * location or reverts to the saved one.
  */
-public class LocationFormView extends JPanel implements TruckLocationViewModelListener {
+public class LocationFormFormView extends JPanel implements LocationFormViewModelListener {
     private static final int PADDING = 16;
     private static final Color SUCCESS_GREEN = new Color(0, 128, 0);
     private static final String COORDINATE_FORMAT = "%.5f, %.5f";
 
-    private final TruckLocationViewModel viewModel;
+    private final LocationFormViewModel viewModel;
     private ViewOwnerLocationController viewOwnerLocationController;
-    private UpdateTruckLocationController updateTruckLocationController;
+    private EditTruckLocationController editTruckLocationController;
     private String username = "";
 
     private final JLabel coordinatesLabel = new JLabel(" ");
@@ -38,9 +38,9 @@ public class LocationFormView extends JPanel implements TruckLocationViewModelLi
     /**
      * Creates the Edit Location section.
      *
-     * @param viewModel the Truck Location view model
+     * @param viewModel the Location Form view model
      */
-    public LocationFormView(TruckLocationViewModel viewModel) {
+    public LocationFormFormView(LocationFormViewModel viewModel) {
         this.viewModel = viewModel;
         this.viewModel.addListener(this);
 
@@ -84,12 +84,12 @@ public class LocationFormView extends JPanel implements TruckLocationViewModelLi
     }
 
     /**
-     * Saves the pin's current position by running the Update Truck Location use case.
+     * Saves the pin's current position by running the Edit Truck Location use case.
      */
     private void onSaveClicked() {
-        if (updateTruckLocationController != null) {
-            final TruckLocationState state = viewModel.getState();
-            updateTruckLocationController.execute(username,
+        if (editTruckLocationController != null) {
+            final LocationFormState state = viewModel.getState();
+            editTruckLocationController.execute(username,
                     state.getPendingLatitude(), state.getPendingLongitude());
         }
     }
@@ -115,11 +115,11 @@ public class LocationFormView extends JPanel implements TruckLocationViewModelLi
     /**
      * Sets the controller this view sends new locations to.
      *
-     * @param updateTruckLocationController the Update Truck Location controller
+     * @param editTruckLocationController the Edit Truck Location controller
      */
-    public void setUpdateTruckLocationController(
-            UpdateTruckLocationController updateTruckLocationController) {
-        this.updateTruckLocationController = updateTruckLocationController;
+    public void setEditTruckLocationController(
+            EditTruckLocationController editTruckLocationController) {
+        this.editTruckLocationController = editTruckLocationController;
     }
 
     /**
@@ -133,7 +133,7 @@ public class LocationFormView extends JPanel implements TruckLocationViewModelLi
 
     @Override
     public void stateChanged() {
-        final TruckLocationState state = viewModel.getState();
+        final LocationFormState state = viewModel.getState();
 
         if (state.isEditing()) {
             String coordinates = String.format(COORDINATE_FORMAT,

@@ -1,13 +1,13 @@
-package interface_adapter.truck_location;
+package interface_adapter.location_form;
 
 /**
- * The state for the Truck Location View Model: the owner's truck, where it is
+ * The state for the Location Form View Model: the owner's truck, where it is
  * saved, where the owner has moved the pin to, and any message to show.
  *
  * <p>While {@link #isEditing()} is true, clicks on the map move the pending
  * location instead of selecting trucks.
  */
-public class TruckLocationState {
+public class LocationFormState {
     private boolean editing;
     private String truckName;
     private double savedLatitude;
