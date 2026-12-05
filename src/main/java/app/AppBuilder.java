@@ -101,7 +101,7 @@ public class AppBuilder {
 
         DatabaseSeeder seeder = new DatabaseSeeder(
                 database, database, "/food_trucks.csv");
-        seeder.clearFoodTrucks();
+        // seeder.clearFoodTrucks();
         seeder.seed();
 
         currentUserDataAccessObject = new InMemoryCurrentUserDataAccessObject();
