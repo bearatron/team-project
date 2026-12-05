@@ -58,7 +58,7 @@ class RemoveMenuItemInteractorTest {
     void failsWhenNameIsBlank() {
         interactor.execute(new RemoveMenuItemInputData(OWNER, "   "));
 
-        assertNotNull(presenter.failMessage);
+        assertEquals("Please choose the item to remove.", presenter.failMessage);
         assertNull(presenter.successData);
         assertTrue(truck.hasMenuItem("Poutine"));
         assertNull(dao.savedTruck);
@@ -68,7 +68,7 @@ class RemoveMenuItemInteractorTest {
     void failsWhenUserHasNoTruck() {
         interactor.execute(new RemoveMenuItemInputData("notAnOwner", "Poutine"));
 
-        assertNotNull(presenter.failMessage);
+        assertEquals("You must be an owner with a registered truck.", presenter.failMessage);
         assertNull(presenter.successData);
         assertNull(dao.savedTruck);
     }
@@ -77,7 +77,7 @@ class RemoveMenuItemInteractorTest {
     void failsWhenItemNotOnMenu() {
         interactor.execute(new RemoveMenuItemInputData(OWNER, "Tacos"));
 
-        assertNotNull(presenter.failMessage);
+        assertEquals("\"Tacos\" is not on your menu.", presenter.failMessage);
         assertNull(presenter.successData);
         assertTrue(truck.hasMenuItem("Poutine"));
         assertNull(dao.savedTruck);

@@ -35,19 +35,30 @@ public class ManageMenuState {
     }
 
     /**
-     * Replaces the row with the given name, keeping its position in the list.
-     * Does nothing if no row has that name.
+     * Replaces the row with the given name. Names are compared
+     * case-insensitively, the same way the food truck compares menu item names.
      *
      * @param oldName the name of the row to replace
      * @param newRow the row to put in its place
      */
     public void replaceItem(String oldName, MenuItemRow newRow) {
         for (int i = 0; i < items.size(); i++) {
-            if (items.get(i).name().equals(oldName)) {
+            if (items.get(i).name().equalsIgnoreCase(oldName)) {
                 items.set(i, newRow);
                 return;
             }
         }
+    }
+
+    /**
+     * Removes the row with the given name from the list. Names are compared
+     * case-insensitively, the same way the food truck compares menu item names.
+     * Does nothing if no row has that name.
+     *
+     * @param name the name of the row to remove
+     */
+    public void removeItem(String name) {
+        items.removeIf(row -> row.name().equalsIgnoreCase(name));
     }
 
     /**

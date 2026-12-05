@@ -29,9 +29,9 @@ public class RemoveMenuItemInteractor implements RemoveMenuItemInputBoundary {
         final FoodTruck truck = dataAccessObject.getTruckByOwner(username);
 
         if (name.isEmpty()) {
-            presenter.prepareFailView("Please enter the name of the item to remove.");
+            presenter.prepareFailView("Please choose the item to remove.");
         } else if (truck == null) {
-            presenter.prepareFailView("You don't have a food truck to remove items from.");
+            presenter.prepareFailView("You must be an owner with a registered truck.");
         } else if (!truck.hasMenuItem(name)) {
             presenter.prepareFailView("\"" + name + "\" is not on your menu.");
         } else {
