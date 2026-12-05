@@ -1,13 +1,14 @@
 package entities;
 
+import org.apache.commons.lang3.StringUtils;
+import org.apache.commons.lang3.Validate;
+
 import java.awt.Image;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.Validate;
 
 /**
  * A review of a food truck.
@@ -309,5 +310,23 @@ public final class Review {
      */
     private static boolean hasValidReply(Reply reply, LocalDateTime timePosted) {
         return reply == null || !reply.getTimestamp().isBefore(timePosted);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
+        Review review = (Review) o;
+        return Objects.equals(author, review.author)
+                && Objects.equals(authorName, review.authorName)
+                && source == review.source && Objects.equals(ratings, review.ratings)
+                && Objects.equals(text, review.text) && Objects.equals(reply, review.reply)
+                && Objects.equals(timePosted, review.timePosted);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(author, authorName, source, ratings, text, reply, timePosted);
     }
 }

@@ -5,6 +5,7 @@ import interface_adapter.add_menu_item.AddMenuItemController;
 import interface_adapter.add_menu_item.AddMenuItemState;
 import interface_adapter.add_menu_item.AddMenuItemViewModel;
 import interface_adapter.add_menu_item.AddMenuItemViewModelListener;
+
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.GridLayout;
@@ -28,6 +29,8 @@ public class AddMenuItemView extends JPanel implements AddMenuItemViewModelListe
     private final AddMenuItemViewModel viewModel;
     private AddMenuItemController controller;
     private String username = "";
+    private Runnable onCancel;
+    private Runnable onItemAdded;
 
     private final JTextField nameField = new JTextField(FIELD_WIDTH);
     private final JTextField priceField = new JTextField(FIELD_WIDTH);
@@ -58,20 +61,21 @@ public class AddMenuItemView extends JPanel implements AddMenuItemViewModelListe
         form.add(new JLabel("Description (optional):"));
         form.add(descriptionField);
 
-        JButton addButton = new JButton("Add item");
+        final JButton addButton = new JButton("Add item");
         addButton.addActionListener(event -> onAddClicked());
+        final JButton cancelButton = new JButton("Cancel");
+        cancelButton.addActionListener(event -> onCancelClicked());
 
         final JLabel title = new JLabel("Add a menu item");
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
         form.setAlignmentX(Component.CENTER_ALIGNMENT);
-        addButton.setAlignmentX(Component.CENTER_ALIGNMENT);
         messageLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
         add(title);
         add(form);
-        add(addButton);
+        add(FormRows.centeredRow(cancelButton, addButton));
         add(messageLabel);
     }
 
@@ -88,6 +92,47 @@ public class AddMenuItemView extends JPanel implements AddMenuItemViewModelListe
             controller.execute(username, nameField.getText(),
                     priceField.getText(), descriptionField.getText());
         }
+    }
+
+    /**
+     * Runs the cancel action, for example closing the popup this view is shown in.
+     */
+    private void onCancelClicked() {
+        if (onCancel != null) {
+            onCancel.run();
+        }
+    }
+
+    /**
+     * Empties the form and clears any message, so it starts fresh each time it
+     * is opened.
+     */
+    public void clearForm() {
+        final AddMenuItemState state = viewModel.getState();
+        state.setName("");
+        state.setPrice("");
+        state.setDescription("");
+        state.setErrorMessage(null);
+        state.setSuccessMessage(null);
+        viewModel.notifyStateChanged();
+    }
+
+    /**
+     * Sets what happens when the owner presses Cancel.
+     *
+     * @param onCancel the action to run, for example closing the popup
+     */
+    public void setOnCancel(Runnable onCancel) {
+        this.onCancel = onCancel;
+    }
+
+    /**
+     * Sets what happens after an item is added successfully.
+     *
+     * @param onItemAdded the action to run, for example closing the popup
+     */
+    public void setOnItemAdded(Runnable onItemAdded) {
+        this.onItemAdded = onItemAdded;
     }
 
     /**
@@ -123,6 +168,10 @@ public class AddMenuItemView extends JPanel implements AddMenuItemViewModelListe
             messageLabel.setText(state.getSuccessMessage());
         } else {
             messageLabel.setText(" ");
+        }
+
+        if (state.getSuccessMessage() != null && onItemAdded != null) {
+            onItemAdded.run();
         }
     }
 }

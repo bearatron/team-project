@@ -6,11 +6,15 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Represents a FoodTruck on the UofT campus.
  */
 public class FoodTruck {
+    /** Returned by indexOfMenuItem when no item has the given name. */
+    private static final int NOT_FOUND = -1;
+
     private final String name;
     private Location location;
     private final List<String> cuisineType;
@@ -35,15 +39,6 @@ public class FoodTruck {
         this.location = location;
         this.cuisineType = new ArrayList<>(cuisineType);
         this.photos = new ArrayList<>(photos);
-    }
-
-    /**
-     * Add a MenuItem to the given menu of a FoodTruck.
-     *
-     * @param item the menu item to add
-     */
-    public void addItem(MenuItem item) {
-        menu.add(item);
     }
 
     /**
@@ -100,12 +95,33 @@ public class FoodTruck {
     }
 
     /**
-     * Returns the CuisineType of the FoodTruck.
+     * Returns a read-only view of this food truck's cuisines.
      *
-     * @return the CuisineType of the FoodTruck.
+     * @return the cuisines of the FoodTruck
      */
     public List<String> getCuisineType() {
-        return cuisineType;
+        return Collections.unmodifiableList(cuisineType);
+    }
+
+    /**
+     * Replaces this food truck's cuisines. The list is copied, so later
+     * changes to the given list do not affect this food truck.
+     *
+     * @param newCuisineType the new cuisines
+     * @throws IllegalArgumentException if newCuisineType is null or empty, or
+     *     contains a null or blank cuisine
+     */
+    public void updateCuisineType(List<String> newCuisineType) {
+        if (newCuisineType == null || newCuisineType.isEmpty()) {
+            throw new IllegalArgumentException("A food truck must have at least one cuisine");
+        }
+        for (String cuisine : newCuisineType) {
+            if (cuisine == null || cuisine.isBlank()) {
+                throw new IllegalArgumentException("Cuisines cannot be blank");
+            }
+        }
+        cuisineType.clear();
+        cuisineType.addAll(newCuisineType);
     }
 
     /**
@@ -143,6 +159,21 @@ public class FoodTruck {
     }
 
     /**
+     * Returns the menu item with the given name.
+     * Names are compared case-insensitively.
+     *
+     * @param name the item name to look for
+     * @return the matching menu item, or null if no item has that name
+     */
+    public MenuItem getMenuItem(String name) {
+        int index = indexOfMenuItem(name);
+        if (index == NOT_FOUND) {
+            return null;
+        }
+        return menu.get(index);
+    }
+
+    /**
      * Adds a menu item to this food truck's menu.
      *
      * @param item the menu item to add
@@ -161,11 +192,90 @@ public class FoodTruck {
     }
 
     /**
+     * Removes the menu item with the given name from this food truck's menu.
+     * Names are compared case-insensitively.
+     *
+     * @param name the name of the menu item to remove
+     * @throws IllegalArgumentException if name is null or no item with that
+     *     name is on the menu
+     */
+    public void removeMenuItem(String name) {
+        if (name == null) {
+            throw new IllegalArgumentException("Menu item name cannot be null");
+        }
+        boolean removed = menu.removeIf(item -> item.getName().equalsIgnoreCase(name));
+        if (!removed) {
+            throw new IllegalArgumentException("Menu item not found: " + name);
+        }
+    }
+
+    /**
+     * Replaces the menu item with the given name with an updated item, keeping
+     * its position on the menu. Names are compared case-insensitively, so an
+     * item may be renamed to a different capitalization of its own name.
+     *
+     * @param name the current name of the item to replace
+     * @param updatedItem the item to put in its place
+     * @throws IllegalArgumentException if name or updatedItem is null, no item
+     *     with that name is on the menu, or a different item already has the
+     *     updated item's name
+     */
+    public void updateMenuItem(String name, MenuItem updatedItem) {
+        if (name == null || updatedItem == null) {
+            throw new IllegalArgumentException("Name and updated item cannot be null");
+        }
+        int index = indexOfMenuItem(name);
+        if (index == NOT_FOUND) {
+            throw new IllegalArgumentException("Menu item not found: " + name);
+        }
+        String newName = updatedItem.getName();
+        if (!newName.equalsIgnoreCase(name) && hasMenuItem(newName)) {
+            throw new IllegalArgumentException("Menu item already exists: " + newName);
+        }
+        menu.set(index, updatedItem);
+    }
+
+    /**
+     * Returns the position of the item with the given name on the menu.
+     * Names are compared case-insensitively.
+     *
+     * @param name the item name to look for
+     * @return the item's index, or NOT_FOUND if it is not on the menu
+     */
+    private int indexOfMenuItem(String name) {
+        for (int i = 0; i < menu.size(); i++) {
+            if (menu.get(i).getName().equalsIgnoreCase(name)) {
+                return i;
+            }
+        }
+        return NOT_FOUND;
+    }
+
+    /**
      * Returns a read-only view of this food truck's menu.
      *
      * @return the menu items
      */
     public List<MenuItem> getMenu() {
         return Collections.unmodifiableList(menu);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) {
+            return false;
+        }
+        FoodTruck foodTruck = (FoodTruck) o;
+        return Objects.equals(name, foodTruck.name)
+                && Objects.equals(location, foodTruck.location)
+                && Objects.equals(cuisineType, foodTruck.cuisineType)
+                && Objects.equals(photos, foodTruck.photos)
+                && Objects.equals(menu, foodTruck.menu)
+                && Objects.equals(reviews, foodTruck.reviews);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(name, location, cuisineType, photos, menu, reviews);
     }
 }

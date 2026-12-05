@@ -54,7 +54,7 @@ Informal list of features. Details specified in [user stories](#user-stories) an
 10. food truck owners can import reviews from Google Maps API
 
 ### Stretch
-1. view most active/popular users based on reviewers
+1. views most active/popular users based on reviewers
 2. followers
 3. see user's review history
 4. report a food truck
@@ -393,7 +393,7 @@ Data access interfaces that allow the use cases to access external services
 - **Save:** Given an image file that has already passed validation by the calling use case, store it exactly once under a unique ID and return its path. If the write fails, remove any partial file, report a storage error and leave nothing behind.
 - **Delete:** Given an image path, delete the stored file. If deletion fails, report the failure so the caller can still remove the `Image` record and queue the file for later cleanup.
 - **Open question:** Should thumbnails be generated?
-- Resolving paths for display, caching and placeholder images for missing files are view and framework concerns, not part of this interface.
+- Resolving paths for display, caching and placeholder images for missing files are views and framework concerns, not part of this interface.
 
 ### Review summary generator
 
@@ -408,7 +408,7 @@ Data access interfaces that allow the use cases to access external services
 ### Aggregate ratings
 
 - For each category, return the average of the ratings that are present (rounded to two decimal places), plus the number of ratings used.
-- A truck with no ratings in a category has no average for it (shown as "No ratings yet" by the view), which avoids division by zero.
+- A truck with no ratings in a category has no average for it (shown as "No ratings yet" by the views), which avoids division by zero.
 - Reviews missing a category are excluded from that category's average.
 - **Note:** Imported reviews only count toward the average calculation for the `OVERALL` category.
 
@@ -438,7 +438,7 @@ Data access interfaces that allow the use cases to access external services
 - User
     - type: UserType
     - username: String (unique)
-    - *note: there is a one-to-one relationship between FoodTruck and User (with type `OWNER` or `null`), but this will be encoded in the database*
+    - *note: there is a one-to-one relationship between FoodTruck and User (with type `OWNER` or `null`), but this will be encoded in the data_access*
 - FoodTruck
     - name: String
     - location: Location
@@ -473,7 +473,7 @@ Data access interfaces that allow the use cases to access external services
 
 ## UI mockup
 
-[View on Excalidraw](https://excalidraw.com/#json=mYNXAoOlnzrKRs6mx3F_l,rZMObwSdUBag2IwniyfNx)
+[View on Excalidraw](https://excalidraw.com/#json=Hxk7XJC-SIrKMmBUdRkQH,6kkM5ceTRv3PNQZcdHAvWQ)
 ![UI mockup](ui-mockup.png)
 
 
