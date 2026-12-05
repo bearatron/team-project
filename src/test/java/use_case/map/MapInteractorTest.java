@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Test;
 
 class MapInteractorTest {
 
-    private static final TruckMapInfo TRUCK_A = new TruckMapInfo("a1", "Truck A", 43.66, -79.39);
-    private static final TruckMapInfo TRUCK_B = new TruckMapInfo("b1", "Truck B", 43.67, -79.40);
+    private static final TruckMapInfo TRUCK_A = new TruckMapInfo("Truck A", 43.66, -79.39);
+    private static final TruckMapInfo TRUCK_B = new TruckMapInfo("Truck B", 43.67, -79.40);
 
     @Test
     void successPassesAllTrucksToPresenter() {

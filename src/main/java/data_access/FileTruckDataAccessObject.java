@@ -14,12 +14,11 @@ import java.util.List;
  * DAO for food truck data stored in a CSV file.
  */
 public class FileTruckDataAccessObject implements MapDataAccessInterface {
-    private static final String HEADER = "id,Name,Latitude,Longitude";
-    private static final int ID_COLUMN = 0;
-    private static final int NAME_COLUMN = 1;
-    private static final int LATITUDE_COLUMN = 2;
-    private static final int LONGITUDE_COLUMN = 3;
-    private static final int COLUMN_COUNT = 4;
+    private static final String HEADER = "Name,Latitude,Longitude";
+    private static final int NAME_COLUMN = 0;
+    private static final int LATITUDE_COLUMN = 1;
+    private static final int LONGITUDE_COLUMN = 2;
+    private static final int COLUMN_COUNT = 3;
     private static final Path resourcePath = Path.of("./src/main/resources/");
     private final Path csvPath;
 
@@ -64,7 +63,6 @@ public class FileTruckDataAccessObject implements MapDataAccessInterface {
         }
         try {
             return new TruckMapInfo(
-                    col[ID_COLUMN].trim(),
                     col[NAME_COLUMN].trim(),
                     Double.parseDouble(col[LATITUDE_COLUMN].trim()),
                     Double.parseDouble(col[LONGITUDE_COLUMN].trim()));
