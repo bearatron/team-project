@@ -3,6 +3,7 @@ package data_access;
 import entities.User;
 import entities.UserType;
 import use_case.login.LoginDataAccessInterface;
+import use_case.signup.SignUpDataAccessInterface;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -15,7 +16,8 @@ import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
 /** Local persistent account storage with salted PBKDF2 password hashes. */
-public class FileAccountDataAccessObject implements LoginDataAccessInterface {
+public class FileAccountDataAccessObject implements LoginDataAccessInterface,
+        SignUpDataAccessInterface {
     private static final int SALT_LENGTH = 16;
     private static final int HASH_LENGTH_BITS = 256;
     private static final int HASH_ITERATIONS = 120_000;
@@ -39,6 +41,7 @@ public class FileAccountDataAccessObject implements LoginDataAccessInterface {
      * @param password the account password
      * @return whether a new account was created
      */
+    @Override
     public synchronized boolean createAccount(User user, String password) {
         final Properties properties = propertiesFile.read();
         final String prefix = userPrefix(user.getUserName());

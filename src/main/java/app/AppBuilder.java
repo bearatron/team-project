@@ -15,12 +15,15 @@ import interface_adapter.add_menu_item.*;
 import interface_adapter.authentication.AuthenticationPresenter;
 import interface_adapter.authentication.AuthenticationViewModel;
 import interface_adapter.authentication.LoginController;
+import interface_adapter.authentication.SignUpController;
+import interface_adapter.authentication.SignUpPresenter;
 import interface_adapter.details.*;
 import interface_adapter.map.*;
 import interface_adapter.test.TestViewModel;
 import use_case.add_menu_item.*;
 import use_case.login.LoginInteractor;
 import use_case.map.*;
+import use_case.signup.SignUpInteractor;
 import view.*;
 import view.map.MapView;
 
@@ -74,6 +77,8 @@ public class AppBuilder {
     private AddMenuItemView addMenuItemView;
 
     private LoginView loginView;
+
+    private SignUpView signUpView;
 
     /**
      * Creates a new AppBuilder.
@@ -152,6 +157,22 @@ public class AppBuilder {
         final LoginController loginController = new LoginController(new LoginInteractor(
                 accountDataAccessObject, currentUserDataAccessObject, authenticationPresenter));
         loginView.setController(loginController);
+        return this;
+    }
+
+    /** Adds the sign-up screen to the top-level view manager. */
+    public AppBuilder addSignUpView() {
+        signUpView = new SignUpView(authenticationViewModel, viewManagerModel);
+        rootPanel.add(signUpView, AppViewName.SIGNUP.toString());
+        return this;
+    }
+
+    /** Connects registration to account storage and the current session. */
+    public AppBuilder addSignUpUseCase() {
+        final SignUpController signUpController = new SignUpController(new SignUpInteractor(
+                accountDataAccessObject, currentUserDataAccessObject,
+                new SignUpPresenter(authenticationViewModel, viewManagerModel)));
+        signUpView.setController(signUpController);
         return this;
     }
 

@@ -45,11 +45,14 @@ public class LoginView extends JPanel implements AuthenticationViewModelListener
 
         final JButton loginButton = new JButton("Log in");
         loginButton.addActionListener(event -> logIn());
+        final JButton signUpButton = new JButton("Create account");
+        signUpButton.addActionListener(event -> showView(AppViewName.SIGNUP));
         final JButton guestButton = new JButton("Continue as guest");
         guestButton.addActionListener(event -> showView(AppViewName.DUAL_PANE));
 
         final JPanel actions = new JPanel(new FlowLayout(FlowLayout.CENTER));
         actions.add(loginButton);
+        actions.add(signUpButton);
         actions.add(guestButton);
 
         setLayout(new BorderLayout(8, 8));

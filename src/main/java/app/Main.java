@@ -19,12 +19,14 @@ public class Main {
         JFrame application = appBuilder
                 .testDatabase()
                 .addLoginView()
+                .addSignUpView()
                 .addMapView()
                 .addDetailsView()
                 .addAddMenuItemView()
                 .addMapUseCase()
                 .addAddMenuItemUseCase()
                 .addLoginUseCase()
+                .addSignUpUseCase()
                 .build();
 
         application.pack();
