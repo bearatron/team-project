@@ -1,10 +1,14 @@
 package app;
 
+import data_access.DataBase;
 import data_access.FileTruckDataAccessObject;
+import data_access.InMemoryCurrentUserDataAccessObject;
 import data_access.InMemoryFoodTruckDataAccessObject;
 import entities.FoodTruck;
 import entities.Location;
 import entities.MenuItem;
+import entities.User;
+import entities.UserType;
 import interface_adapter.AppViewName;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_menu_item.*;
@@ -17,6 +21,8 @@ import interface_adapter.manage_menu.ManageMenuViewModel;
 import interface_adapter.map.*;
 import interface_adapter.remove_menu_item.*;
 import interface_adapter.test.TestViewModel;
+import interface_adapter.top_bar.TopBarState;
+import interface_adapter.top_bar.TopBarViewModel;
 import interface_adapter.view_owner_cuisine.ViewOwnerCuisineController;
 import interface_adapter.view_owner_cuisine.ViewOwnerCuisinePresenter;
 import interface_adapter.view_owner_menu.*;
@@ -55,6 +61,8 @@ public class AppBuilder {
     private static final String DEMO_OWNER = "owner";
 
     // DAOs
+    private final DataBase database;
+    private final InMemoryCurrentUserDataAccessObject currentUserDataAccessObject;
     final FileTruckDataAccessObject fileTruckDataAccessObject;
     private final InMemoryFoodTruckDataAccessObject foodTruckDataAccessObject =
             new InMemoryFoodTruckDataAccessObject();
@@ -70,6 +78,9 @@ public class AppBuilder {
     private MapView mapView;
     private DetailsViewModel detailsViewModel;
     private DetailsView detailsView;
+
+    private TopBarViewModel topBarViewModel;
+    private TopBarView topBarView;
 
     private TestViewModel testViewModel;
     private TestView testView;
@@ -98,6 +109,9 @@ public class AppBuilder {
         viewManagerModel = new ViewManagerModel();
         viewManager = new ViewManager(rootPanel, rootLayout, viewManagerModel);
 
+        database = new DataBase("./database/app_database.db");
+        database.initialize();
+        currentUserDataAccessObject = new InMemoryCurrentUserDataAccessObject();
         fileTruckDataAccessObject = new FileTruckDataAccessObject("locations.csv");
 
         // Temporary sample data until trucks can be registered through signup
@@ -108,6 +122,18 @@ public class AppBuilder {
         demoTruck.addMenuItem(new MenuItem("Tteokbokki", "Spicy rice cakes",
                 new BigDecimal("8.50")));
         foodTruckDataAccessObject.addTruck(DEMO_OWNER, demoTruck);
+    }
+
+    /**
+     * Temporary: checks that the database was initialized.
+     * Remove before submitting.
+     *
+     * @return this builder
+     */
+    public AppBuilder testDatabase() {
+        database.newUser(new User("test_user", UserType.REVIEWER), "pw");
+        System.out.println("Loaded from DB: " + database.loadUser("test_user").getUserName());
+        return this;
     }
 
     /**
@@ -133,6 +159,35 @@ public class AppBuilder {
 
         detailsViewModel.getState().setCurrentViewName("");
         detailsViewModel.notifyStateChanged();
+        return this;
+    }
+
+    /**
+     * Creates the top bar and its view model and adds the bar to the top of the details panel.
+     * Call this after the details panel has been created.
+     *
+     * @return this builder
+     */
+    public AppBuilder addTopBarView() {
+        topBarViewModel = new TopBarViewModel();
+        topBarView = new TopBarView(topBarViewModel);
+        detailsView.addTopBarView(topBarView);
+
+        // temporary action methods
+        // TODO: replace with the login, signup and logout use cases
+        topBarView.setLoginAction(() -> {
+            topBarViewModel.getState().setUser("bob", UserType.OWNER);
+            topBarViewModel.notifyUserChanged();
+        });
+        topBarView.setSignupAction(() -> {
+            topBarViewModel.getState().setUser("alice", UserType.REVIEWER);
+            topBarViewModel.notifyUserChanged();
+        });
+        topBarView.setLogoutAction(() -> {
+            topBarViewModel.getState().resetUser();
+            topBarViewModel.notifyUserChanged();
+        });
+
         return this;
     }
 
