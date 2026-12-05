@@ -49,7 +49,7 @@ public class InMemoryFoodTruckDataAccessObject implements AddMenuItemDataAccessI
 
     @Override
     public User getUser(String username) {
-        return null;
+        return usersByUsername.get(username);
     }
 
     @Override

@@ -25,7 +25,7 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
 
     private final SortReviewsViewModel viewModel;
     private SortReviewsController controller;
-    private String truckId = "";
+    private String truckName = "";
     private ReplyToReviewView replyView;
     private List<ReviewRow> rows = new ArrayList<>();
 
@@ -84,7 +84,7 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
             } else {
                 direction = SortDirection.LOWEST_FIRST;
             }
-            controller.execute(truckId, (Category) categoryPicker.getSelectedItem(), direction);
+            controller.execute(truckName, (Category) categoryPicker.getSelectedItem(), direction);
         }
     }
 
@@ -112,12 +112,12 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
     }
 
     /**
-     * Sets the truck whose reviews are sorted.
+     * Sets the truck name.
      *
-     * @param truckId the identifier of the truck
+     * @param truckName the name of the truck
      */
-    public void setTruckId(String truckId) {
-        this.truckId = truckId;
+    public void setTruckName(String truckName) {
+        this.truckName = truckName;
     }
 
     /**
@@ -153,13 +153,5 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
         } else {
             messageLabel.setText(" ");
         }
-    }
-
-    /**
-     * Sets the truck name.
-     *
-     * @param demoOwner the owner of the demo
-     */
-    public void setTruckName(String demoOwner) {
     }
 }

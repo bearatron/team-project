@@ -220,7 +220,8 @@ public class AppBuilder {
     public AppBuilder addSortReviewsView() {
         sortReviewsViewModel = new SortReviewsViewModel();
         sortReviewsView = new SortReviewsView(sortReviewsViewModel);
-        sortReviewsView.setTruckName(DEMO_OWNER);
+        FoodTruck truck = foodTruckDataAccessObject.getTruckByOwner(DEMO_OWNER);
+        sortReviewsView.setTruckName(truck.getName());
         detailsView.addView(sortReviewsView, SortReviewsViewModel.VIEW_NAME);
         return this;
     }
@@ -316,6 +317,9 @@ public class AppBuilder {
         c.gridx = 1;
         c.weightx = 1 - MAP_VIEW_SIZE;
         dualPanePanel.add(detailsView, c);
+
+        final Dimension detailsSize = detailsView.getPreferredSize();
+        detailsView.setMinimumSize(detailsSize);
 
         // prevents auto-resizing of window based on content dimensions of each pane
         mapView.setPreferredSize(new Dimension(0, 0));

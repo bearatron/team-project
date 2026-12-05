@@ -22,7 +22,7 @@ public class SortReviewsInteractor implements SortReviewsInputBoundary {
     /**
      * Initializes the use case.
      *
-     * @param trucks    where trucks are loaded
+     * @param trucks where trucks are loaded
      * @param presenter where results and error messages are sent
      */
 
@@ -35,7 +35,7 @@ public class SortReviewsInteractor implements SortReviewsInputBoundary {
     @Override
     public void execute(SortReviewsInputData input) {
         if (StringUtils.isEmpty(input.getTruckName())) {
-            presenter.prepareFailView("Please enter a truck id");
+            presenter.prepareFailView("Please enter a truck name");
             return;
         }
         if (input.getCategory() == null || input.getDirection() == null) {
