@@ -62,6 +62,23 @@ class AddMenuItemInteractorTest {
     }
 
     @Test
+    void failsWhenPriceHasTooManyDecimals() {
+        interactor.execute(new AddMenuItemInputData("owner", "Taco", "4.999", ""));
+
+        assertEquals("Price can have at most 2 decimal places.", presenter.error);
+        assertTrue(truck.getMenu().isEmpty());
+        assertFalse(dataAccess.saved);
+    }
+
+    @Test
+    void acceptsPriceWithTrailingZeros() {
+        interactor.execute(new AddMenuItemInputData("owner", "Taco", "4.500", ""));
+
+        assertNull(presenter.error);
+        assertEquals(1, truck.getMenu().size());
+    }
+
+    @Test
     void failsWhenNameTooLong() {
         String longName = "a".repeat(MenuItem.MAX_NAME_LENGTH + 1);
         interactor.execute(new AddMenuItemInputData("owner", longName, "4.50", ""));

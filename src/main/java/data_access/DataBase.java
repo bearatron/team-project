@@ -11,15 +11,16 @@ import entities.UserType;
 import org.apache.commons.lang3.tuple.Pair;
 import org.sqlite.SQLiteConfig;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.sql.*;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -29,7 +30,7 @@ import java.util.*;
  * SQLite database wrapper where all persisting data is stored.
  */
 public class DataBase implements FoodTruckStorage, UserStorage {
-
+    private static final String SCHEMA_RESOURCE = "/schema.sql";
     private final String path;
 
     private final SecureRandom random = new SecureRandom();
@@ -41,6 +42,37 @@ public class DataBase implements FoodTruckStorage, UserStorage {
      */
     public DataBase(final String path) {
         this.path = path;
+    }
+
+    /**
+     * Creates the tables from schema.sql if they do not exist yet.
+     * It is safe to call this method on every startup.
+     */
+    public void initialize() {
+        System.out.println("DB path: " + Path.of(path).toAbsolutePath());
+
+        final String schema;
+        try (InputStream in = DataBase.class.getResourceAsStream(SCHEMA_RESOURCE)) {
+            if (in == null) {
+                throw new IllegalStateException("Missing resource " + SCHEMA_RESOURCE);
+            }
+            schema = new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException error) {
+            throw new UncheckedIOException(error);
+        }
+
+        try (
+                Connection connection = DriverManager.getConnection(this.databaseUrl());
+                Statement statement = connection.createStatement()
+        ) {
+            for (String sql : schema.split(";")) {
+                if (!sql.isBlank()) {
+                    statement.executeUpdate(sql);
+                }
+            }
+        } catch (SQLException error) {
+            throw new RuntimeException("Could not initialize database.", error);
+        }
     }
 
     private String databaseUrl() {
@@ -57,7 +89,7 @@ public class DataBase implements FoodTruckStorage, UserStorage {
     public User getUser(String username) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
-                    "SELECT user_type FROM users WHERE username = ?"
+                    "SELECT username, user_type FROM users WHERE username = ?"
             );
             statement.setString(1, username);
             ResultSet results = statement.executeQuery();
@@ -69,7 +101,8 @@ public class DataBase implements FoodTruckStorage, UserStorage {
 
             UserType userType = UserType.values()[results.getInt("user_type")];
 
-            return new User(username, userType);
+            // use the stored username, which may differ in case from the one given
+            return new User(results.getString("username"), userType);
         }
     }
 
@@ -142,16 +175,48 @@ public class DataBase implements FoodTruckStorage, UserStorage {
         byte[] salt = new byte[16];
         random.nextBytes(salt);
 
+        String saltStr = Base64.getEncoder().encodeToString(salt);
+        String hashStr = hashWithSalt(password, salt);
+        return Pair.of(hashStr, saltStr);
+    }
+
+    private String hashWithSalt(String password, byte[] salt) {
         try {
             MessageDigest messageDigest = MessageDigest.getInstance("SHA-256");
             messageDigest.update(salt);
             byte[] hash = messageDigest.digest(password.getBytes());
-
-            String saltStr = Base64.getEncoder().encodeToString(salt);
-            String hashStr = Base64.getEncoder().encodeToString(hash);
-            return Pair.of(hashStr, saltStr);
+            return Base64.getEncoder().encodeToString(hash);
         } catch (NoSuchAlgorithmException error) {
             throw new AssertionError("SHA-256 needed for the program");
+        }
+    }
+
+    /**
+     * Checks a password against the stored hash for the given user.
+     *
+     * @param username the user to check, matched case-insensitively
+     * @param password the password to check
+     * @return true if the user exists and the password matches, false otherwise
+     * @throws SQLException if a database access error occurs
+     */
+    public boolean verifyPassword(String username, String password) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "SELECT password, salt FROM users WHERE username = ?"
+            );
+            statement.setString(1, username);
+            ResultSet results = statement.executeQuery();
+
+            // User doesn't exist
+            if (!results.next()) {
+                return false;
+            }
+
+            byte[] salt = Base64.getDecoder().decode(results.getString("salt"));
+            String storedHash = results.getString("password");
+            return MessageDigest.isEqual(
+                    storedHash.getBytes(StandardCharsets.UTF_8),
+                    hashWithSalt(password, salt).getBytes(StandardCharsets.UTF_8));
         }
     }
 
@@ -425,7 +490,7 @@ public class DataBase implements FoodTruckStorage, UserStorage {
         }
 
         for (MenuItem menuItem : getMenu(truckName)) {
-            foodTruck.addItem(menuItem);
+            foodTruck.addMenuItem(menuItem);
         }
 
         return foodTruck;
@@ -546,6 +611,15 @@ public class DataBase implements FoodTruckStorage, UserStorage {
     public User loadUser(String username) {
         try {
             return getUser(username);
+        } catch (SQLException error) {
+            throw new RuntimeException("Database access failed.", error);
+        }
+    }
+
+    @Override
+    public boolean checkPassword(String username, String password) {
+        try {
+            return verifyPassword(username, password);
         } catch (SQLException error) {
             throw new RuntimeException("Database access failed.", error);
         }

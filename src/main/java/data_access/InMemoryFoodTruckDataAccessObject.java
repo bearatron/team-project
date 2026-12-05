@@ -6,6 +6,11 @@ import use_case.add_menu_item.AddMenuItemDataAccessInterface;
 import use_case.reply_to_review.ReplyToReviewDataAccessInterface;
 import use_case.sort_reviews.SortReviewsDataAccessInterface;
 import use_case.sort_reviews.TruckNotFoundException;
+import use_case.edit_cuisine.EditCuisineDataAccessInterface;
+import use_case.edit_menu_item.EditMenuItemDataAccessInterface;
+import use_case.remove_menu_item.RemoveMenuItemDataAccessInterface;
+import use_case.view_owner_cuisine.ViewOwnerCuisineDataAccessInterface;
+import use_case.view_owner_menu.ViewOwnerMenuDataAccessInterface;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -13,7 +18,10 @@ import java.util.Map;
 /**
  * Stores food trucks in memory, keyed by owner username.
  */
-public class InMemoryFoodTruckDataAccessObject implements AddMenuItemDataAccessInterface,
+
+public class InMemoryFoodTruckDataAccessObject implements AddMenuItemDataAccessInterface, RemoveMenuItemDataAccessInterface,
+        EditMenuItemDataAccessInterface, ViewOwnerMenuDataAccessInterface,
+        EditCuisineDataAccessInterface, ViewOwnerCuisineDataAccessInterface,
         SortReviewsDataAccessInterface, ReplyToReviewDataAccessInterface {
     private final Map<String, FoodTruck> trucksByOwner = new HashMap<>();
     private final Map<String, User> usersByUsername = new HashMap<>();
@@ -35,6 +43,16 @@ public class InMemoryFoodTruckDataAccessObject implements AddMenuItemDataAccessI
      */
     public void addUser(User user) {
         usersByUsername.put(user.getUserName(), user);
+    }
+
+    @Override
+    public User getUser(String username) {
+        return null;
+    }
+
+    @Override
+    public FoodTruck getTruckByName(String truckName) {
+        return null;
     }
 
     @Override
@@ -69,5 +87,10 @@ public class InMemoryFoodTruckDataAccessObject implements AddMenuItemDataAccessI
             throw new TruckNotFoundException(truckName);
         }
         return truck;
+    }
+
+    @Override
+    public FoodTruck findByName(String truckName) {
+        return null;
     }
 }
