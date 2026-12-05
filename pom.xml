@@ -35,6 +35,13 @@
             <version>3.54.1.0</version>
         </dependency>
 
+        <!-- TEMPORARY (local test UI only): modern flat look and feel -->
+        <dependency>
+            <groupId>com.formdev</groupId>
+            <artifactId>flatlaf</artifactId>
+            <version>3.5.4</version>
+        </dependency>
+
         <dependency>
             <groupId>org.jxmapviewer</groupId>
             <artifactId>jxmapviewer2</artifactId>
