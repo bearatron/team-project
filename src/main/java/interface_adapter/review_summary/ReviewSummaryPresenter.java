@@ -26,6 +26,7 @@ public class ReviewSummaryPresenter implements ReviewSummaryOutBoundary {
 
         final ReviewSummaryState state = viewModel.getState();
         state.setSummary(outputData.getSummary());
+        state.setError(null);
         viewModel.setState(state);
         viewModel.notifyStateChanged();
     }
