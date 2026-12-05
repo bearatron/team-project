@@ -3,14 +3,14 @@
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE IF NOT EXISTS users (
-    username  TEXT PRIMARY KEY,
+    username  TEXT PRIMARY KEY COLLATE NOCASE,
     password  TEXT NOT NULL,
     salt      TEXT NOT NULL,
     user_type INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS food_trucks (
-    name      TEXT PRIMARY KEY,
+    name      TEXT PRIMARY KEY COLLATE NOCASE,
     owner     TEXT NOT NULL,
     latitude  REAL NOT NULL,
     longitude REAL NOT NULL,
