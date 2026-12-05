@@ -17,7 +17,6 @@ import interface_adapter.manage_menu.ManageMenuViewModel;
 import interface_adapter.map.*;
 import interface_adapter.remove_menu_item.*;
 import interface_adapter.test.TestViewModel;
-import interface_adapter.top_bar.TopBarState;
 import interface_adapter.top_bar.TopBarViewModel;
 import interface_adapter.view_owner_cuisine.*;
 import interface_adapter.view_owner_menu.*;
@@ -99,7 +98,7 @@ public class AppBuilder {
 
         database = new DataBase("./database/app_database.db");
         database.initialize();
-        new DatabaseSeeder(database, database).seed();
+        new DatabaseSeeder(database, database, "/food_trucks.csv").seed();
 
         currentUserDataAccessObject = new InMemoryCurrentUserDataAccessObject();
         databaseMapDataAccessObject = new DatabaseMapDataAccessObject(database);
