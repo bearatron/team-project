@@ -31,8 +31,6 @@ public class ReviewSummaryInteractor implements ReviewSummaryInputBoundary {
         this.presenter = presenter;
     }
 
-
-
     @Override
     public void execute(ReviewSummaryInputData inputData) {
         FoodTruck truck = truckStorage.loadFoodTruck(inputData.getTruckName());

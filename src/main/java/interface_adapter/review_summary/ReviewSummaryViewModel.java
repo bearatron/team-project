@@ -12,7 +12,7 @@ import java.util.List;
 public class ReviewSummaryViewModel {
     public static final String VIEW_NAME = "review summary";
 
-    private final List<AddMenuItemViewModelListener> listeners = new ArrayList<>();
+    private final List<ReviewSummaryViewModelListener> listeners = new ArrayList<>();
     private ReviewSummaryState state = new ReviewSummaryState();
 
     /**
@@ -38,7 +38,7 @@ public class ReviewSummaryViewModel {
      *
      * @param listener the listener to add
      */
-    public void addListener(AddMenuItemViewModelListener listener) {
+    public void addListener(ReviewSummaryViewModelListener listener) {
         listeners.add(listener);
     }
 
@@ -46,7 +46,7 @@ public class ReviewSummaryViewModel {
      * Tells every listener that the state has changed.
      */
     public void notifyStateChanged() {
-        for (AddMenuItemViewModelListener listener : listeners) {
+        for (ReviewSummaryViewModelListener listener : listeners) {
             listener.stateChanged();
         }
     }

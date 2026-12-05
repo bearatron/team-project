@@ -3,7 +3,7 @@ package use_case.review_summary;
 import java.util.Set;
 
 /**
- * Interface to for interacting with summary API
+ * Interface to for interacting with summary API.
  */
 public interface SummarizeReviews {
     /**
