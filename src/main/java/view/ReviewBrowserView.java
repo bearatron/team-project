@@ -10,6 +10,8 @@ import interface_adapter.reviews.ReviewBrowserState;
 import interface_adapter.reviews.ReviewBrowserViewModel;
 import interface_adapter.reviews.ReviewBrowserViewModelListener;
 import view.components.HoverCardPanel;
+import view.components.ModernScrollPane;
+import view.components.PillActionButton;
 import view.components.RefreshableCard;
 
 import java.awt.BorderLayout;
@@ -38,7 +40,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
-import javax.swing.ScrollPaneConstants;
 
 /** Lets guests and signed-in users browse truck ratings and saved reviews. */
 public class ReviewBrowserView extends JPanel implements ReviewBrowserViewModelListener,
@@ -149,8 +150,7 @@ public class ReviewBrowserView extends JPanel implements ReviewBrowserViewModelL
         addStackItem(top, truckTitle, 8);
         averagesPanel.setOpaque(false);
         addStackItem(top, averagesPanel, 8);
-        final JButton writeButton = new JButton("Write a review");
-        stylePrimary(writeButton);
+        final JButton writeButton = new PillActionButton("Write a review", true);
         writeButton.addActionListener(event -> {
             if (writeReviewAction != null) {
                 writeReviewAction.accept(selectedTruck);
@@ -404,13 +404,7 @@ public class ReviewBrowserView extends JPanel implements ReviewBrowserViewModelL
     }
 
     private static JPanel scroll(JPanel content) {
-        final JScrollPane scroll = new JScrollPane(content,
-                ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
-                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        scroll.setBorder(BorderFactory.createEmptyBorder());
-        scroll.setOpaque(false);
-        scroll.getViewport().setOpaque(false);
-        scroll.getVerticalScrollBar().setUnitIncrement(18);
+        final ModernScrollPane scroll = new ModernScrollPane(content);
         final JPanel wrapper = new JPanel(new BorderLayout());
         wrapper.setOpaque(false);
         wrapper.add(scroll, BorderLayout.CENTER);
@@ -455,10 +449,4 @@ public class ReviewBrowserView extends JPanel implements ReviewBrowserViewModelL
         button.setForeground(new Color(25, 105, 200));
     }
 
-    private static void stylePrimary(JButton button) {
-        button.setBackground(new Color(25, 129, 255));
-        button.setForeground(Color.WHITE);
-        button.setBorder(BorderFactory.createEmptyBorder(8, 14, 8, 14));
-        button.setFocusPainted(false);
-    }
 }

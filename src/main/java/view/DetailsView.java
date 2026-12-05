@@ -7,7 +7,10 @@ import interface_adapter.authentication.AuthenticationViewModelListener;
 import interface_adapter.authentication.LogoutController;
 import interface_adapter.details.DetailsViewModel;
 import interface_adapter.details.DetailsViewModelListener;
+import view.components.PillActionButton;
+import view.components.PillToggleButton;
 import view.components.RefreshableCard;
+import view.components.SegmentedNavigationPanel;
 
 import java.awt.*;
 import java.util.LinkedHashMap;
@@ -25,7 +28,7 @@ public class DetailsView extends JPanel implements DetailsViewModelListener,
         AuthenticationViewModelListener {
     private final CardLayout cardLayout;
     private final JPanel cardsPanel;
-    private final JPanel navigationPanel;
+    private final SegmentedNavigationPanel navigationPanel;
     private final ButtonGroup navigationGroup = new ButtonGroup();
     private final Map<String, JToggleButton> navigationButtons = new LinkedHashMap<>();
     private final Map<String, JPanel> cardViews = new LinkedHashMap<>();
@@ -57,7 +60,7 @@ public class DetailsView extends JPanel implements DetailsViewModelListener,
                        ViewManagerModel viewManagerModel) {
         this.cardLayout = new CardLayout();
         this.cardsPanel = new JPanel(cardLayout);
-        this.navigationPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 4));
+        this.navigationPanel = new SegmentedNavigationPanel();
         this.detailsViewModel = detailsViewModel;
         this.authenticationViewModel = authenticationViewModel;
         this.viewManagerModel = viewManagerModel;
@@ -70,7 +73,11 @@ public class DetailsView extends JPanel implements DetailsViewModelListener,
         final JPanel toolbar = new JPanel(new BorderLayout());
         toolbar.setBackground(Color.WHITE);
         toolbar.setOpaque(true);
-        toolbar.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+        toolbar.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(232, 235, 240)),
+                BorderFactory.createEmptyBorder(8, 14, 8, 14)));
+        accountPanel.setOpaque(false);
+        accountPanel.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 2));
         toolbar.add(navigationPanel, BorderLayout.CENTER);
         toolbar.add(accountPanel, BorderLayout.EAST);
         add(toolbar, BorderLayout.NORTH);
@@ -92,10 +99,7 @@ public class DetailsView extends JPanel implements DetailsViewModelListener,
     public void addView(JPanel view, String name) {
         cardsPanel.add(view, name);
         cardViews.put(name, view);
-        final JToggleButton switchButton = new JToggleButton(navigationLabel(name));
-        switchButton.setFocusPainted(false);
-        switchButton.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
-        switchButton.setContentAreaFilled(false);
+        final JToggleButton switchButton = new PillToggleButton(navigationLabel(name));
         switchButton.setForeground(new Color(95, 102, 112));
         switchButton.addActionListener(event -> {
             detailsViewModel.getState().setCurrentViewName(name);
@@ -148,10 +152,13 @@ public class DetailsView extends JPanel implements DetailsViewModelListener,
     }
 
     private static String navigationLabel(String name) {
-        if (name.isEmpty()) {
-            return name;
-        }
-        return Character.toUpperCase(name.charAt(0)) + name.substring(1);
+        return switch (name.toLowerCase(java.util.Locale.ROOT)) {
+            case "reviews" -> "Reviews";
+            case "post review" -> "Write review";
+            case "add menu item" -> "Menu";
+            default -> name.isEmpty() ? name
+                    : Character.toUpperCase(name.charAt(0)) + name.substring(1);
+        };
     }
 
     @Override
@@ -166,24 +173,31 @@ public class DetailsView extends JPanel implements DetailsViewModelListener,
         accountPanel.removeAll();
         if (authenticationViewModel.getCurrentUser() == null) {
             accountLabel.setText("Guest");
+            styleAccountLabel();
             accountPanel.add(accountLabel);
-            final JButton loginButton = new JButton("Log in / Sign up");
+            final JButton loginButton = new PillActionButton("Sign in", true);
             loginButton.addActionListener(event -> {
                 viewManagerModel.setState(AppViewName.LOGIN);
                 viewManagerModel.notifyViewChanged();
             });
             accountPanel.add(loginButton);
         } else {
-            accountLabel.setText(authenticationViewModel.getCurrentUser().getUserName());
+            accountLabel.setText("@" + authenticationViewModel.getCurrentUser().getUserName());
+            styleAccountLabel();
             accountPanel.add(accountLabel);
             if (logoutController != null) {
-                final JButton logoutButton = new JButton("Log out");
+                final JButton logoutButton = new PillActionButton("Sign out", false);
                 logoutButton.addActionListener(event -> logoutController.execute());
                 accountPanel.add(logoutButton);
             }
         }
         accountPanel.revalidate();
         accountPanel.repaint();
+    }
+
+    private void styleAccountLabel() {
+        accountLabel.setFont(accountLabel.getFont().deriveFont(12f));
+        accountLabel.setForeground(new Color(83, 91, 102));
     }
 
 }

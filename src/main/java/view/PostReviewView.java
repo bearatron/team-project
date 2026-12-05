@@ -7,6 +7,8 @@ import interface_adapter.post_review.PostReviewState;
 import interface_adapter.post_review.PostReviewViewModel;
 import interface_adapter.post_review.PostReviewViewModelListener;
 import view.components.HoverCardPanel;
+import view.components.ModernScrollPane;
+import view.components.PillActionButton;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -35,9 +37,7 @@ import javax.swing.JComboBox;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
-import javax.swing.ScrollPaneConstants;
 import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.text.AbstractDocument;
 
@@ -59,7 +59,7 @@ public class PostReviewView extends JPanel implements PostReviewViewModelListene
     private final JLabel messageLabel = new JLabel(" ");
     private final JPanel photoPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
     private final List<BufferedImage> photos = new ArrayList<>();
-    private final JButton submitButton = new JButton("Post review");
+    private final JButton submitButton = new PillActionButton("Post review", true);
     private PostReviewController controller;
     private boolean editing;
 
@@ -142,7 +142,7 @@ public class PostReviewView extends JPanel implements PostReviewViewModelListene
         textField.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
         ((AbstractDocument) textField.getDocument()).setDocumentFilter(
                 new MaxLengthDocumentFilter(1000));
-        final JScrollPane textScroll = new JScrollPane(textField);
+        final ModernScrollPane textScroll = new ModernScrollPane(textField);
         textScroll.setPreferredSize(new Dimension(400, 112));
         textScroll.setBorder(BorderFactory.createLineBorder(new Color(225, 228, 233)));
         textCard.add(textScroll, BorderLayout.CENTER);
@@ -157,7 +157,7 @@ public class PostReviewView extends JPanel implements PostReviewViewModelListene
         photosCard.add(photoHeading, BorderLayout.NORTH);
         photoPanel.setOpaque(false);
         photosCard.add(photoPanel, BorderLayout.CENTER);
-        final JButton addPhotoButton = new JButton("＋  Add photos");
+        final JButton addPhotoButton = new PillActionButton("＋  Add photos", false);
         addPhotoButton.addActionListener(event -> choosePhotos());
         photosCard.add(addPhotoButton, BorderLayout.SOUTH);
         addStackItem(content, photosCard, 12);
@@ -166,21 +166,11 @@ public class PostReviewView extends JPanel implements PostReviewViewModelListene
         footer.setOpaque(false);
         messageLabel.setForeground(MUTED);
         footer.add(messageLabel, BorderLayout.CENTER);
-        submitButton.setBackground(new Color(25, 129, 255));
-        submitButton.setForeground(Color.WHITE);
-        submitButton.setBorder(BorderFactory.createEmptyBorder(10, 18, 10, 18));
-        submitButton.setFocusPainted(false);
         submitButton.addActionListener(event -> submitReview());
         footer.add(submitButton, BorderLayout.EAST);
         addStackItem(content, footer, 0);
 
-        final JScrollPane scroll = new JScrollPane(content,
-                ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
-                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-        scroll.setBorder(BorderFactory.createEmptyBorder());
-        scroll.setOpaque(false);
-        scroll.getViewport().setOpaque(false);
-        scroll.getVerticalScrollBar().setUnitIncrement(18);
+        final ModernScrollPane scroll = new ModernScrollPane(content);
         add(scroll, BorderLayout.CENTER);
     }
 
