@@ -19,7 +19,7 @@ public class TopBarViewModel {
     }
 
     /**
-     * Registers a listener to be notified when the state or selection changes.
+     * Registers a listener to be notified when the state changes.
      *
      * @param listener the listener to add
      */

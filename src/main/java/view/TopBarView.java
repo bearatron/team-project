@@ -15,8 +15,6 @@ import javax.swing.*;
  * {@link #setEditTruckAction}. Until an action is set, clicking its button does nothing.
  */
 public class TopBarView extends JPanel implements TopBarViewModelListener {
-    private static final Color BG_COLOR = UIManager.getColor("Panel.background");
-
     private final TopBarViewModel topBarViewModel;
     private final CardLayout cardLayout;
     private final JPanel cardPanel;
@@ -39,7 +37,6 @@ public class TopBarView extends JPanel implements TopBarViewModelListener {
         this.topBarViewModel.addListener(this);
 
         setLayout(new FlowLayout(FlowLayout.RIGHT));
-        setBackground(BG_COLOR);
 
         final JButton loginButton = new JButton("Login");
         loginButton.addActionListener(event -> loginAction.run());
@@ -76,7 +73,6 @@ public class TopBarView extends JPanel implements TopBarViewModelListener {
 
         cardLayout = new CardLayout();
         cardPanel = new JPanel(cardLayout);
-        cardPanel.setBackground(BG_COLOR);
         cardPanel.add(guestCard, TopBarState.GUEST_VIEW);
         cardPanel.add(reviewerCard, TopBarState.REVIEWER_VIEW);
         cardPanel.add(ownerCard, TopBarState.OWNER_VIEW);
@@ -143,13 +139,11 @@ public class TopBarView extends JPanel implements TopBarViewModelListener {
     }
 
     /**
-     * Creates an empty card with right-aligned contents and the bar's background colour.
+     * Creates an empty card with right-aligned contents.
      *
      * @return the new card
      */
     private JPanel createCard() {
-        final JPanel card = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
-        card.setBackground(BG_COLOR);
-        return card;
+        return new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
     }
 }
