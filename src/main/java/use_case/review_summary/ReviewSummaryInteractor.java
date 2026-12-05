@@ -1,0 +1,56 @@
+package use_case.review_summary;
+
+import entities.FoodTruck;
+import entities.Review;
+import use_case.FoodTruckStorage;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * The interactor for the Review Summary use case.
+ */
+public class ReviewSummaryInteractor implements ReviewSummaryInputBoundary {
+    private final FoodTruckStorage truckStorage;
+    private final SummarizeReviews summarizer;
+    private final ReviewSummaryOutBoundary presenter;
+
+    /**
+     * Creates a new ReviewSummaryInteractor.
+     *
+     * @param truckStorage the data access object
+     * @param presenter the output boundary
+     */
+    public ReviewSummaryInteractor(FoodTruckStorage truckStorage,
+                                 SummarizeReviews summarizer,
+                                 ReviewSummaryOutBoundary presenter) {
+        this.truckStorage = truckStorage;
+        this.summarizer = summarizer;
+        this.presenter = presenter;
+    }
+
+    @Override
+    public void execute(ReviewSummaryInputData inputData) {
+        FoodTruck truck = truckStorage.loadFoodTruck(inputData.getTruckName());
+
+        List<Review> reviews = truck.getReviews();
+
+        Set<String> textualReviews = new HashSet<>();
+        for (Review review : reviews) {
+            String comment = review.getText();
+            if (comment != null) {
+                textualReviews.add(comment);
+            }
+        }
+
+        String summary = summarizer.summarizeReviews(textualReviews);
+
+        if (summary == null) {
+            presenter.prepareFailView("Failed to summarize reviews.");
+        } else {
+            presenter.prepareSuccessView(new ReviewSummaryOutputData(summary));
+        }
+    }
+}
