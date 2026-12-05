@@ -19,6 +19,7 @@ public class Main {
         JFrame application = appBuilder
                 .addMapView()
                 .addDetailsView()
+                .addTopBarView()
                 .addAddMenuItemView()
                 .addMapUseCase()
                 .addAddMenuItemUseCase()
