@@ -1,4 +1,4 @@
-package data_access;
+package use_case.review_summary;
 
 import java.util.Set;
 

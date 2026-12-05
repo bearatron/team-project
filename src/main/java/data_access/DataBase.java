@@ -10,6 +10,8 @@ import entities.User;
 import entities.UserType;
 import org.apache.commons.lang3.tuple.Pair;
 import org.sqlite.SQLiteConfig;
+import use_case.FoodTruckStorage;
+import use_case.UserStorage;
 
 import java.math.BigDecimal;
 import java.security.MessageDigest;
