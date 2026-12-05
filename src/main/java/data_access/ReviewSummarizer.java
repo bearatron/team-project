@@ -25,7 +25,9 @@ public class ReviewSummarizer implements SummarizeReviews {
     @Override
     public String summarizeReviews(Set<String> reviews) {
         String basePrompt =
-                "Generate a two sentence summary of these food reviews, don't reference specific reviews just give an overall impression, just, each review is separated by two lines.:\n\n";
+                "Generate a two sentence summary of these food reviews,"
+                        + " don't reference specific reviews just give an overall impression,"
+                        + " just, each review is separated by two lines.:\n\n";
         StringBuilder promptBuilder = new StringBuilder(basePrompt);
         for (String review : reviews) {
             promptBuilder.append(review).append("\n\n");
