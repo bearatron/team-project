@@ -13,14 +13,19 @@ import interface_adapter.AppViewName;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_menu_item.*;
 import interface_adapter.details.*;
+import interface_adapter.edit_menu_item.*;
+import interface_adapter.manage_menu.ManageMenuViewModel;
 import interface_adapter.map.*;
 import interface_adapter.remove_menu_item.*;
 import interface_adapter.test.TestViewModel;
 import interface_adapter.top_bar.TopBarState;
 import interface_adapter.top_bar.TopBarViewModel;
+import interface_adapter.view_owner_menu.*;
 import use_case.add_menu_item.*;
+import use_case.edit_menu_item.*;
 import use_case.map.*;
 import use_case.remove_menu_item.*;
+import use_case.view_owner_menu.*;
 import view.*;
 import view.map.MapView;
 
@@ -74,6 +79,9 @@ public class AppBuilder {
 
     private RemoveMenuItemViewModel removeMenuItemViewModel;
     private RemoveMenuItemView removeMenuItemView;
+
+    private ManageMenuViewModel manageMenuViewModel;
+    private ManageMenuView manageMenuView;
 
     /**
      * Creates a new AppBuilder.
@@ -257,6 +265,48 @@ public class AppBuilder {
         final RemoveMenuItemController removeMenuItemController =
                 new RemoveMenuItemController(removeMenuItemInteractor);
         removeMenuItemView.setController(removeMenuItemController);
+        return this;
+    }
+
+    /**
+     * Adds the Manage Menu view to the application.
+     *
+     * @return this builder
+     */
+    public AppBuilder addManageMenuView() {
+        manageMenuViewModel = new ManageMenuViewModel();
+        manageMenuView = new ManageMenuView(manageMenuViewModel);
+        manageMenuView.setUsername(DEMO_OWNER);
+        detailsView.addView(manageMenuView, ManageMenuViewModel.VIEW_NAME);
+
+        // Temporary until there is navigation: show this panel in the details pane
+        detailsViewModel.getState().setCurrentViewName(ManageMenuViewModel.VIEW_NAME);
+        detailsViewModel.notifyStateChanged();
+        return this;
+    }
+
+    /**
+     * Adds the View Owner Menu and Edit Menu Item use cases to the application,
+     * then loads the owner's menu into the Manage Menu view.
+     * Must be called after {@link #addManageMenuView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addManageMenuUseCases() {
+        final ViewOwnerMenuOutputBoundary viewOwnerMenuPresenter =
+                new ViewOwnerMenuPresenter(manageMenuViewModel);
+        final ViewOwnerMenuInputBoundary viewOwnerMenuInteractor =
+                new ViewOwnerMenuInteractor(foodTruckDataAccessObject, viewOwnerMenuPresenter);
+        manageMenuView.setViewOwnerMenuController(
+                new ViewOwnerMenuController(viewOwnerMenuInteractor));
+
+        final EditMenuItemOutputBoundary editMenuItemPresenter =
+                new EditMenuItemPresenter(manageMenuViewModel);
+        final EditMenuItemInputBoundary editMenuItemInteractor =
+                new EditMenuItemInteractor(foodTruckDataAccessObject, editMenuItemPresenter);
+        manageMenuView.setEditController(new EditMenuItemController(editMenuItemInteractor));
+
+        manageMenuView.loadMenu();
         return this;
     }
 

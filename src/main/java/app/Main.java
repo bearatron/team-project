@@ -26,6 +26,8 @@ public class Main {
                 .addAddMenuItemUseCase()
                 .addRemoveMenuItemView()
                 .addRemoveMenuItemUseCase()
+                .addManageMenuView()
+                .addManageMenuUseCases()
                 .build();
 
         application.pack();

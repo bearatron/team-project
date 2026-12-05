@@ -12,6 +12,9 @@ import java.util.Objects;
  * Represents a FoodTruck on the UofT campus.
  */
 public class FoodTruck {
+    /** Returned by indexOfMenuItem when no item has the given name. */
+    private static final int NOT_FOUND = -1;
+
     private final String name;
     private Location location;
     private final List<String> cuisineType;
@@ -135,6 +138,21 @@ public class FoodTruck {
     }
 
     /**
+     * Returns the menu item with the given name.
+     * Names are compared case-insensitively.
+     *
+     * @param name the item name to look for
+     * @return the matching menu item, or null if no item has that name
+     */
+    public MenuItem getMenuItem(String name) {
+        int index = indexOfMenuItem(name);
+        if (index == NOT_FOUND) {
+            return null;
+        }
+        return menu.get(index);
+    }
+
+    /**
      * Adds a menu item to this food truck's menu.
      *
      * @param item the menu item to add
@@ -168,6 +186,48 @@ public class FoodTruck {
         if (!removed) {
             throw new IllegalArgumentException("Menu item not found: " + name);
         }
+    }
+
+    /**
+     * Replaces the menu item with the given name with an updated item, keeping
+     * its position on the menu. Names are compared case-insensitively, so an
+     * item may be renamed to a different capitalization of its own name.
+     *
+     * @param name the current name of the item to replace
+     * @param updatedItem the item to put in its place
+     * @throws IllegalArgumentException if name or updatedItem is null, no item
+     *     with that name is on the menu, or a different item already has the
+     *     updated item's name
+     */
+    public void updateMenuItem(String name, MenuItem updatedItem) {
+        if (name == null || updatedItem == null) {
+            throw new IllegalArgumentException("Name and updated item cannot be null");
+        }
+        int index = indexOfMenuItem(name);
+        if (index == NOT_FOUND) {
+            throw new IllegalArgumentException("Menu item not found: " + name);
+        }
+        String newName = updatedItem.getName();
+        if (!newName.equalsIgnoreCase(name) && hasMenuItem(newName)) {
+            throw new IllegalArgumentException("Menu item already exists: " + newName);
+        }
+        menu.set(index, updatedItem);
+    }
+
+    /**
+     * Returns the position of the item with the given name on the menu.
+     * Names are compared case-insensitively.
+     *
+     * @param name the item name to look for
+     * @return the item's index, or NOT_FOUND if it is not on the menu
+     */
+    private int indexOfMenuItem(String name) {
+        for (int i = 0; i < menu.size(); i++) {
+            if (menu.get(i).getName().equalsIgnoreCase(name)) {
+                return i;
+            }
+        }
+        return NOT_FOUND;
     }
 
     /**

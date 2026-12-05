@@ -10,6 +10,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 class FoodTruckTest {
 
@@ -125,5 +127,100 @@ class FoodTruckTest {
 
         assertThrows(IllegalArgumentException.class,
                 () -> truck.removeMenuItem(null));
+    }
+
+    @Test
+    void updateMenuItemReplacesItemAndKeepsPosition() {
+        FoodTruck truck = new FoodTruck(
+                "Test Truck", new Location(0.0, 0.0), List.of("Korean"), List.of());
+        truck.addMenuItem(item("Bibimbap"));
+        truck.addMenuItem(item("Tteokbokki"));
+        truck.addMenuItem(item("Kimbap"));
+
+        truck.updateMenuItem("Tteokbokki",
+                new MenuItem("Spicy Tteokbokki", "Extra spicy", new BigDecimal("9.50")));
+
+        MenuItem updated = truck.getMenu().get(1);
+        assertEquals(3, truck.getMenu().size());
+        assertEquals("Spicy Tteokbokki", updated.getName());
+        assertEquals("Extra spicy", updated.getDescription());
+        assertEquals(new BigDecimal("9.50"), updated.getPrice());
+        assertFalse(truck.hasMenuItem("Tteokbokki"));
+    }
+
+    @Test
+    void updateMenuItemFindsItemIgnoringCase() {
+        FoodTruck truck = new FoodTruck(
+                "Test Truck", new Location(0.0, 0.0), List.of("Korean"), List.of());
+        truck.addMenuItem(item("Bibimbap"));
+
+        truck.updateMenuItem("bIbImBaP", item("Dolsot Bibimbap"));
+
+        assertTrue(truck.hasMenuItem("Dolsot Bibimbap"));
+    }
+
+    @Test
+    void updateMenuItemAllowsChangingOnlyCapitalization() {
+        FoodTruck truck = new FoodTruck(
+                "Test Truck", new Location(0.0, 0.0), List.of("Korean"), List.of());
+        truck.addMenuItem(item("bibimbap"));
+
+        truck.updateMenuItem("bibimbap", item("Bibimbap"));
+
+        assertEquals("Bibimbap", truck.getMenu().getFirst().getName());
+    }
+
+    @Test
+    void updateMenuItemRejectsNameOfAnotherItem() {
+        FoodTruck truck = new FoodTruck(
+                "Test Truck", new Location(0.0, 0.0), List.of("Korean"), List.of());
+        truck.addMenuItem(item("Bibimbap"));
+        truck.addMenuItem(item("Kimbap"));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> truck.updateMenuItem("Kimbap", item("bibimbap")));
+        assertEquals("Kimbap", truck.getMenu().get(1).getName());
+    }
+
+    @Test
+    void updateMenuItemThrowsWhenItemNotOnMenu() {
+        FoodTruck truck = new FoodTruck(
+                "Test Truck", new Location(0.0, 0.0), List.of("Korean"), List.of());
+        truck.addMenuItem(item("Bibimbap"));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> truck.updateMenuItem("Ramen", item("Ramen")));
+        assertEquals(1, truck.getMenu().size());
+    }
+
+    @Test
+    void updateMenuItemThrowsWhenArgumentIsNull() {
+        FoodTruck truck = new FoodTruck(
+                "Test Truck", new Location(0.0, 0.0), List.of("Korean"), List.of());
+        truck.addMenuItem(item("Bibimbap"));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> truck.updateMenuItem(null, item("Ramen")));
+        assertThrows(IllegalArgumentException.class,
+                () -> truck.updateMenuItem("Bibimbap", null));
+    }
+
+    @Test
+    void getMenuItemFindsItemIgnoringCase() {
+        FoodTruck truck = new FoodTruck(
+                "Test Truck", new Location(0.0, 0.0), List.of("Korean"), List.of());
+        MenuItem bibimbap = item("Bibimbap");
+        truck.addMenuItem(bibimbap);
+
+        assertSame(bibimbap, truck.getMenuItem("bibimbap"));
+    }
+
+    @Test
+    void getMenuItemReturnsNullWhenItemNotOnMenu() {
+        FoodTruck truck = new FoodTruck(
+                "Test Truck", new Location(0.0, 0.0), List.of("Korean"), List.of());
+        truck.addMenuItem(item("Bibimbap"));
+
+        assertNull(truck.getMenuItem("Ramen"));
     }
 }
