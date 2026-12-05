@@ -4,6 +4,7 @@ import entities.FoodTruck;
 import entities.Location;
 import entities.User;
 import entities.UserType;
+import org.apache.commons.lang3.tuple.Pair;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -18,11 +19,22 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Seeds the database with sample food trucks and their owners
+ * Fills the database with sample data read from CSV resources
+ * such as users, food trucks, menu items and reviews.
+ * It is meant for development and demos only.
  *
- * <p>The first line of the CSV names the columns, which may be in any order.
- * The truck CSV needs the columns {@code name, owner, latitude, longitude, cuisines}.
- * Cuisines are separated by semicolons and may be left empty. Values must not contain commas.
+ * <p>Each CSV's first line names its columns, which may be in any order,
+ * and every following non-blank line is one record. Lists within a value are separated
+ * by semicolons and may be left empty. Values must not contain commas.
+ *
+ * <p>{@link #seed()} skips records that are already stored, so it is safe to call on every
+ * startup and won't overwrite changes made through the app.
+ *
+ * <p>{@link #clearFoodTrucks()} removes existing data so it can be seeded again, and
+ * should only run when requested.
+ *
+ * <p>The seeder writes only through {@link UserStorage} and {@link FoodTruckStorage},
+ * so it works with any storage that implements them.
  */
 public class DatabaseSeeder {
     private static final String SEED_PASSWORD = "password";
@@ -43,6 +55,18 @@ public class DatabaseSeeder {
         this.userStorage = userStorage;
         this.foodTruckStorage = foodTruckStorage;
         this.truckResource = truckResource;
+    }
+
+    /**
+     * Deletes every food truck in the storage, along with its menu, cuisines and reviews.
+     * Users are kept, since UserStorage has no way to delete them.
+     */
+    public void clearFoodTrucks() {
+        for (Pair<FoodTruck, User> truckOwnerPair : foodTruckStorage.loadAllTrucks()) {
+            if (truckOwnerPair.getLeft() != null) {
+                foodTruckStorage.deleteFoodTruck(truckOwnerPair.getLeft());
+            }
+        }
     }
 
     /**

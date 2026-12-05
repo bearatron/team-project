@@ -98,7 +98,11 @@ public class AppBuilder {
 
         database = new DataBase("./database/app_database.db");
         database.initialize();
-        new DatabaseSeeder(database, database, "/food_trucks.csv").seed();
+
+        DatabaseSeeder seeder = new DatabaseSeeder(
+                database, database, "/food_trucks.csv");
+        seeder.clearFoodTrucks();
+        seeder.seed();
 
         currentUserDataAccessObject = new InMemoryCurrentUserDataAccessObject();
         databaseMapDataAccessObject = new DatabaseMapDataAccessObject(database);
