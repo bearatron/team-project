@@ -1,6 +1,7 @@
 package app;
 
 import data_access.DataBase;
+import data_access.FileAccountDataAccessObject;
 import data_access.FileTruckDataAccessObject;
 import data_access.InMemoryCurrentUserDataAccessObject;
 import data_access.InMemoryFoodTruckDataAccessObject;
@@ -11,15 +12,20 @@ import entities.UserType;
 import interface_adapter.AppViewName;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_menu_item.*;
+import interface_adapter.authentication.AuthenticationPresenter;
+import interface_adapter.authentication.AuthenticationViewModel;
+import interface_adapter.authentication.LoginController;
 import interface_adapter.details.*;
 import interface_adapter.map.*;
 import interface_adapter.test.TestViewModel;
 import use_case.add_menu_item.*;
+import use_case.login.LoginInteractor;
 import use_case.map.*;
 import view.*;
 import view.map.MapView;
 
 import java.awt.*;
+import java.nio.file.Path;
 import java.util.List;
 import javax.swing.*;
 
@@ -41,6 +47,7 @@ public class AppBuilder {
     // DAOs
     private final DataBase database;
     private final InMemoryCurrentUserDataAccessObject currentUserDataAccessObject;
+    private final FileAccountDataAccessObject accountDataAccessObject;
     final FileTruckDataAccessObject fileTruckDataAccessObject;
     private final InMemoryFoodTruckDataAccessObject foodTruckDataAccessObject =
             new InMemoryFoodTruckDataAccessObject();
@@ -50,6 +57,9 @@ public class AppBuilder {
     private final ViewManager viewManager;
     private final CardLayout rootLayout;
     private final JPanel rootPanel;
+    private final AuthenticationViewModel authenticationViewModel =
+            new AuthenticationViewModel();
+    private final AuthenticationPresenter authenticationPresenter;
 
     // dual panel: left = map, right = details
     private MapViewModel mapViewModel;
@@ -63,6 +73,8 @@ public class AppBuilder {
     private AddMenuItemViewModel addMenuItemViewModel;
     private AddMenuItemView addMenuItemView;
 
+    private LoginView loginView;
+
     /**
      * Creates a new AppBuilder.
      */
@@ -73,10 +85,16 @@ public class AppBuilder {
 
         viewManagerModel = new ViewManagerModel();
         viewManager = new ViewManager(rootPanel, rootLayout, viewManagerModel);
+        authenticationPresenter = new AuthenticationPresenter(authenticationViewModel,
+                viewManagerModel);
 
         database = new DataBase("./database/app_database.db");
         database.initialize();
         currentUserDataAccessObject = new InMemoryCurrentUserDataAccessObject();
+        final Path applicationData = Path.of(System.getProperty("user.home"),
+                ".food-truck-finder");
+        accountDataAccessObject = new FileAccountDataAccessObject(
+                applicationData.resolve("accounts.properties"));
         fileTruckDataAccessObject = new FileTruckDataAccessObject("locations.csv");
 
         // Temporary sample data until trucks can be registered through signup
@@ -119,6 +137,21 @@ public class AppBuilder {
 
         detailsViewModel.getState().setCurrentViewName("");
         detailsViewModel.notifyStateChanged();
+        return this;
+    }
+
+    /** Adds the login screen to the top-level view manager. */
+    public AppBuilder addLoginView() {
+        loginView = new LoginView(authenticationViewModel, viewManagerModel);
+        rootPanel.add(loginView, AppViewName.LOGIN.toString());
+        return this;
+    }
+
+    /** Connects the login screen to account storage and the current session. */
+    public AppBuilder addLoginUseCase() {
+        final LoginController loginController = new LoginController(new LoginInteractor(
+                accountDataAccessObject, currentUserDataAccessObject, authenticationPresenter));
+        loginView.setController(loginController);
         return this;
     }
 
@@ -198,7 +231,7 @@ public class AppBuilder {
         application.setMinimumSize(new Dimension(960, 540));
         application.add(rootPanel);
 
-        viewManagerModel.setState(AppViewName.DUAL_PANE);
+        viewManagerModel.setState(AppViewName.LOGIN);
         viewManagerModel.notifyViewChanged();
 
         return application;
