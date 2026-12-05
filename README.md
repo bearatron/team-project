@@ -473,7 +473,7 @@ Data access interfaces that allow the use cases to access external services
 
 ## UI mockup
 
-[View on Excalidraw](https://excalidraw.com/#json=mYNXAoOlnzrKRs6mx3F_l,rZMObwSdUBag2IwniyfNx)
+[View on Excalidraw](https://excalidraw.com/#json=Hxk7XJC-SIrKMmBUdRkQH,6kkM5ceTRv3PNQZcdHAvWQ)
 ![UI mockup](ui-mockup.png)
 
 
