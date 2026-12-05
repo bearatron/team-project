@@ -20,6 +20,7 @@ public class Main {
                 .testDatabase()
                 .addMapView()
                 .addDetailsView()
+                .addTopBarView()
                 .addAddMenuItemView()
                 .addMapUseCase()
                 .addAddMenuItemUseCase()

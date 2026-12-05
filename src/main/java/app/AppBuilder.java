@@ -14,6 +14,8 @@ import interface_adapter.add_menu_item.*;
 import interface_adapter.details.*;
 import interface_adapter.map.*;
 import interface_adapter.test.TestViewModel;
+import interface_adapter.top_bar.TopBarState;
+import interface_adapter.top_bar.TopBarViewModel;
 import use_case.add_menu_item.*;
 import use_case.map.*;
 import view.*;
@@ -56,6 +58,9 @@ public class AppBuilder {
     private MapView mapView;
     private DetailsViewModel detailsViewModel;
     private DetailsView detailsView;
+
+    private TopBarViewModel topBarViewModel;
+    private TopBarView topBarView;
 
     private TestViewModel testViewModel;
     private TestView testView;
@@ -119,6 +124,35 @@ public class AppBuilder {
 
         detailsViewModel.getState().setCurrentViewName("");
         detailsViewModel.notifyStateChanged();
+        return this;
+    }
+
+    /**
+     * Creates the top bar and its view model and adds the bar to the top of the details panel.
+     * Call this after the details panel has been created.
+     *
+     * @return this builder
+     */
+    public AppBuilder addTopBarView() {
+        topBarViewModel = new TopBarViewModel();
+        topBarView = new TopBarView(topBarViewModel);
+        detailsView.addTopBarView(topBarView);
+
+        // temporary action methods
+        // TODO: replace with the login, signup and logout use cases
+        topBarView.setLoginAction(() -> {
+            topBarViewModel.getState().setUser("bob", UserType.OWNER);
+            topBarViewModel.notifyUserChanged();
+        });
+        topBarView.setSignupAction(() -> {
+            topBarViewModel.getState().setUser("alice", UserType.REVIEWER);
+            topBarViewModel.notifyUserChanged();
+        });
+        topBarView.setLogoutAction(() -> {
+            topBarViewModel.getState().resetUser();
+            topBarViewModel.notifyUserChanged();
+        });
+
         return this;
     }
 
