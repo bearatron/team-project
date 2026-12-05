@@ -22,4 +22,14 @@ public interface UserStorage {
      * @return the user or {@code null} if the user doesn't exist
      */
     User loadUser(String username);
+
+    /**
+     * Checks whether the given password is correct for the given user.
+     * The username is matched case-insensitively.
+     *
+     * @param username the user to check
+     * @param password the password to check
+     * @return true if the user exists and the password matches, false otherwise
+     */
+    boolean checkPassword(String username, String password);
 }

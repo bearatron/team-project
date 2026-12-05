@@ -19,6 +19,7 @@
     import org.junit.jupiter.api.AfterEach;
     import org.junit.jupiter.api.BeforeEach;
     import org.junit.jupiter.api.Test;
+    import org.junit.jupiter.api.io.TempDir;
 
     import static org.junit.jupiter.api.Assertions.*;
 
@@ -121,7 +122,7 @@
         @Test
         void savedTruckAndLoadedShouldBeEqual() {
             FoodTruck truck = new FoodTruck("Taco Town", new Location(1.0, 2.0), List.of("Mexican"), List.of());
-            truck.addItem(new MenuItem("Taco", "Traditional Mexican Taco", new BigDecimal("4.50")));
+            truck.addMenuItem(new MenuItem("Taco", "Traditional Mexican Taco", new BigDecimal("4.50")));
 
             Map<Category, Integer> inAppRatings = Map.of(Category.OVERALL, 1, Category.SERVICE, 2, Category.VALUE_FOR_MONEY, 3, Category.FOOD_QUALITY, 4);
             Review inAppReview = Review.fromInApp(reviewer, inAppRatings, "Was very good", List.of(), LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS));
@@ -140,7 +141,7 @@
         @Test
         void deleteThenResaveHasNoLeftoverMenuOrReviewsOrCuisines() {
             FoodTruck truck = new FoodTruck("Taco Town", new Location(1.0, 2.0), List.of("Mexican"), List.of());
-            truck.addItem(new MenuItem("Taco", "Traditional Mexican Taco", new BigDecimal("4.50")));
+            truck.addMenuItem(new MenuItem("Taco", "Traditional Mexican Taco", new BigDecimal("4.50")));
 
             Map<Category, Integer> ratings = Map.of(Category.OVERALL, 1, Category.SERVICE, 2, Category.VALUE_FOR_MONEY, 3, Category.FOOD_QUALITY, 4);
             truck.addReview(Review.fromInApp(reviewer, ratings, "Was very good", List.of(), LocalDateTime.now()));
@@ -197,5 +198,49 @@
         @Test
         void loadUnknownUserReturnsNull() {
             assertNull(database.loadUser("nobody"));
+        }
+
+        @Test
+        void initializeCreatesTables(@TempDir Path dir) throws SQLException {
+            DataBase db = new DataBase(dir.resolve("init.db").toString());
+            db.initialize();
+            assertTrue(db.storeUser(new User("alice", UserType.REVIEWER), "pw"));
+        }
+
+        @Test
+        void checkPasswordAcceptsCorrectPassword() {
+            assertTrue(database.checkPassword("owner_account", "owner_password"));
+        }
+
+        @Test
+        void checkPasswordRejectsWrongPassword() {
+            assertFalse(database.checkPassword("owner_account", "wrong_password"));
+        }
+
+        @Test
+        void checkPasswordRejectsUnknownUser() {
+            assertFalse(database.checkPassword("nobody", "owner_password"));
+        }
+
+        @Test
+        void checkPasswordIgnoresUsernameCase() {
+            assertTrue(database.checkPassword("OWNER_Account", "owner_password"));
+        }
+
+        @Test
+        void loadUserIgnoresCaseAndReturnsStoredUsername() {
+            assertEquals(owner, database.loadUser("OWNER_ACCOUNT"));
+        }
+
+        @Test
+        void newUserRejectsUsernameDifferingOnlyInCase() {
+            assertFalse(database.newUser(new User("Owner_Account", UserType.OWNER), "pw"));
+        }
+
+        @Test
+        void loadFoodTruckIgnoresCase() {
+            FoodTruck truck = new FoodTruck("Taco Truck", new Location(43.66, -79.39), List.of(), List.of());
+            assertTrue(database.saveFoodTruck(truck, owner));
+            assertNotNull(database.loadFoodTruck("taco truck"));
         }
     }
