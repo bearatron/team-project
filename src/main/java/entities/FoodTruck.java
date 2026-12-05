@@ -95,12 +95,33 @@ public class FoodTruck {
     }
 
     /**
-     * Returns the CuisineType of the FoodTruck.
+     * Returns a read-only view of this food truck's cuisines.
      *
-     * @return the CuisineType of the FoodTruck.
+     * @return the cuisines of the FoodTruck
      */
     public List<String> getCuisineType() {
-        return cuisineType;
+        return Collections.unmodifiableList(cuisineType);
+    }
+
+    /**
+     * Replaces this food truck's cuisines. The list is copied, so later
+     * changes to the given list do not affect this food truck.
+     *
+     * @param newCuisineType the new cuisines
+     * @throws IllegalArgumentException if newCuisineType is null or empty, or
+     *     contains a null or blank cuisine
+     */
+    public void updateCuisineType(List<String> newCuisineType) {
+        if (newCuisineType == null || newCuisineType.isEmpty()) {
+            throw new IllegalArgumentException("A food truck must have at least one cuisine");
+        }
+        for (String cuisine : newCuisineType) {
+            if (cuisine == null || cuisine.isBlank()) {
+                throw new IllegalArgumentException("Cuisines cannot be blank");
+            }
+        }
+        cuisineType.clear();
+        cuisineType.addAll(newCuisineType);
     }
 
     /**

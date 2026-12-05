@@ -2,6 +2,7 @@ package entities;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import java.math.BigDecimal;
@@ -222,5 +223,107 @@ class FoodTruckTest {
         truck.addMenuItem(item("Bibimbap"));
 
         assertNull(truck.getMenuItem("Ramen"));
+    }
+
+    // ----- Price range (calculated from the menu) and cuisines (issue #51) -----
+
+    private static FoodTruck koreanTruck() {
+        return new FoodTruck(
+                "Test Truck", new Location(0.0, 0.0), List.of("Korean"), List.of());
+    }
+
+    private static PriceRange range(String min, String max) {
+        return new PriceRange(new BigDecimal(min), new BigDecimal(max));
+    }
+
+    private static MenuItem pricedItem(String name, String price) {
+        return new MenuItem(name, "Test description", new BigDecimal(price));
+    }
+
+    @Test
+    void getPriceRangeIsNullWhenMenuIsEmpty() {
+        assertNull(koreanTruck().getPriceRange());
+    }
+
+    @Test
+    void getPriceRangeUsesCheapestAndMostExpensiveItems() {
+        FoodTruck truck = koreanTruck();
+        truck.addMenuItem(pricedItem("Tteokbokki", "8.50"));
+        truck.addMenuItem(pricedItem("Bibimbap", "12.00"));
+        truck.addMenuItem(pricedItem("Kimbap", "6.25"));
+
+        assertEquals(range("6.25", "12.00"), truck.getPriceRange());
+    }
+
+    @Test
+    void getPriceRangeWithOneItemHasSameMinAndMax() {
+        FoodTruck truck = koreanTruck();
+        truck.addMenuItem(pricedItem("Bibimbap", "12.00"));
+
+        assertEquals(range("12.00", "12.00"), truck.getPriceRange());
+    }
+
+    @Test
+    void getPriceRangeFollowsMenuChanges() {
+        FoodTruck truck = koreanTruck();
+        truck.addMenuItem(pricedItem("Bibimbap", "12.00"));
+        truck.addMenuItem(pricedItem("Kimbap", "6.25"));
+
+        truck.removeMenuItem("Kimbap");
+        truck.updateMenuItem("Bibimbap", pricedItem("Bibimbap", "13.50"));
+
+        assertEquals(range("13.50", "13.50"), truck.getPriceRange());
+    }
+
+    @Test
+    void updateCuisineTypeReplacesCuisines() {
+        FoodTruck truck = koreanTruck();
+
+        truck.updateCuisineType(List.of("Korean", "Mexican"));
+
+        assertEquals(List.of("Korean", "Mexican"), truck.getCuisineType());
+    }
+
+    @Test
+    void updateCuisineTypeRejectsEmptyListAndKeepsOldCuisines() {
+        FoodTruck truck = koreanTruck();
+
+        assertThrows(IllegalArgumentException.class, () -> truck.updateCuisineType(List.of()));
+        assertEquals(List.of("Korean"), truck.getCuisineType());
+    }
+
+    @Test
+    void updateCuisineTypeRejectsNullList() {
+        FoodTruck truck = koreanTruck();
+
+        assertThrows(IllegalArgumentException.class, () -> truck.updateCuisineType(null));
+    }
+
+    @Test
+    void updateCuisineTypeRejectsBlankCuisineAndKeepsOldCuisines() {
+        FoodTruck truck = koreanTruck();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> truck.updateCuisineType(List.of("Mexican", "  ")));
+        assertEquals(List.of("Korean"), truck.getCuisineType());
+    }
+
+    @Test
+    void updateCuisineTypeCopiesTheGivenList() {
+        FoodTruck truck = koreanTruck();
+        List<String> cuisines = new ArrayList<>(List.of("Mexican"));
+
+        truck.updateCuisineType(cuisines);
+        cuisines.add("Thai");
+
+        assertEquals(List.of("Mexican"), truck.getCuisineType());
+    }
+
+    @Test
+    void getCuisineTypeCannotBeChangedFromOutside() {
+        FoodTruck truck = koreanTruck();
+
+        assertThrows(UnsupportedOperationException.class,
+                () -> truck.getCuisineType().add("Thai"));
     }
 }
