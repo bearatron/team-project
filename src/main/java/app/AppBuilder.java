@@ -1,9 +1,6 @@
 package app;
 
-import data_access.DataBase;
-import data_access.FileTruckDataAccessObject;
-import data_access.InMemoryCurrentUserDataAccessObject;
-import data_access.InMemoryFoodTruckDataAccessObject;
+import data_access.*;
 import entities.FoodTruck;
 import entities.Location;
 import entities.MenuItem;
@@ -57,7 +54,8 @@ public class AppBuilder {
     // DAOs
     private final DataBase database;
     private final InMemoryCurrentUserDataAccessObject currentUserDataAccessObject;
-    final FileTruckDataAccessObject fileTruckDataAccessObject;
+    // private final FileTruckDataAccessObject fileTruckDataAccessObject;
+    private final DatabaseMapDataAccessObject databaseMapDataAccessObject;
     private final InMemoryFoodTruckDataAccessObject foodTruckDataAccessObject =
             new InMemoryFoodTruckDataAccessObject();
 
@@ -102,8 +100,11 @@ public class AppBuilder {
 
         database = new DataBase("./database/app_database.db");
         database.initialize();
+        new DatabaseSeeder(database, database).seed();
+
         currentUserDataAccessObject = new InMemoryCurrentUserDataAccessObject();
-        fileTruckDataAccessObject = new FileTruckDataAccessObject("locations.csv");
+        // fileTruckDataAccessObject = new FileTruckDataAccessObject("locations.csv");
+        databaseMapDataAccessObject = new DatabaseMapDataAccessObject(database);
 
         // Temporary sample data until trucks can be registered through signup
         final FoodTruck demoTruck = new FoodTruck("Food Truck 1",
@@ -203,7 +204,7 @@ public class AppBuilder {
     public AppBuilder addMapUseCase() {
         final MapOutputBoundary presenter = new MapPresenter(mapViewModel);
         final MapInputBoundary interactor = new MapInteractor(
-                fileTruckDataAccessObject,
+                databaseMapDataAccessObject,
                 presenter
         );
 
