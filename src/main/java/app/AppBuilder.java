@@ -110,7 +110,7 @@ public class AppBuilder {
 
         DatabaseSeeder seeder = new DatabaseSeeder(
                 database, database, "/food_trucks.csv");
-        seeder.clearFoodTrucks();
+//        seeder.clearFoodTrucks();
         seeder.seed();
 
         currentUserDataAccessObject = new InMemoryCurrentUserDataAccessObject();
@@ -129,7 +129,12 @@ public class AppBuilder {
         // truck shows on the map and its location can be updated
         final User demoOwner = new User(DEMO_OWNER, UserType.OWNER);
         database.newUser(demoOwner, "password");
-        database.saveFoodTruck(demoTruck, demoOwner);
+
+        if (database.getTruckByOwner(demoOwner) == null) {
+            database.saveFoodTruck(demoTruck, demoOwner);
+        }
+
+//        database.saveFoodTruck(demoTruck, demoOwner);
         ownerTruckDataAccessObject = new DatabaseOwnerTruckDataAccessObject(database, database);
     }
 
