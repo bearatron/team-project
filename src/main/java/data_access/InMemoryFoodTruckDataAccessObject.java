@@ -2,6 +2,7 @@ package data_access;
 
 import entities.FoodTruck;
 import use_case.add_menu_item.AddMenuItemDataAccessInterface;
+import use_case.remove_menu_item.RemoveMenuItemDataAccessInterface;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -9,7 +10,8 @@ import java.util.Map;
 /**
  * Stores food trucks in memory, keyed by owner username.
  */
-public class InMemoryFoodTruckDataAccessObject implements AddMenuItemDataAccessInterface {
+public class InMemoryFoodTruckDataAccessObject
+        implements AddMenuItemDataAccessInterface, RemoveMenuItemDataAccessInterface {
     private final Map<String, FoodTruck> trucksByOwner = new HashMap<>();
 
     /**

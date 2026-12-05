@@ -39,15 +39,6 @@ public class FoodTruck {
     }
 
     /**
-     * Add a MenuItem to the given menu of a FoodTruck.
-     *
-     * @param item the menu item to add
-     */
-    public void addItem(MenuItem item) {
-        menu.add(item);
-    }
-
-    /**
      * Add a review from a user to a given FoodTruck.
      *
      * @param review the review to add
@@ -159,6 +150,24 @@ public class FoodTruck {
                     "Menu item already exists: " + item.getName());
         }
         menu.add(item);
+    }
+
+    /**
+     * Removes the menu item with the given name from this food truck's menu.
+     * Names are compared case-insensitively.
+     *
+     * @param name the name of the menu item to remove
+     * @throws IllegalArgumentException if name is null or no item with that
+     *     name is on the menu
+     */
+    public void removeMenuItem(String name) {
+        if (name == null) {
+            throw new IllegalArgumentException("Menu item name cannot be null");
+        }
+        boolean removed = menu.removeIf(item -> item.getName().equalsIgnoreCase(name));
+        if (!removed) {
+            throw new IllegalArgumentException("Menu item not found: " + name);
+        }
     }
 
     /**

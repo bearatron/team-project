@@ -457,7 +457,7 @@ public class DataBase implements FoodTruckStorage, UserStorage {
         }
 
         for (MenuItem menuItem : getMenu(truckName)) {
-            foodTruck.addItem(menuItem);
+            foodTruck.addMenuItem(menuItem);
         }
 
         return foodTruck;
