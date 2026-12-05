@@ -45,8 +45,7 @@ public class AuthenticationPresenter implements LoginOutputBoundary,
     @Override
     public void prepareSuccessView() {
         viewModel.setState(null, "You are logged out.", false);
-        viewManagerModel.setState(AppViewName.LOGIN);
-        viewManagerModel.notifyViewChanged();
+        showDualPane();
     }
 
     @Override

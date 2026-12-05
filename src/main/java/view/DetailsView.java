@@ -7,8 +7,11 @@ import interface_adapter.authentication.AuthenticationViewModelListener;
 import interface_adapter.authentication.LogoutController;
 import interface_adapter.details.DetailsViewModel;
 import interface_adapter.details.DetailsViewModelListener;
+import view.components.RefreshableCard;
 
 import java.awt.*;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import javax.swing.*;
 
 /**
@@ -23,6 +26,9 @@ public class DetailsView extends JPanel implements DetailsViewModelListener,
     private final CardLayout cardLayout;
     private final JPanel cardsPanel;
     private final JPanel navigationPanel;
+    private final ButtonGroup navigationGroup = new ButtonGroup();
+    private final Map<String, JToggleButton> navigationButtons = new LinkedHashMap<>();
+    private final Map<String, JPanel> cardViews = new LinkedHashMap<>();
     private final DetailsViewModel detailsViewModel;
     private final AuthenticationViewModel authenticationViewModel;
     private final ViewManagerModel viewManagerModel;
@@ -51,14 +57,20 @@ public class DetailsView extends JPanel implements DetailsViewModelListener,
                        ViewManagerModel viewManagerModel) {
         this.cardLayout = new CardLayout();
         this.cardsPanel = new JPanel(cardLayout);
-        this.navigationPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 2));
+        this.navigationPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 4));
         this.detailsViewModel = detailsViewModel;
         this.authenticationViewModel = authenticationViewModel;
         this.viewManagerModel = viewManagerModel;
         this.detailsViewModel.addListener(this);
         setLayout(new BorderLayout());
+        setBackground(new Color(247, 248, 250));
+        cardsPanel.setOpaque(false);
+        navigationPanel.setOpaque(false);
 
         final JPanel toolbar = new JPanel(new BorderLayout());
+        toolbar.setBackground(Color.WHITE);
+        toolbar.setOpaque(true);
+        toolbar.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
         toolbar.add(navigationPanel, BorderLayout.CENTER);
         toolbar.add(accountPanel, BorderLayout.EAST);
         add(toolbar, BorderLayout.NORTH);
@@ -79,11 +91,18 @@ public class DetailsView extends JPanel implements DetailsViewModelListener,
      */
     public void addView(JPanel view, String name) {
         cardsPanel.add(view, name);
-        final JButton switchButton = new JButton(name);
+        cardViews.put(name, view);
+        final JToggleButton switchButton = new JToggleButton(navigationLabel(name));
+        switchButton.setFocusPainted(false);
+        switchButton.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
+        switchButton.setContentAreaFilled(false);
+        switchButton.setForeground(new Color(95, 102, 112));
         switchButton.addActionListener(event -> {
             detailsViewModel.getState().setCurrentViewName(name);
             detailsViewModel.notifyStateChanged();
         });
+        navigationGroup.add(switchButton);
+        navigationButtons.put(name, switchButton);
         navigationPanel.add(switchButton);
         if (detailsViewModel.getState().getCurrentViewName() == null
                 || detailsViewModel.getState().getCurrentViewName().isEmpty()) {
@@ -106,8 +125,33 @@ public class DetailsView extends JPanel implements DetailsViewModelListener,
         final String viewName = detailsViewModel.getState().getCurrentViewName();
         if (viewName != null) {
             cardLayout.show(cardsPanel, viewName);
+            final JToggleButton activeButton = navigationButtons.get(viewName);
+            if (activeButton != null) {
+                activeButton.setSelected(true);
+            }
+            navigationButtons.forEach((name, button) -> button.setForeground(name.equals(viewName)
+                    ? new Color(25, 105, 200) : new Color(95, 102, 112)));
+            final JPanel activeCard = cardViews.get(viewName);
+            if (activeCard instanceof RefreshableCard refreshableCard) {
+                refreshableCard.onShown();
+            }
         }
         updateAccountControls();
+    }
+
+    /** Switches to a details card by its registered name. */
+    public void showView(String name) {
+        if (cardViews.containsKey(name)) {
+            detailsViewModel.getState().setCurrentViewName(name);
+            detailsViewModel.notifyStateChanged();
+        }
+    }
+
+    private static String navigationLabel(String name) {
+        if (name.isEmpty()) {
+            return name;
+        }
+        return Character.toUpperCase(name.charAt(0)) + name.substring(1);
     }
 
     @Override

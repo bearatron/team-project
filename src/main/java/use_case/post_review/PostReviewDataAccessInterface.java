@@ -21,4 +21,7 @@ public interface PostReviewDataAccessInterface {
      * @param review review to store
      */
     void saveReview(String truckName, Review review);
+
+    /** Replaces the signed-in reviewer's existing review for a truck. */
+    void updateReview(String truckName, Review review);
 }

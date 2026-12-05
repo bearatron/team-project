@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import interface_adapter.details.DetailsViewModel;
 import org.junit.jupiter.api.Test;
 
-import javax.swing.JButton;
 import javax.swing.JPanel;
+import javax.swing.JToggleButton;
 
 class DetailsViewCardSwitchTest {
     @Test
@@ -23,7 +23,7 @@ class DetailsViewCardSwitchTest {
         assertTrue(truckDetails.isVisible());
         final JPanel toolbar = (JPanel) detailsView.getComponent(0);
         final JPanel navigation = (JPanel) toolbar.getComponent(0);
-        ((JButton) navigation.getComponent(1)).doClick();
+        ((JToggleButton) navigation.getComponent(1)).doClick();
 
         assertFalse(truckDetails.isVisible());
         assertTrue(postReview.isVisible());

@@ -5,12 +5,16 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import data_access.FileAccountDataAccessObject;
-import data_access.FileReviewDataAccessObject;
 import data_access.InMemoryCurrentUserDataAccessObject;
+import data_access.SqliteReviewDataAccessObject;
 import entities.Category;
 import entities.Review;
 import entities.User;
 import entities.UserType;
+import interface_adapter.AppViewName;
+import interface_adapter.ViewManagerModel;
+import interface_adapter.authentication.AuthenticationPresenter;
+import interface_adapter.authentication.AuthenticationViewModel;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import use_case.login.LoginInputData;
@@ -18,7 +22,6 @@ import use_case.login.LoginInteractor;
 import use_case.login.LoginOutputBoundary;
 import use_case.login.LoginOutputData;
 import use_case.logout.LogoutInteractor;
-import use_case.logout.LogoutOutputBoundary;
 import use_case.post_review.PostReviewInputData;
 import use_case.post_review.PostReviewInteractor;
 import use_case.post_review.PostReviewOutputBoundary;
@@ -44,7 +47,7 @@ class AuthenticationReviewWorkflowTest {
     @Test
     void accountAndReviewSurviveAProcessRestart() {
         final Path accountPath = temporaryDirectory.resolve("accounts.properties");
-        final Path reviewPath = temporaryDirectory.resolve("reviews.properties");
+        final Path reviewPath = temporaryDirectory.resolve("reviews.sqlite");
         final FileAccountDataAccessObject accounts = new FileAccountDataAccessObject(accountPath);
         final InMemoryCurrentUserDataAccessObject session =
                 new InMemoryCurrentUserDataAccessObject();
@@ -59,12 +62,16 @@ class AuthenticationReviewWorkflowTest {
 
         final RecordingReviewPresenter reviewPresenter = new RecordingReviewPresenter();
         final PostReviewInteractor postReview = new PostReviewInteractor(
-                new FileReviewDataAccessObject(reviewPath), session, reviewPresenter,
+                new SqliteReviewDataAccessObject(reviewPath), session, reviewPresenter,
                 Clock.fixed(POSTED_AT, ZoneOffset.UTC));
         postReview.execute(new PostReviewInputData("Campus Tacos", allRatings(4), "Great lunch"));
 
         assertNull(reviewPresenter.error);
         assertEquals("Campus Tacos", reviewPresenter.output.truckName());
+        postReview.execute(new PostReviewInputData("Campus Tacos", allRatings(5),
+                "Updated lunch", java.util.List.of(), true));
+        assertNull(reviewPresenter.error);
+        assertTrue(reviewPresenter.output.updated());
 
         final FileAccountDataAccessObject reopenedAccounts =
                 new FileAccountDataAccessObject(accountPath);
@@ -76,16 +83,20 @@ class AuthenticationReviewWorkflowTest {
 
         assertNull(loginPresenter.error);
         assertEquals(new User("sam", UserType.REVIEWER), reopenedSession.getCurrentUser());
-        final Review savedReview = new FileReviewDataAccessObject(reviewPath)
+        final Review savedReview = new SqliteReviewDataAccessObject(reviewPath)
                 .findReviews("Campus Tacos").get(0);
         assertEquals("sam", savedReview.getAuthorName());
-        assertEquals("Great lunch", savedReview.getText());
-        assertEquals(allRatings(4), savedReview.getRatings());
+        assertEquals("Updated lunch", savedReview.getText());
+        assertEquals(allRatings(5), savedReview.getRatings());
         assertEquals(POSTED_AT.atZone(ZoneOffset.UTC).toLocalDateTime(),
                 savedReview.getTimePosted());
 
-        new LogoutInteractor(reopenedSession, new RecordingLogoutPresenter()).execute();
+        final ViewManagerModel navigation = new ViewManagerModel();
+        final AuthenticationPresenter logoutPresenter = new AuthenticationPresenter(
+                new AuthenticationViewModel(), navigation);
+        new LogoutInteractor(reopenedSession, logoutPresenter).execute();
         assertNull(reopenedSession.getCurrentUser());
+        assertEquals(AppViewName.DUAL_PANE, navigation.getCurrentViewName());
     }
 
     @Test
@@ -185,10 +196,4 @@ class AuthenticationReviewWorkflowTest {
         }
     }
 
-    private static final class RecordingLogoutPresenter implements LogoutOutputBoundary {
-        @Override
-        public void prepareSuccessView() {
-            // The session is asserted in the test after this callback.
-        }
-    }
 }

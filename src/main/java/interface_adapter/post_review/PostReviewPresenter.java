@@ -19,7 +19,8 @@ public class PostReviewPresenter implements PostReviewOutputBoundary {
     @Override
     public void prepareSuccessView(PostReviewOutputData outputData) {
         final PostReviewState state = viewModel.getState();
-        state.setMessage("Your review for " + outputData.truckName() + " was saved.");
+        final String action = outputData.updated() ? "updated" : "saved";
+        state.setMessage("Your review for " + outputData.truckName() + " was " + action + ".");
         state.setError(false);
         viewModel.notifyStateChanged();
     }

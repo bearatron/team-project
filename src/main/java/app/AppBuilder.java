@@ -5,6 +5,7 @@ import data_access.FileReviewDataAccessObject;
 import data_access.FileTruckDataAccessObject;
 import data_access.InMemoryCurrentUserDataAccessObject;
 import data_access.InMemoryFoodTruckDataAccessObject;
+import data_access.SqliteReviewDataAccessObject;
 import entities.FoodTruck;
 import entities.Location;
 import interface_adapter.AppViewName;
@@ -20,6 +21,9 @@ import interface_adapter.map.*;
 import interface_adapter.post_review.PostReviewController;
 import interface_adapter.post_review.PostReviewPresenter;
 import interface_adapter.post_review.PostReviewViewModel;
+import interface_adapter.reviews.ReviewBrowserController;
+import interface_adapter.reviews.ReviewBrowserPresenter;
+import interface_adapter.reviews.ReviewBrowserViewModel;
 import interface_adapter.test.TestViewModel;
 import use_case.add_menu_item.*;
 import use_case.login.LoginInteractor;
@@ -27,12 +31,15 @@ import use_case.logout.LogoutInteractor;
 import use_case.map.*;
 import use_case.post_review.PostReviewInteractor;
 import use_case.signup.SignUpInteractor;
+import use_case.view_reviews.ViewReviewsInteractor;
 import view.*;
 import view.map.MapView;
 
 import java.awt.*;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.stream.Stream;
 import javax.swing.*;
 
 /**
@@ -55,7 +62,7 @@ public class AppBuilder {
     private final InMemoryFoodTruckDataAccessObject foodTruckDataAccessObject =
             new InMemoryFoodTruckDataAccessObject();
     private final FileAccountDataAccessObject accountDataAccessObject;
-    private final FileReviewDataAccessObject reviewDataAccessObject;
+    private final SqliteReviewDataAccessObject reviewDataAccessObject;
     private final InMemoryCurrentUserDataAccessObject currentUserDataAccessObject =
             new InMemoryCurrentUserDataAccessObject();
 
@@ -83,6 +90,9 @@ public class AppBuilder {
     private PostReviewViewModel postReviewViewModel;
     private PostReviewView postReviewView;
 
+    private ReviewBrowserViewModel reviewBrowserViewModel;
+    private ReviewBrowserView reviewBrowserView;
+
     private LoginView loginView;
     private SignUpView signUpView;
 
@@ -103,8 +113,13 @@ public class AppBuilder {
                 ".food-truck-finder");
         accountDataAccessObject = new FileAccountDataAccessObject(
                 applicationData.resolve("accounts.properties"));
-        reviewDataAccessObject = new FileReviewDataAccessObject(
-                applicationData.resolve("reviews.properties"));
+        reviewDataAccessObject = new SqliteReviewDataAccessObject(
+                applicationData.resolve("reviews.sqlite"));
+        final Path legacyReviews = applicationData.resolve("reviews.properties");
+        if (Files.exists(legacyReviews)) {
+            reviewDataAccessObject.importLegacyReviews(
+                    new FileReviewDataAccessObject(legacyReviews).findAllReviews());
+        }
 
         fileTruckDataAccessObject = new FileTruckDataAccessObject("locations.csv");
 
@@ -137,6 +152,15 @@ public class AppBuilder {
         return this;
     }
 
+    /** Adds a guest-accessible card for browsing saved reviews. */
+    public AppBuilder addReviewBrowserView() {
+        reviewBrowserViewModel = new ReviewBrowserViewModel();
+        reviewBrowserView = new ReviewBrowserView(reviewBrowserViewModel,
+                authenticationViewModel, getTruckNames());
+        detailsView.addView(reviewBrowserView, ReviewBrowserViewModel.VIEW_NAME);
+        return this;
+    }
+
     /**
      * Adds the post-review card to the details panel.
      *
@@ -144,12 +168,25 @@ public class AppBuilder {
      */
     public AppBuilder addPostReviewView() {
         postReviewViewModel = new PostReviewViewModel();
-        final List<String> truckNames = fileTruckDataAccessObject.getAllTruckMapInfo().stream()
-                .map(TruckMapInfo::name).distinct().toList();
+        final List<String> truckNames = getTruckNames();
         postReviewView = new PostReviewView(postReviewViewModel, truckNames);
         detailsView.addView(postReviewView, PostReviewViewModel.VIEW_NAME);
+        reviewBrowserView.setWriteReviewAction(truckName -> {
+            postReviewView.prepareForNewReview(truckName);
+            detailsView.showView(PostReviewViewModel.VIEW_NAME);
+        });
+        reviewBrowserView.setEditReviewAction((truckName, review) -> {
+            postReviewView.prepareForEdit(truckName, review);
+            detailsView.showView(PostReviewViewModel.VIEW_NAME);
+        });
         detailsViewModel.notifyStateChanged();
         return this;
+    }
+
+    private List<String> getTruckNames() {
+        return Stream.concat(fileTruckDataAccessObject.getAllTruckMapInfo().stream()
+                        .map(TruckMapInfo::name), Stream.of("Food Truck 1"))
+                .distinct().toList();
     }
 
     /**
@@ -254,6 +291,17 @@ public class AppBuilder {
         final PostReviewInteractor interactor = new PostReviewInteractor(reviewDataAccessObject,
                 currentUserDataAccessObject, presenter);
         postReviewView.setController(new PostReviewController(interactor));
+        return this;
+    }
+
+    /** Adds the use case that loads reviews for the browse card. */
+    public AppBuilder addReviewBrowserUseCase() {
+        final ReviewBrowserPresenter presenter = new ReviewBrowserPresenter(
+                reviewBrowserViewModel);
+        final ViewReviewsInteractor interactor = new ViewReviewsInteractor(
+                reviewDataAccessObject, presenter);
+        reviewBrowserView.setController(new ReviewBrowserController(interactor));
+        reviewBrowserView.onShown();
         return this;
     }
 

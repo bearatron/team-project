@@ -3,21 +3,23 @@
 ## What changed
 
 - Added reviewer and owner sign-up, login, and logout using clean-architecture use cases.
-- Added a “Post review” card to the details panel. The card selector switches between the available details cards.
-- Reviews and account registrations are stored locally under `%USERPROFILE%\.food-truck-finder`. Account passwords are stored as salted PBKDF2 hashes. Reviews are reloaded from disk when the app starts again.
-- The review form has no photo controls, in line with the team note and the closed image-upload issue.
-- The Swing app continues to use JXMapViewer for its live OpenStreetMap map. FlatLaf and the temporary review demo UI from PR #64 are not included on this branch.
+- Added a guest-accessible “Reviews” card with rounded review cards, category averages, category sorting, and photo previews.
+- Logout returns to the map and details screen, where anyone can browse saved reviews.
+- Reviewers can post and edit their own review, rate all four categories, and attach up to five JPEG or PNG photos.
+- Review text, category scores, and image bytes are stored in SQLite. Existing reviews in the previous `reviews.properties` file are imported into the database on startup.
+- Account registrations remain under `%USERPROFILE%\.food-truck-finder`; account passwords are stored as salted PBKDF2 hashes.
+- The Swing app continues to use JXMapViewer for its live OpenStreetMap map. No additional graphics library is used.
 
-The file-backed account and review stores implement use-case data-access interfaces. That keeps the use cases independent of the storage choice while the team's shared database integration is in progress.
+The SQLite review store implements the review use-case data-access interface. This keeps review use cases independent of storage while the team's broader database integration is in progress.
 
 ## Run the application
 
-Use JDK 21. In IntelliJ, run `app.Main` from [Main.java](src/main/java/app/Main.java). The main window opens as a guest. Use “Log in / Sign up” in the details panel to create an account or sign in; after signing in as a reviewer, choose “Post review” and submit scores for all four categories.
+Use JDK 21. In IntelliJ, run `app.Main` from [Main.java](src/main/java/app/Main.java). The main window opens on the Reviews card as a guest. Select a truck to see category averages and past reviews. Use “Log in / Sign up” to sign in; reviewers can post a new review or edit their own from the review card.
 
 The local files are:
 
 - `%USERPROFILE%\.food-truck-finder\accounts.properties`
-- `%USERPROFILE%\.food-truck-finder\reviews.properties`
+- `%USERPROFILE%\.food-truck-finder\reviews.sqlite`
 
 ## Verify the code
 
@@ -28,7 +30,7 @@ mvn -B clean test
 mvn -B checkstyle:check
 ```
 
-The integration workflow test covers registration, login after reopening the account store, review persistence after reopening the review store, and logout. Run it alone with:
+The workflow test covers registration, login after reopening the account store, SQLite review persistence and editing after reopening the database, and guest navigation after logout. A separate SQLite test checks photo persistence. Run the workflow test alone with:
 
 ```powershell
 mvn -Dtest=AuthenticationReviewWorkflowTest test
