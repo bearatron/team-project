@@ -14,6 +14,9 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
+/**
+ * Review Summary via gemini.
+ */
 public class ReviewSummarizer implements SummarizeReviews {
 
     JsonMapper mapper = new JsonMapper();
@@ -34,8 +37,6 @@ public class ReviewSummarizer implements SummarizeReviews {
         objectBody.put("input", prompt);
         String requestBody = mapper.writeValueAsString(objectBody);
 
-        System.out.println(requestBody);
-
         try (HttpClient client = HttpClient.newHttpClient();) {
 
             HttpRequest request = HttpRequest.newBuilder()
@@ -49,29 +50,21 @@ public class ReviewSummarizer implements SummarizeReviews {
                 HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
                 JsonNode responseJson = mapper.readTree(response.body());
 
-                System.out.println(responseJson);
-
                 // If the request failed return nothing
                 if (response.statusCode() != 200) {
                     return null;
                 }
 
-
-
-                String summary = responseJson.path("steps")
+                return responseJson.path("steps")
                         .path(1)
                         .path("content")
                         .path(0)
                         .path("text")
                         .asString();
 
-                System.out.println(responseJson);
             } catch (InterruptedException | IOException error) {
                 throw new RuntimeException("Failed to communicate with google-gemini API", error);
             }
         }
-
-        // Failed to generate summary
-        return null;
     }
 }
