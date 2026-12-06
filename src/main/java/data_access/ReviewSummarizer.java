@@ -35,7 +35,7 @@ public class ReviewSummarizer implements SummarizeReviews {
         String prompt = promptBuilder.toString();
 
         Map<String, String> objectBody = new HashMap<>();
-        objectBody.put("model", "gemini-4-hydrogen");
+        objectBody.put("model", "gemini-3.5-flash-lite");
         objectBody.put("input", prompt);
         String requestBody = mapper.writeValueAsString(objectBody);
 

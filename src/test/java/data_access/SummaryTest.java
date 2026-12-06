@@ -7,8 +7,8 @@ import java.util.Set;
 
 public class SummaryTest {
 
-//    @Test
-//    void lookAndSeeTest() {
+    @Test
+    void lookAndSeeTest() {
 //        Set<String> reviews = new HashSet<>();
 //        reviews.add("Stopped by for a quick late-night drink. They currently have a November special offering $10 Moscow Mules, which was a nice deal! We ordered two of those along with a Mango Foxy Margarita. Overall, the service was good, the atmosphere was enjoyable, and it's great that last call is always at 2 AM. Definitely a nice spot for late-night drinks!");
 //        reviews.add("We stopped by after visiting the ROM looking for a casual place to eat with our family. The spot looks nice and upscale inside, but our experience was disappointing from start to finish.\n" +
@@ -23,6 +23,6 @@ public class SummaryTest {
 //        reviews.add("We were looking for a place to have a pint, we walked in to a karaoke night on a Tuesday, a bit loud for our liking, but weather was perfect and staff was nice enough to let us seat outside in the quiet. Luna was an excellent server, even checking on us while outside. Nice place!");
 //
 //        ReviewSummarizer summarizer = new ReviewSummarizer();
-//        summarizer.summarizeReviews(reviews);
-//    }
+//        System.out.println(summarizer.summarizeReviews(reviews));
+    }
 }
