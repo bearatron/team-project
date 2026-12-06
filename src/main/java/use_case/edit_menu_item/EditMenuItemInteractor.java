@@ -3,6 +3,7 @@ package use_case.edit_menu_item;
 import entities.FoodTruck;
 import entities.MenuItem;
 import use_case.MenuItemInputValidator;
+import use_case.SaveFailure;
 
 import java.math.BigDecimal;
 
@@ -56,7 +57,12 @@ public class EditMenuItemInteractor implements EditMenuItemInputBoundary {
             presenter.prepareFailView("An item named \"" + newName + "\" already exists.");
         } else {
             truck.updateMenuItem(item.getName(), new MenuItem(newName, description, price));
-            dataAccessObject.save(truck);
+            try {
+                dataAccessObject.save(truck);
+            } catch (RuntimeException exception) {
+                presenter.prepareFailView(SaveFailure.MESSAGE);
+                return;
+            }
             presenter.prepareSuccessView(
                     new EditMenuItemOutputData(item.getName(), newName, description, price));
         }
