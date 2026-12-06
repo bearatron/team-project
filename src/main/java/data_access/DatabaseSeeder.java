@@ -188,7 +188,7 @@ public class DatabaseSeeder {
 
             try {
                 truck.addMenuItem(new MenuItem(row.get("name"),
-                        row.getOptional("description"), row.getDecimal("price")));
+                        row.get("description"), row.getDecimal("price")));
             } catch (IllegalArgumentException | NullPointerException error) {
                 throw row.error(error.getMessage(), error);
             }
