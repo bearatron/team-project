@@ -1,9 +1,6 @@
 package app;
 
 import data_access.*;
-import entities.FoodTruck;
-import entities.Location;
-import entities.MenuItem;
 import entities.User;
 import entities.UserType;
 import interface_adapter.AppViewName;
@@ -31,8 +28,6 @@ import view.*;
 import view.map.MapView;
 
 import java.awt.*;
-import java.math.BigDecimal;
-import java.util.List;
 import javax.swing.*;
 
 /**
@@ -47,8 +42,8 @@ import javax.swing.*;
  */
 public class AppBuilder {
     static final double MAP_VIEW_SIZE = 0.5;
-    // Temporary until signup/login exist: every action runs as this owner
-    private static final String DEMO_OWNER = "owner";
+    // Temporary until login is connected: every owner action runs as this seeded owner
+    private static final String DEMO_OWNER = "blue_truck_owner";
     // The details pane's empty screen, shown when nothing else is open
     private static final String EMPTY_VIEW_NAME = "empty";
 
@@ -56,8 +51,7 @@ public class AppBuilder {
     private final DataBase database;
     private final InMemoryCurrentUserDataAccessObject currentUserDataAccessObject;
     private final DatabaseMapDataAccessObject databaseMapDataAccessObject;
-    private final InMemoryFoodTruckDataAccessObject foodTruckDataAccessObject =
-            new InMemoryFoodTruckDataAccessObject();
+    private final DatabaseFoodTruckDataAccessObject foodTruckDataAccessObject;
 
     // Root view for app
     private final ViewManagerModel viewManagerModel;
@@ -112,14 +106,11 @@ public class AppBuilder {
         currentUserDataAccessObject = new InMemoryCurrentUserDataAccessObject();
         databaseMapDataAccessObject = new DatabaseMapDataAccessObject(database);
 
-        // Temporary sample data until trucks can be registered through signup
-        final FoodTruck demoTruck = new FoodTruck("Food Truck 1",
-                new Location(43.66, -79.39), List.of("Korean"), List.of());
-        demoTruck.addMenuItem(new MenuItem("Bibimbap", "Rice bowl with vegetables and egg",
-                new BigDecimal("12.00")));
-        demoTruck.addMenuItem(new MenuItem("Tteokbokki", "Spicy rice cakes",
-                new BigDecimal("8.50")));
-        foodTruckDataAccessObject.addTruck(DEMO_OWNER, demoTruck);
+        // Temporary until login is connected: the seeded demo owner is the logged-in user,
+        // so the owner features can save their truck
+        currentUserDataAccessObject.setCurrentUser(database.loadUser(DEMO_OWNER));
+        foodTruckDataAccessObject = new DatabaseFoodTruckDataAccessObject(
+                database, database, currentUserDataAccessObject);
     }
 
     /**

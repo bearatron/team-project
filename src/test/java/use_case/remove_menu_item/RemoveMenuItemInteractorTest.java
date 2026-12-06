@@ -13,6 +13,7 @@ import java.util.List;
 import entities.Location;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import use_case.SaveFailure;
 
 import entities.FoodTruck;
 import entities.MenuItem;
@@ -98,6 +99,17 @@ class RemoveMenuItemInteractorTest {
                 List.of("Mexican"), List.of());
     }
 
+    @Test
+    void failsWithMessageWhenSaveFails() {
+        dao.failOnSave = true;
+
+        interactor.execute(new RemoveMenuItemInputData(OWNER, "Poutine"));
+
+        assertEquals(SaveFailure.MESSAGE, presenter.failMessage);
+        assertNull(presenter.successData);
+        assertNull(dao.savedTruck);
+    }
+
     /**
      * A fake DAO that holds one truck for one owner and records what was saved.
      */
@@ -105,6 +117,7 @@ class RemoveMenuItemInteractorTest {
         private final String owner;
         private final FoodTruck truck;
         private FoodTruck savedTruck;
+        private boolean failOnSave;
 
         FakeDataAccessObject(String owner, FoodTruck truck) {
             this.owner = owner;
@@ -121,6 +134,9 @@ class RemoveMenuItemInteractorTest {
 
         @Override
         public void save(FoodTruck truckToSave) {
+            if (failOnSave) {
+                throw new RuntimeException("Database access failed.");
+            }
             savedTruck = truckToSave;
         }
     }
