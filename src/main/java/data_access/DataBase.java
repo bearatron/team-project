@@ -11,6 +11,11 @@ import entities.UserType;
 import org.apache.commons.lang3.tuple.Pair;
 import org.sqlite.SQLiteConfig;
 
+import java.awt.Graphics2D;
+import java.awt.Image;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -25,11 +30,12 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.*;
+import javax.imageio.ImageIO;
 
 /**
  * SQLite database wrapper where all persisting data is stored.
  */
-public class DataBase implements FoodTruckStorage, UserStorage {
+public class DataBase implements FoodTruckStorage, UserStorage, ReviewStorage {
     private static final String SCHEMA_RESOURCE = "/schema.sql";
     private final String path;
 
@@ -89,7 +95,7 @@ public class DataBase implements FoodTruckStorage, UserStorage {
     public User getUser(String username) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
-                    "SELECT user_type FROM users WHERE username = ?"
+                    "SELECT username, user_type FROM users WHERE username = ?"
             );
             statement.setString(1, username);
             ResultSet results = statement.executeQuery();
@@ -101,7 +107,8 @@ public class DataBase implements FoodTruckStorage, UserStorage {
 
             UserType userType = UserType.values()[results.getInt("user_type")];
 
-            return new User(username, userType);
+            // use the stored username, which may differ in case from the one given
+            return new User(results.getString("username"), userType);
         }
     }
 
@@ -174,16 +181,48 @@ public class DataBase implements FoodTruckStorage, UserStorage {
         byte[] salt = new byte[16];
         random.nextBytes(salt);
 
+        String saltStr = Base64.getEncoder().encodeToString(salt);
+        String hashStr = hashWithSalt(password, salt);
+        return Pair.of(hashStr, saltStr);
+    }
+
+    private String hashWithSalt(String password, byte[] salt) {
         try {
             MessageDigest messageDigest = MessageDigest.getInstance("SHA-256");
             messageDigest.update(salt);
             byte[] hash = messageDigest.digest(password.getBytes());
-
-            String saltStr = Base64.getEncoder().encodeToString(salt);
-            String hashStr = Base64.getEncoder().encodeToString(hash);
-            return Pair.of(hashStr, saltStr);
+            return Base64.getEncoder().encodeToString(hash);
         } catch (NoSuchAlgorithmException error) {
             throw new AssertionError("SHA-256 needed for the program");
+        }
+    }
+
+    /**
+     * Checks a password against the stored hash for the given user.
+     *
+     * @param username the user to check, matched case-insensitively
+     * @param password the password to check
+     * @return true if the user exists and the password matches, false otherwise
+     * @throws SQLException if a database access error occurs
+     */
+    public boolean verifyPassword(String username, String password) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
+            PreparedStatement statement = connection.prepareStatement(
+                    "SELECT password, salt FROM users WHERE username = ?"
+            );
+            statement.setString(1, username);
+            ResultSet results = statement.executeQuery();
+
+            // User doesn't exist
+            if (!results.next()) {
+                return false;
+            }
+
+            byte[] salt = Base64.getDecoder().decode(results.getString("salt"));
+            String storedHash = results.getString("password");
+            return MessageDigest.isEqual(
+                    storedHash.getBytes(StandardCharsets.UTF_8),
+                    hashWithSalt(password, salt).getBytes(StandardCharsets.UTF_8));
         }
     }
 
@@ -288,15 +327,13 @@ public class DataBase implements FoodTruckStorage, UserStorage {
 
     private void storeRatings(int reviewId, Map<Category, Integer> ratings) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
-            PreparedStatement statement = connection.prepareStatement(
-                    "INSERT INTO ratings (review_id, rating, category) VALUES (?, ?, ?)"
-            );
-            for (Map.Entry<Category, Integer> rating : ratings.entrySet()) {
-                statement.setInt(1, reviewId);
-                statement.setInt(2, rating.getValue());
-                statement.setString(3, rating.getKey().toString());
-                statement.executeUpdate();
-            }
+            insertReviewRatings(connection, reviewId, ratings);
+        }
+    }
+
+    private void storePhotos(int reviewId, List<Image> photos) throws SQLException {
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl())) {
+            insertReviewPhotos(connection, reviewId, photos);
         }
     }
 
@@ -327,13 +364,206 @@ public class DataBase implements FoodTruckStorage, UserStorage {
                         outAppAuthor,
                         getRatings(reviewId),
                         textReview,
-                        new ArrayList<>(),
+                        getReviewPhotos(reviewId),
                         getReply(reviewId),
                         datePosted
                 ));
             }
 
             return reviews;
+        }
+    }
+
+    @Override
+    public synchronized List<Review> findReviews(String truckName) {
+        try {
+            return List.copyOf(getTruckReviews(truckName));
+        } catch (SQLException error) {
+            throw new RuntimeException("Could not load reviews from the database.", error);
+        }
+    }
+
+    @Override
+    public synchronized void saveReview(String truckName, Review review) {
+        if (review.isImported()) {
+            throw new IllegalArgumentException("Only in-app reviews can be posted here.");
+        }
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl())) {
+            enableForeignKeys(connection);
+            connection.setAutoCommit(false);
+            try {
+                final String insert = "INSERT INTO reviews "
+                        + "(in_app_author, out_app_author, associated_truck, text_review, time_posted)"
+                        + " VALUES (?, NULL, ?, ?, ?)";
+                int reviewId;
+                try (PreparedStatement statement = connection.prepareStatement(
+                        insert, java.sql.Statement.RETURN_GENERATED_KEYS)) {
+                    statement.setString(1, review.getAuthorName());
+                    statement.setString(2, truckName);
+                    statement.setString(3, review.getText());
+                    statement.setLong(4, toEpochSeconds(review.getTimePosted()));
+                    statement.executeUpdate();
+                    try (ResultSet keys = statement.getGeneratedKeys()) {
+                        if (keys.next()) {
+                            reviewId = keys.getInt(1);
+                        } else {
+                            try (java.sql.Statement idStatement = connection.createStatement();
+                                    ResultSet id = idStatement.executeQuery(
+                                            "SELECT last_insert_rowid()")) {
+                                if (!id.next()) {
+                                    throw new SQLException("SQLite did not return a review id.");
+                                }
+                                reviewId = id.getInt(1);
+                            }
+                        }
+                    }
+                }
+                insertReviewRatings(connection, reviewId, review.getRatings());
+                insertReviewPhotos(connection, reviewId, review.getPhotos());
+                connection.commit();
+            } catch (SQLException error) {
+                connection.rollback();
+                throw error;
+            }
+        } catch (SQLException error) {
+            throw new RuntimeException("Could not save the review to the database.", error);
+        }
+    }
+
+    @Override
+    public synchronized void updateReview(String truckName, Review review) {
+        if (review.isImported()) {
+            throw new IllegalArgumentException("Imported reviews cannot be edited.");
+        }
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl())) {
+            enableForeignKeys(connection);
+            connection.setAutoCommit(false);
+            try {
+                final int reviewId = findInAppReviewId(connection, truckName,
+                        review.getAuthorName());
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "UPDATE reviews SET text_review = ? WHERE id = ?")) {
+                    statement.setString(1, review.getText());
+                    statement.setInt(2, reviewId);
+                    statement.executeUpdate();
+                }
+                for (String table : List.of("ratings", "photos")) {
+                    try (PreparedStatement statement = connection.prepareStatement(
+                            "DELETE FROM " + table + " WHERE review_id = ?")) {
+                        statement.setInt(1, reviewId);
+                        statement.executeUpdate();
+                    }
+                }
+                insertReviewRatings(connection, reviewId, review.getRatings());
+                insertReviewPhotos(connection, reviewId, review.getPhotos());
+                connection.commit();
+            } catch (SQLException error) {
+                connection.rollback();
+                throw error;
+            }
+        } catch (SQLException error) {
+            throw new RuntimeException("Could not update the review in the database.", error);
+        }
+    }
+
+    private List<Image> getReviewPhotos(int reviewId) throws SQLException {
+        final List<Image> photos = new ArrayList<>();
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl());
+                PreparedStatement statement = connection.prepareStatement(
+                        "SELECT photo FROM photos WHERE review_id = ? ORDER BY id")) {
+            statement.setInt(1, reviewId);
+            try (ResultSet results = statement.executeQuery()) {
+                while (results.next()) {
+                    try {
+                        final Image photo = ImageIO.read(
+                                new ByteArrayInputStream(results.getBytes("photo")));
+                        if (photo == null) {
+                            throw new SQLException("A stored review photo is not a valid image.");
+                        }
+                        photos.add(photo);
+                    } catch (IOException error) {
+                        throw new SQLException("Could not decode a stored review photo.", error);
+                    }
+                }
+            }
+        }
+        return List.copyOf(photos);
+    }
+
+    private static void insertReviewRatings(Connection connection, int reviewId,
+                                            Map<Category, Integer> ratings) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "INSERT INTO ratings (review_id, rating, category) VALUES (?, ?, ?)")) {
+            for (Map.Entry<Category, Integer> rating : ratings.entrySet()) {
+                statement.setInt(1, reviewId);
+                statement.setInt(2, rating.getValue());
+                statement.setString(3, rating.getKey().name());
+                statement.addBatch();
+            }
+            statement.executeBatch();
+        }
+    }
+
+    private static void insertReviewPhotos(Connection connection, int reviewId,
+                                           List<Image> photos) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "INSERT INTO photos (review_id, photo) VALUES (?, ?)")) {
+            for (Image photo : photos) {
+                statement.setInt(1, reviewId);
+                statement.setBytes(2, encodePhoto(photo));
+                statement.addBatch();
+            }
+            statement.executeBatch();
+        }
+    }
+
+    private static byte[] encodePhoto(Image image) throws SQLException {
+        final BufferedImage bufferedImage;
+        if (image instanceof BufferedImage existing) {
+            bufferedImage = existing;
+        } else {
+            bufferedImage = new BufferedImage(image.getWidth(null), image.getHeight(null),
+                    BufferedImage.TYPE_INT_ARGB);
+            final Graphics2D graphics = bufferedImage.createGraphics();
+            try {
+                graphics.drawImage(image, 0, 0, null);
+            } finally {
+                graphics.dispose();
+            }
+        }
+        try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            if (!ImageIO.write(bufferedImage, "png", output)) {
+                throw new SQLException("PNG encoding is unavailable.");
+            }
+            return output.toByteArray();
+        } catch (IOException error) {
+            throw new SQLException("Could not encode a review photo.", error);
+        }
+    }
+
+    private static int findInAppReviewId(Connection connection, String truckName,
+                                         String authorName) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT id FROM reviews WHERE associated_truck = ? AND in_app_author = ? "
+                        + "ORDER BY id DESC LIMIT 1")) {
+            statement.setString(1, truckName);
+            statement.setString(2, authorName);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new SQLException("The review to edit was not found.");
+                }
+                return result.getInt("id");
+            }
+        }
+    }
+
+    private static long toEpochSeconds(LocalDateTime time) {
+        return time.atZone(ZoneId.systemDefault()).toEpochSecond();
+    }
+
+    private static void enableForeignKeys(Connection connection) throws SQLException {
+        try (java.sql.Statement statement = connection.createStatement()) {
+            statement.execute("PRAGMA foreign_keys = ON");
         }
     }
 
@@ -369,6 +599,7 @@ public class DataBase implements FoodTruckStorage, UserStorage {
                     if (review.getReply() != null) {
                         storeReply(reviewId, review.getReply());
                     }
+                    storePhotos(reviewId, review.getPhotos());
                 }
             }
         }
@@ -457,7 +688,7 @@ public class DataBase implements FoodTruckStorage, UserStorage {
         }
 
         for (MenuItem menuItem : getMenu(truckName)) {
-            foodTruck.addItem(menuItem);
+            foodTruck.addMenuItem(menuItem);
         }
 
         return foodTruck;
@@ -578,6 +809,15 @@ public class DataBase implements FoodTruckStorage, UserStorage {
     public User loadUser(String username) {
         try {
             return getUser(username);
+        } catch (SQLException error) {
+            throw new RuntimeException("Database access failed.", error);
+        }
+    }
+
+    @Override
+    public boolean checkPassword(String username, String password) {
+        try {
+            return verifyPassword(username, password);
         } catch (SQLException error) {
             throw new RuntimeException("Database access failed.", error);
         }

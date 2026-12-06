@@ -1,8 +1,6 @@
 package view;
 
 import entities.UserType;
-import interface_adapter.AppViewName;
-import interface_adapter.ViewManagerModel;
 import interface_adapter.authentication.AuthenticationViewModel;
 import interface_adapter.authentication.AuthenticationViewModelListener;
 import interface_adapter.authentication.SignUpController;
@@ -23,24 +21,21 @@ import javax.swing.JTextField;
 /** A Swing form for creating an account. */
 public class SignUpView extends JPanel implements AuthenticationViewModelListener {
     private final AuthenticationViewModel authenticationViewModel;
-    private final ViewManagerModel viewManagerModel;
     private final AuthenticationFormPanel formPanel;
     private final JTextField usernameField = new JTextField();
     private final JPasswordField passwordField = new JPasswordField();
     private final JPasswordField repeatedPasswordField = new JPasswordField();
     private final JComboBox<UserType> userTypeField = new JComboBox<>(UserType.values());
     private SignUpController controller;
+    private Runnable closeAction = () -> { };
 
     /**
      * Creates the registration form.
      *
      * @param authenticationViewModel shared session and message state
-     * @param viewManagerModel top-level navigation
      */
-    public SignUpView(AuthenticationViewModel authenticationViewModel,
-                      ViewManagerModel viewManagerModel) {
+    public SignUpView(AuthenticationViewModel authenticationViewModel) {
         this.authenticationViewModel = authenticationViewModel;
-        this.viewManagerModel = viewManagerModel;
         this.formPanel = new AuthenticationFormPanel("Create your account",
                 "Join the community and help others find great food.");
         authenticationViewModel.addListener(this);
@@ -69,13 +64,9 @@ public class SignUpView extends JPanel implements AuthenticationViewModelListene
         createButton.addActionListener(event -> signUp());
         formPanel.setPrimaryAction(createButton);
 
-        final JButton loginButton = new PillActionButton("Back to log in", false);
-        loginButton.addActionListener(event -> showView(AppViewName.LOGIN));
-        formPanel.addSecondaryAction(loginButton);
-
-        final JButton guestButton = new PillActionButton("Continue as guest", false);
-        guestButton.addActionListener(event -> showView(AppViewName.DUAL_PANE));
-        formPanel.addSecondaryAction(guestButton);
+        final JButton cancelButton = new PillActionButton("Cancel", false);
+        cancelButton.addActionListener(event -> closeAction.run());
+        formPanel.addSecondaryAction(cancelButton);
 
         setLayout(new BorderLayout());
         add(formPanel, BorderLayout.CENTER);
@@ -90,6 +81,11 @@ public class SignUpView extends JPanel implements AuthenticationViewModelListene
         controller = signUpController;
     }
 
+    /** Sets the action that closes the account creation popup. */
+    public void setCloseAction(Runnable action) {
+        closeAction = action;
+    }
+
     private void signUp() {
         if (controller != null) {
             controller.execute(usernameField.getText(), new String(passwordField.getPassword()),
@@ -100,14 +96,12 @@ public class SignUpView extends JPanel implements AuthenticationViewModelListene
         }
     }
 
-    private void showView(AppViewName viewName) {
-        viewManagerModel.setState(viewName);
-        viewManagerModel.notifyViewChanged();
-    }
-
     @Override
     public void authenticationChanged() {
         formPanel.setMessage(authenticationViewModel.getMessage(),
                 authenticationViewModel.isError());
+        if (authenticationViewModel.getCurrentUser() != null) {
+            closeAction.run();
+        }
     }
 }

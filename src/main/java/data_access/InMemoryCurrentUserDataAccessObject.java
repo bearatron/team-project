@@ -22,12 +22,7 @@ public class InMemoryCurrentUserDataAccessObject implements CurrentUserDataAcces
         this.currentUser = null;
     }
 
-    /**
-     * Sets the user who is currently logged in.
-     *
-     * @param user the user who logged in, or {@code null} to record that no
-     *     user is logged in
-     */
+    @Override
     public void setCurrentUser(User user) {
         this.currentUser = user;
     }

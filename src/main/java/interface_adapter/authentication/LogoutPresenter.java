@@ -1,30 +1,29 @@
 package interface_adapter.authentication;
 
-import interface_adapter.AppViewName;
-import interface_adapter.ViewManagerModel;
+import interface_adapter.top_bar.TopBarViewModel;
 import use_case.logout.LogoutOutputBoundary;
 
 /** Presents a cleared session after logout. */
 public class LogoutPresenter implements LogoutOutputBoundary {
     private final AuthenticationViewModel viewModel;
-    private final ViewManagerModel viewManagerModel;
+    private final TopBarViewModel topBarViewModel;
 
     /**
      * Creates the presenter.
      *
      * @param viewModel shared authentication state
-     * @param viewManagerModel top-level navigation state
+     * @param topBarViewModel top-bar account state
      */
     public LogoutPresenter(AuthenticationViewModel viewModel,
-                           ViewManagerModel viewManagerModel) {
+                           TopBarViewModel topBarViewModel) {
         this.viewModel = viewModel;
-        this.viewManagerModel = viewManagerModel;
+        this.topBarViewModel = topBarViewModel;
     }
 
     @Override
     public void prepareSuccessView() {
         viewModel.setState(null, "You are logged out.", false);
-        viewManagerModel.setState(AppViewName.DUAL_PANE);
-        viewManagerModel.notifyViewChanged();
+        topBarViewModel.getState().resetUser();
+        topBarViewModel.notifyUserChanged();
     }
 }

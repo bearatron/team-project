@@ -5,7 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import data_access.FileAccountDataAccessObject;
+import data_access.DataBase;
+import data_access.DatabaseLoginDataAccessObject;
 import data_access.InMemoryCurrentUserDataAccessObject;
 import entities.User;
 import entities.UserType;
@@ -19,8 +20,7 @@ class SignUpInteractorTest {
 
     @Test
     void createsAnAccountAndStartsTheSession() {
-        final FileAccountDataAccessObject accounts = new FileAccountDataAccessObject(
-                temporaryDirectory.resolve("accounts.properties"));
+        final DatabaseLoginDataAccessObject accounts = createAccounts("created.db");
         final InMemoryCurrentUserDataAccessObject session =
                 new InMemoryCurrentUserDataAccessObject();
         final RecordingPresenter presenter = new RecordingPresenter();
@@ -32,13 +32,13 @@ class SignUpInteractorTest {
         assertEquals(user, session.getCurrentUser());
         assertEquals(user, presenter.output.user());
         assertTrue(accounts.passwordMatches("sam", "password-123"));
+        assertEquals(user, accounts.findUser("sam"));
         assertNull(presenter.error);
     }
 
     @Test
     void mismatchedPasswordsDoNotCreateAnAccount() {
-        final FileAccountDataAccessObject accounts = new FileAccountDataAccessObject(
-                temporaryDirectory.resolve("accounts.properties"));
+        final DatabaseLoginDataAccessObject accounts = createAccounts("mismatch.db");
         final InMemoryCurrentUserDataAccessObject session =
                 new InMemoryCurrentUserDataAccessObject();
         final RecordingPresenter presenter = new RecordingPresenter();
@@ -50,6 +50,12 @@ class SignUpInteractorTest {
         assertNull(session.getCurrentUser());
         assertEquals("Passwords do not match.", presenter.error);
         assertNull(presenter.output);
+    }
+
+    private DatabaseLoginDataAccessObject createAccounts(String fileName) {
+        final DataBase database = new DataBase(temporaryDirectory.resolve(fileName).toString());
+        database.initialize();
+        return new DatabaseLoginDataAccessObject(database);
     }
 
     private static final class RecordingPresenter implements SignUpOutputBoundary {

@@ -20,6 +20,7 @@ import javax.swing.JToggleButton;
 public class DetailsView extends JPanel implements DetailsViewModelListener {
     private final CardLayout cardLayout;
     private final JPanel cardsPanel;
+    private final JPanel toolbar;
     private final SegmentedNavigationPanel navigationPanel;
     private final ButtonGroup navigationGroup = new ButtonGroup();
     private final Map<String, JToggleButton> navigationButtons = new LinkedHashMap<>();
@@ -38,7 +39,7 @@ public class DetailsView extends JPanel implements DetailsViewModelListener {
         this.detailsViewModel = detailsViewModel;
         detailsViewModel.addListener(this);
         setLayout(new BorderLayout());
-        final JPanel toolbar = new JPanel(new BorderLayout());
+        this.toolbar = new JPanel(new BorderLayout());
         toolbar.setBackground(Color.WHITE);
         toolbar.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(232, 235, 240)),
@@ -47,6 +48,13 @@ public class DetailsView extends JPanel implements DetailsViewModelListener {
         toolbar.add(navigationPanel, BorderLayout.CENTER);
         add(toolbar, BorderLayout.NORTH);
         add(cardsPanel, BorderLayout.CENTER);
+    }
+
+    /** Adds the account bar above the segmented card navigation. */
+    public void addTopBarView(TopBarView topBarView) {
+        toolbar.add(topBarView, BorderLayout.NORTH);
+        revalidate();
+        repaint();
     }
 
     /**
@@ -92,6 +100,8 @@ public class DetailsView extends JPanel implements DetailsViewModelListener {
         final JToggleButton button = navigationButtons.get(name);
         if (button != null) {
             button.setSelected(true);
+        } else {
+            navigationGroup.clearSelection();
         }
     }
 
@@ -103,6 +113,8 @@ public class DetailsView extends JPanel implements DetailsViewModelListener {
             final JToggleButton button = navigationButtons.get(name);
             if (button != null) {
                 button.setSelected(true);
+            } else {
+                navigationGroup.clearSelection();
             }
             final JPanel card = cardViews.get(name);
             if (card instanceof RefreshableCard refreshableCard) {

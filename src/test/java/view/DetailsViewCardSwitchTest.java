@@ -3,7 +3,10 @@ package view;
 import interface_adapter.details.DetailsViewModel;
 import org.junit.jupiter.api.Test;
 
+import java.awt.Component;
+import java.awt.Container;
 import javax.swing.JPanel;
+import javax.swing.JToggleButton;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -29,8 +32,19 @@ class DetailsViewCardSwitchTest {
         detailsView.showView("reviews");
         assertTrue(reviews.isVisible());
         assertFalse(postReview.isVisible());
-        final JPanel toolbar = (JPanel) detailsView.getComponent(0);
-        final JPanel navigation = (JPanel) toolbar.getComponent(0);
-        assertEquals(2, navigation.getComponentCount());
+        assertEquals(2, countNavigationButtons(detailsView));
+    }
+
+    private static int countNavigationButtons(Container container) {
+        int count = 0;
+        for (Component component : container.getComponents()) {
+            if (component instanceof JToggleButton) {
+                count++;
+            }
+            if (component instanceof Container nested) {
+                count += countNavigationButtons(nested);
+            }
+        }
+        return count;
     }
 }
