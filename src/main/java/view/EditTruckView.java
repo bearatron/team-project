@@ -22,7 +22,7 @@ import javax.swing.JSeparator;
  */
 public class EditTruckView extends JPanel {
 
-    /** The name this view is registered under in the details' pane. */
+    /** The name this view is registered under in the details pane. */
     public static final String VIEW_NAME = "edit my truck";
 
     private static final int PADDING = 16;

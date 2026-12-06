@@ -306,7 +306,6 @@ public class AppBuilder {
             }
         });
         editTruckView.setOnDone(() -> showDetailsScreen(viewBeforeEditTruck));
-        editTruckView.setOnDone(() -> showDetailsScreen(viewBeforeEditTruck));
         return this;
     }
 
@@ -335,7 +334,7 @@ public class AppBuilder {
     }
 
     /**
-     * Shows the given screen in the details' pane.
+     * Shows the given screen in the details pane.
      *
      * @param viewName the name the screen was added under
      */
