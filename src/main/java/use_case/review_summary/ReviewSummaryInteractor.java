@@ -4,10 +4,7 @@ import entities.FoodTruck;
 import entities.Review;
 import use_case.FoodTruckStorage;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 /**
  * The interactor for the Review Summary use case.
@@ -26,6 +23,10 @@ public class ReviewSummaryInteractor implements ReviewSummaryInputBoundary {
     public ReviewSummaryInteractor(FoodTruckStorage truckStorage,
                                  SummarizeReviews summarizer,
                                  ReviewSummaryOutBoundary presenter) {
+        Objects.requireNonNull(truckStorage);
+        Objects.requireNonNull(summarizer);
+        Objects.requireNonNull(presenter);
+
         this.truckStorage = truckStorage;
         this.summarizer = summarizer;
         this.presenter = presenter;
@@ -36,6 +37,10 @@ public class ReviewSummaryInteractor implements ReviewSummaryInputBoundary {
         FoodTruck truck = truckStorage.loadFoodTruck(inputData.getTruckName());
 
         List<Review> reviews = truck.getReviews();
+
+        if (reviews.isEmpty()) {
+            return;
+        }
 
         Set<String> textualReviews = new HashSet<>();
         for (Review review : reviews) {
