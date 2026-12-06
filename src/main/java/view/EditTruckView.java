@@ -68,8 +68,6 @@ public class EditTruckView extends JPanel {
         content.add(locationFormView);
         content.add(new JSeparator());
         content.add(FormRows.centeredRow(menuTitle));
-        content.add(new JSeparator());
-        content.add(FormRows.centeredRow(menuTitle));
         content.add(manageMenuView);
 
         setLayout(new BorderLayout());
