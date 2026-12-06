@@ -53,6 +53,8 @@ public class AppBuilder {
     static final double MAP_VIEW_SIZE = 0.5;
     // Temporary until signup/login exist: every action runs as this owner
     private static final String DEMO_OWNER = "owner";
+    // The details pane's empty screen, shown when nothing else is open
+    private static final String EMPTY_VIEW_NAME = "empty";
 
     // DAOs
     private final DataBase database;
@@ -88,6 +90,9 @@ public class AppBuilder {
     private CuisineFormViewModel cuisineFormViewModel;
     private CuisineFormView cuisineFormView;
     private EditTruckView editTruckView;
+
+    /** The details screen that was showing when the owner opened Edit my truck. */
+    private String viewBeforeEditTruck = EMPTY_VIEW_NAME;
 
     /**
      * Creates a new AppBuilder.
@@ -148,8 +153,9 @@ public class AppBuilder {
         detailsViewModel = new DetailsViewModel();
         detailsView = new DetailsView(detailsViewModel);
 
-        detailsViewModel.getState().setCurrentViewName("");
-        detailsViewModel.notifyStateChanged();
+        // An empty screen, shown at startup and whenever no other screen is open
+        detailsView.addView(new JPanel(), EMPTY_VIEW_NAME);
+        showDetailsScreen(EMPTY_VIEW_NAME);
         return this;
     }
 
@@ -177,6 +183,8 @@ public class AppBuilder {
         topBarView.setLogoutAction(() -> {
             topBarViewModel.getState().resetUser();
             topBarViewModel.notifyUserChanged();
+            // Leave any owner-only screen, such as Edit my truck
+            showDetailsScreen(EMPTY_VIEW_NAME);
         });
 
         return this;
@@ -272,7 +280,9 @@ public class AppBuilder {
     /**
      * Adds the owner's Edit my truck screen to the details pane: the Edit
      * Details section on top and the Manage Menu view below it.
-     * Must be called after {@link #addManageMenuView()}.
+     * The top bar's Edit my truck button opens it, and its Done button returns
+     * to the screen that was open before.
+     * Must be called after {@link #addTopBarView()} and {@link #addManageMenuView()}.
      *
      * @return this builder
      */
@@ -281,12 +291,19 @@ public class AppBuilder {
         cuisineFormView = new CuisineFormView(cuisineFormViewModel);
         cuisineFormView.setUsername(DEMO_OWNER);
 
-        editTruckView = new EditTruckView(cuisineFormView, manageMenuView, manageMenuViewModel);
+        editTruckView = new EditTruckView(cuisineFormView, manageMenuView, manageMenuViewModel,
+                detailsViewModel);
         detailsView.addView(editTruckView, EditTruckView.VIEW_NAME);
 
-        // Temporary until there is navigation: show this screen in the details pane
-        detailsViewModel.getState().setCurrentViewName(EditTruckView.VIEW_NAME);
-        detailsViewModel.notifyStateChanged();
+        // The top bar's Edit my truck button opens this screen; Done goes back
+        topBarView.setEditTruckAction(() -> {
+            final String currentView = detailsViewModel.getState().getCurrentViewName();
+            if (!EditTruckView.VIEW_NAME.equals(currentView)) {
+                viewBeforeEditTruck = currentView;
+            }
+            showDetailsScreen(EditTruckView.VIEW_NAME);
+        });
+        editTruckView.setOnDone(() -> showDetailsScreen(viewBeforeEditTruck));
         return this;
     }
 
@@ -314,6 +331,16 @@ public class AppBuilder {
 
         editTruckView.loadTruck();
         return this;
+    }
+
+    /**
+     * Shows the given screen in the details pane.
+     *
+     * @param viewName the name the screen was added under
+     */
+    private void showDetailsScreen(String viewName) {
+        detailsViewModel.getState().setCurrentViewName(viewName);
+        detailsViewModel.notifyStateChanged();
     }
 
     /**
