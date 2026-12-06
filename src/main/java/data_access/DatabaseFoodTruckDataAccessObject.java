@@ -66,9 +66,17 @@ public class DatabaseFoodTruckDataAccessObject
     @Override
     public void save(FoodTruck truck) {
         final User owner = currentUser.getCurrentUser();
-        if (owner == null || !truckStorage.saveFoodTruck(truck, owner)) {
+        if (!ownsTruck(owner, truck) || !truckStorage.saveFoodTruck(truck, owner)) {
             throw new IllegalStateException(
                     "The truck can only be saved by its logged-in owner.");
         }
+    }
+
+    private boolean ownsTruck(User user, FoodTruck truck) {
+        if (user == null) {
+            return false;
+        }
+        final FoodTruck usersTruck = truckStorage.getTruckByOwner(user);
+        return usersTruck != null && usersTruck.getName().equalsIgnoreCase(truck.getName());
     }
 }
