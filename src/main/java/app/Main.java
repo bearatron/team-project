@@ -17,14 +17,16 @@ public class Main {
 
         // add additional builder method calls when use cases are implemented
         JFrame application = appBuilder
-                .testDatabase()
                 .addLoginView()
                 .addMapView()
                 .addDetailsView()
-                .addAddMenuItemView()
+                .addTopBarView()
                 .addMapUseCase()
-                .addAddMenuItemUseCase()
                 .addLoginUseCase()
+                .addManageMenuView()
+                .addManageMenuUseCases()
+                .addEditTruckView()
+                .addCuisineUseCases()
                 .build();
 
         application.pack();
