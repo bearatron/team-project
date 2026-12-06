@@ -9,10 +9,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.awt.Image;
 import java.awt.image.BufferedImage;
 import java.time.LocalDateTime;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -46,8 +44,8 @@ class ReviewTest {
     }
 
     private Review inApp() {
-        return Review.fromInApp(author, ratings(Category.OVERALL, 5, Category.SERVICE, 4,
-                Category.FOOD_QUALITY, 5, Category.VALUE_FOR_MONEY, 3),
+        return Review.fromInApp(author, ratings(Category.OVERALL, 5,
+                        Category.SERVICE, 4, Category.FOOD_QUALITY, 5, Category.VALUE_FOR_MONEY, 3),
                 "Great tacos", List.of(photo), POSTED);
     }
 
@@ -89,7 +87,8 @@ class ReviewTest {
     @Test
     void publicConstructorRestoresAReviewWithAReply() {
         Reply reply = new Reply("Thanks!", LATER);
-        Review review = new Review(author, null, allCategories(5), null, null, reply, POSTED);
+        Review review = new Review (author, null, allCategories(5),
+                null, null, reply, POSTED);
 
         assertEquals(reply, review.getReply());
         assertFalse(review.isImported());
@@ -97,7 +96,8 @@ class ReviewTest {
 
     @Test
     void textAndPhotosAreOptional() {
-        Review review = Review.fromInApp(author, allCategories(3), null, null, POSTED);
+        Review review = Review.fromInApp(author, allCategories(3),
+                null, null, POSTED);
 
         assertNull(review.getText());
         assertTrue(review.getPhotos().isEmpty());
@@ -180,9 +180,11 @@ class ReviewTest {
         assertThrows(IllegalArgumentException.class,
                 () -> Review.fromGoogleMaps(" ", valid, null, null, POSTED));
         assertThrows(IllegalArgumentException.class,
-                () -> new Review(author, "Sam", valid, null, null, null, POSTED));
+                () -> new Review(author, "Sam", valid, null,
+                        null, null, POSTED));
         assertThrows(IllegalArgumentException.class,
-                () -> new Review(null, null, valid, null, null, null, POSTED));
+                () -> new Review(null, null, valid, null,
+                        null, null, POSTED));
     }
 
     @Test
@@ -244,8 +246,8 @@ class ReviewTest {
 
     @Test
     void restoredReplyCannotBeReplacedEither() {
-        Review review = new Review(author, null, allCategories(5), null, null,
-                new Reply("Thanks!", LATER), POSTED);
+        Review review = new Review(author, null, allCategories(5),
+                null, null, new Reply("Thanks!", LATER), POSTED);
 
         assertThrows(IllegalStateException.class,
                 () -> review.setReply(new Reply("Changed", LATER.plusMinutes(5))));
