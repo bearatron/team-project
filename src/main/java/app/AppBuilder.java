@@ -1,9 +1,6 @@
 package app;
 
-import data_access.DataBase;
-import data_access.FileTruckDataAccessObject;
-import data_access.InMemoryCurrentUserDataAccessObject;
-import data_access.InMemoryFoodTruckDataAccessObject;
+import data_access.*;
 import entities.FoodTruck;
 import entities.Location;
 import entities.MenuItem;
@@ -20,7 +17,6 @@ import interface_adapter.manage_menu.ManageMenuViewModel;
 import interface_adapter.map.*;
 import interface_adapter.remove_menu_item.*;
 import interface_adapter.test.TestViewModel;
-import interface_adapter.top_bar.TopBarState;
 import interface_adapter.top_bar.TopBarViewModel;
 import interface_adapter.view_owner_cuisine.*;
 import interface_adapter.view_owner_menu.*;
@@ -57,7 +53,7 @@ public class AppBuilder {
     // DAOs
     private final DataBase database;
     private final InMemoryCurrentUserDataAccessObject currentUserDataAccessObject;
-    final FileTruckDataAccessObject fileTruckDataAccessObject;
+    private final DatabaseMapDataAccessObject databaseMapDataAccessObject;
     private final InMemoryFoodTruckDataAccessObject foodTruckDataAccessObject =
             new InMemoryFoodTruckDataAccessObject();
 
@@ -102,8 +98,14 @@ public class AppBuilder {
 
         database = new DataBase("./database/app_database.db");
         database.initialize();
+
+        DatabaseSeeder seeder = new DatabaseSeeder(
+                database, database, "/food_trucks.csv");
+        // seeder.clearFoodTrucks();
+        seeder.seed();
+
         currentUserDataAccessObject = new InMemoryCurrentUserDataAccessObject();
-        fileTruckDataAccessObject = new FileTruckDataAccessObject("locations.csv");
+        databaseMapDataAccessObject = new DatabaseMapDataAccessObject(database);
 
         // Temporary sample data until trucks can be registered through signup
         final FoodTruck demoTruck = new FoodTruck("Food Truck 1",
@@ -203,7 +205,7 @@ public class AppBuilder {
     public AppBuilder addMapUseCase() {
         final MapOutputBoundary presenter = new MapPresenter(mapViewModel);
         final MapInputBoundary interactor = new MapInteractor(
-                fileTruckDataAccessObject,
+                databaseMapDataAccessObject,
                 presenter
         );
 
