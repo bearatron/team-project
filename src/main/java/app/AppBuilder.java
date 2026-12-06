@@ -1,16 +1,7 @@
 package app;
 
-import data_access.DataBase;
-import data_access.FileTruckDataAccessObject;
-import data_access.InMemoryCurrentUserDataAccessObject;
-import data_access.InMemoryFoodTruckDataAccessObject;
-import entities.*;
 import data_access.*;
-import entities.FoodTruck;
-import entities.Location;
-import entities.MenuItem;
-import entities.User;
-import entities.UserType;
+import entities.*;
 import interface_adapter.AppViewName;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_menu_item.AddMenuItemController;
@@ -97,6 +88,7 @@ public class AppBuilder {
     static final double MAP_VIEW_SIZE = 0.5;
     // Temporary until signup/login exist: every action runs as this owner
     private static final String DEMO_OWNER = "owner";
+    private static final String DEMO_TRUCK_NAME = "Food Truck 1";
 
     // DAOs
     private final DataBase database;
@@ -304,7 +296,7 @@ public class AppBuilder {
     public AppBuilder addMapUseCase() {
         final MapOutputBoundary presenter = new MapPresenter(mapViewModel);
         final MapInputBoundary interactor = new MapInteractor(
-                fileTruckDataAccessObject,
+                databaseMapDataAccessObject,
                 presenter
         );
 
