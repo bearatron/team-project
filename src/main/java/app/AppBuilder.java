@@ -93,8 +93,8 @@ public class AppBuilder {
         database = new DataBase("./database/app_database.db");
         database.initialize();
 
-        DatabaseSeeder seeder = new DatabaseSeeder(
-                database, database, "/food_trucks.csv");
+        DatabaseSeeder seeder = new DatabaseSeeder(database, database,
+                DatabaseSeeder.SeedFiles.inDirectory("/seed_data/"));
         // seeder.clearFoodTrucks();
         seeder.seed();
 
