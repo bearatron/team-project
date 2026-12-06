@@ -65,7 +65,7 @@ public class ReviewSummarizer implements SummarizeReviews {
                         .asString();
 
             } catch (InterruptedException | IOException error) {
-                throw new RuntimeException("Failed to communicate with google-gemini API", error);
+                return null;
             }
         }
     }
