@@ -92,6 +92,9 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
      * Sends what the user chose to the use case.
      */
     private void onSortClicked() {
+        if (replyView != null) {
+            replyView.clearMessage();
+        }
         runSort();
     }
 
@@ -156,6 +159,7 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
      */
     public void setReplyView(ReplyToReviewView replyView) {
         this.replyView = replyView;
+        replyView.setOnReplySaved(this::runSort);
         replyView.setAlignmentX(Component.LEFT_ALIGNMENT);
         bottomPanel.add(replyView);
         bottomPanel.revalidate();

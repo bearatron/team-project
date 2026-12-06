@@ -439,6 +439,8 @@ public class AppBuilder {
                 new SortReviewsController(sortReviewsInteractor);
         sortReviewsView.setController(sortReviewsController);
         sortReviewsView.loadReviews();
+        detailsViewModel.getState().setCurrentViewName(SortReviewsViewModel.VIEW_NAME);
+        detailsViewModel.notifyStateChanged();
         return this;
     }
 

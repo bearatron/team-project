@@ -33,6 +33,7 @@ public class ReplyToReviewView extends JPanel implements ReplyToReviewViewModelL
     private String username = "";
     private String truckName = "";
     private ReviewRow selectedReview;
+    private Runnable onReplySaved;
 
     private final JLabel selectedLabel = new JLabel(NO_SELECTION);
     private final JTextArea replyArea = new JTextArea(TEXT_ROWS, TEXT_COLUMNS);
@@ -91,7 +92,14 @@ public class ReplyToReviewView extends JPanel implements ReplyToReviewViewModelL
         } else {
             selectedLabel.setText("Replying to " + review.getAuthor()
                     + "'s review from " + review.getPosted());
+            messageLabel.setText(" ");
         }
+    }
+
+    /**
+     * Clears the message under the reply box.
+     */
+    public void clearMessage() {
         messageLabel.setText(" ");
     }
 
@@ -132,8 +140,20 @@ public class ReplyToReviewView extends JPanel implements ReplyToReviewViewModelL
             messageLabel.setForeground(SUCCESS_GREEN);
             messageLabel.setText(state.getSuccessMessage());
             replyArea.setText("");
+            if (onReplySaved != null) {
+                onReplySaved.run();
+            }
         } else {
             messageLabel.setText(" ");
         }
+    }
+    /**
+     * Sets what to do after a reply has been saved, such as reloading the review table.
+     *
+     * @param onReplySaved the action to run
+     */
+
+    public void setOnReplySaved(Runnable onReplySaved) {
+        this.onReplySaved = onReplySaved;
     }
 }
