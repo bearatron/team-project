@@ -1,7 +1,5 @@
 package view;
 
-import interface_adapter.AppViewName;
-import interface_adapter.ViewManagerModel;
 import interface_adapter.authentication.AuthenticationViewModel;
 import interface_adapter.authentication.AuthenticationViewModelListener;
 import interface_adapter.authentication.LoginController;
@@ -19,22 +17,19 @@ import javax.swing.JTextField;
 /** A Swing login form for reviewer and owner accounts. */
 public class LoginView extends JPanel implements AuthenticationViewModelListener {
     private final AuthenticationViewModel authenticationViewModel;
-    private final ViewManagerModel viewManagerModel;
     private final JTextField usernameField = new JTextField(20);
     private final JPasswordField passwordField = new JPasswordField(20);
     private final JLabel messageLabel = new JLabel(" ");
     private LoginController controller;
+    private Runnable closeAction = () -> { };
 
     /**
      * Creates the login form.
      *
      * @param authenticationViewModel shared session and message state
-     * @param viewManagerModel top-level navigation
      */
-    public LoginView(AuthenticationViewModel authenticationViewModel,
-                     ViewManagerModel viewManagerModel) {
+    public LoginView(AuthenticationViewModel authenticationViewModel) {
         this.authenticationViewModel = authenticationViewModel;
-        this.viewManagerModel = viewManagerModel;
         authenticationViewModel.addListener(this);
 
         final JPanel form = new JPanel(new GridLayout(0, 2, 8, 8));
@@ -45,15 +40,12 @@ public class LoginView extends JPanel implements AuthenticationViewModelListener
 
         final JButton loginButton = new JButton("Log in");
         loginButton.addActionListener(event -> logIn());
-        final JButton signUpButton = new JButton("Create account");
-        signUpButton.addActionListener(event -> showView(AppViewName.SIGNUP));
-        final JButton guestButton = new JButton("Continue as guest");
-        guestButton.addActionListener(event -> showView(AppViewName.DUAL_PANE));
+        final JButton cancelButton = new JButton("Cancel");
+        cancelButton.addActionListener(event -> closeAction.run());
 
         final JPanel actions = new JPanel(new FlowLayout(FlowLayout.CENTER));
         actions.add(loginButton);
-        actions.add(signUpButton);
-        actions.add(guestButton);
+        actions.add(cancelButton);
 
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(40, 80, 40, 80));
@@ -74,16 +66,20 @@ public class LoginView extends JPanel implements AuthenticationViewModelListener
         controller = loginController;
     }
 
+    /**
+     * Sets the action that closes the login dialog.
+     *
+     * @param action dialog close action
+     */
+    public void setCloseAction(Runnable action) {
+        closeAction = action;
+    }
+
     private void logIn() {
         if (controller != null) {
             controller.execute(usernameField.getText(), new String(passwordField.getPassword()));
             passwordField.setText("");
         }
-    }
-
-    private void showView(AppViewName viewName) {
-        viewManagerModel.setState(viewName);
-        viewManagerModel.notifyViewChanged();
     }
 
     @Override
@@ -92,5 +88,8 @@ public class LoginView extends JPanel implements AuthenticationViewModelListener
         messageLabel.setText(message == null ? " " : message);
         messageLabel.setForeground(authenticationViewModel.isError()
                 ? java.awt.Color.RED : java.awt.Color.DARK_GRAY);
+        if (authenticationViewModel.getCurrentUser() != null) {
+            closeAction.run();
+        }
     }
 }

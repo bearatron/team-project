@@ -14,8 +14,11 @@ import javax.swing.*;
  * {@link DetailsViewModel}.
  */
 public class DetailsView extends JPanel implements DetailsViewModelListener {
+    private final BorderLayout borderLayout;
     private final CardLayout cardLayout;
+    private final JPanel cardPanel;
     private final DetailsViewModel detailsViewModel;
+    private TopBarView topBarView;
 
     /**
      * Creates the details panel and registers it as a listener on the view model.
@@ -23,10 +26,26 @@ public class DetailsView extends JPanel implements DetailsViewModelListener {
      * @param detailsViewModel the view model that decides which card is shown
      */
     public DetailsView(DetailsViewModel detailsViewModel) {
-        this.cardLayout = new CardLayout();
         this.detailsViewModel = detailsViewModel;
         this.detailsViewModel.addListener(this);
-        setLayout(cardLayout);
+
+        this.borderLayout = new BorderLayout();
+        setLayout(borderLayout);
+
+        this.cardPanel = new JPanel();
+        this.cardLayout = new CardLayout();
+        cardPanel.setLayout(cardLayout);
+        add(cardPanel, BorderLayout.CENTER);
+    }
+
+    /**
+     * Adds the top bar above the cards in this panel.
+     *
+     * @param topBarView the top bar to show at the top of this panel
+     */
+    public void addTopBarView(TopBarView topBarView) {
+        this.topBarView = topBarView;
+        add(topBarView, BorderLayout.NORTH);
     }
 
     /**
@@ -36,12 +55,12 @@ public class DetailsView extends JPanel implements DetailsViewModelListener {
      * @param name the name used to switch to it
      */
     public void addView(JPanel view, String name) {
-        add(view, name);
+        cardPanel.add(view, name);
     }
 
     @Override
     public void stateChanged() {
-        cardLayout.show(this, detailsViewModel.getState().getCurrentViewName());
+        cardLayout.show(cardPanel, detailsViewModel.getState().getCurrentViewName());
     }
 
 }
