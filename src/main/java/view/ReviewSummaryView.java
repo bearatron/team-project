@@ -41,6 +41,8 @@ public class ReviewSummaryView extends JPanel implements ReviewSummaryViewModelL
 
     /**
      * Loads the review summary for the given truck.
+     *
+     * @param truckName the name of the truck to summarize its reviews.
      */
     public void loadSummary(String truckName) {
         if (controller != null) {
