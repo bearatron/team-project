@@ -1,7 +1,10 @@
 package interface_adapter.review_summary;
 
+import org.apache.commons.lang3.Validate;
 import use_case.review_summary.ReviewSummaryOutBoundary;
 import use_case.review_summary.ReviewSummaryOutputData;
+
+import java.util.Objects;
 
 /**
  * The presenter for the Review Summary use case.
@@ -15,6 +18,7 @@ public class ReviewSummaryPresenter implements ReviewSummaryOutBoundary {
      * @param viewModel the Review Summary view model
      */
     public ReviewSummaryPresenter(ReviewSummaryViewModel viewModel) {
+        Objects.requireNonNull(viewModel);
         this.viewModel = viewModel;
     }
 
