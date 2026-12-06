@@ -268,20 +268,6 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the Add Menu Item view to the application.
-     *
-     * @return this builder
-     */
-
-    public AppBuilder addAddMenuItemView() {
-        addMenuItemViewModel = new AddMenuItemViewModel();
-        addMenuItemView = new AddMenuItemView(addMenuItemViewModel);
-        addMenuItemView.setUsername(DEMO_OWNER);
-        detailsView.addView(addMenuItemView, AddMenuItemViewModel.VIEW_NAME);
-        return this;
-    }
-
-    /**
      * Adds the Map and Details views to the application.
      *
      * @return this builder
@@ -449,6 +435,7 @@ public class AppBuilder {
         final SortReviewsController sortReviewsController =
                 new SortReviewsController(sortReviewsInteractor);
         sortReviewsView.setController(sortReviewsController);
+        sortReviewsView.loadReviews();
         return this;
     }
 

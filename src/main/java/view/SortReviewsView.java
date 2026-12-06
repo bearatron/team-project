@@ -8,10 +8,13 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.FlowLayout;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.TableCellRenderer;
 
 /**
  * The view for sorting a food truck's reviews by a rating category.
@@ -21,7 +24,9 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
     private static final int GAP = 8;
     private static final String HIGHEST_FIRST_LABEL = "Highest first";
     private static final String LOWEST_FIRST_LABEL = "Lowest first";
-    private static final String[] COLUMNS = {"Author", "Score", "Review", "Posted"};
+    private static final String[] COLUMNS = {"Author", "Score", "Review", "Posted", "Owner Reply"};
+    private static final int TEXT_COLUMN = 2;
+    private static final int REPLY_COLUMN = 4;
 
     private final SortReviewsViewModel viewModel;
     private SortReviewsController controller;
@@ -62,6 +67,16 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
 
         table.getSelectionModel().addListSelectionListener(event -> onSelectionChanged());
 
+        final WrappingRenderer wrapping = new WrappingRenderer();
+        table.getColumnModel().getColumn(TEXT_COLUMN).setCellRenderer(wrapping);
+        table.getColumnModel().getColumn(REPLY_COLUMN).setCellRenderer(wrapping);
+        table.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent event) {
+                fitRowHeights();
+            }
+        });
+
         bottomPanel.setLayout(new BoxLayout(bottomPanel, BoxLayout.Y_AXIS));
         messageLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
         bottomPanel.add(messageLabel);
@@ -77,6 +92,20 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
      * Sends what the user chose to the use case.
      */
     private void onSortClicked() {
+        runSort();
+    }
+
+    /**
+     * Shows the truck's reviews right away, using the default sort.
+     */
+    public void loadReviews() {
+        runSort();
+    }
+
+    /**
+     * Runs the sort with the category and direction currently picked.
+     */
+    private void runSort() {
         if (controller != null) {
             final SortDirection direction;
             if (HIGHEST_FIRST_LABEL.equals(directionPicker.getSelectedItem())) {
@@ -141,8 +170,10 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
         for (ReviewRow row : state.getReviews()) {
             tableModel.addRow(new Object[] {
                     row.getAuthor(), row.getScore(), row.getText(), row.getPosted(),
+                    row.getReplyText() == null ? "" : row.getReplyText(),
             });
         }
+        fitRowHeights();
 
         if (state.getErrorMessage() != null) {
             messageLabel.setForeground(Color.RED);
@@ -152,6 +183,46 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
             messageLabel.setText("No reviews yet.");
         } else {
             messageLabel.setText(" ");
+        }
+    }
+
+    /**
+     * Draws a cell as wrapped text.
+     */
+    private static class WrappingRenderer extends JTextArea implements TableCellRenderer {
+        WrappingRenderer() {
+            setLineWrap(true);
+            setWrapStyleWord(true);
+            setOpaque(true);
+        }
+
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value,
+                                                       boolean isSelected, boolean hasFocus,
+                                                       int row, int column) {
+            setText(value == null ? "" : value.toString());
+            setBackground(isSelected ? table.getSelectionBackground() : table.getBackground());
+            setForeground(isSelected ? table.getSelectionForeground() : table.getForeground());
+            setFont(table.getFont());
+            setSize(table.getColumnModel().getColumn(column).getWidth(), Short.MAX_VALUE);
+            return this;
+        }
+    }
+
+    /**
+     * Makes every row tall enough to show its whole review and reply.
+     */
+    private void fitRowHeights() {
+        for (int row = 0; row < table.getRowCount(); row++) {
+            int height = table.getRowHeight();
+            for (int column : new int[] {TEXT_COLUMN, REPLY_COLUMN}) {
+                final Component cell = table.prepareRenderer(
+                        table.getCellRenderer(row, column), row, column);
+                height = Math.max(height, cell.getPreferredSize().height);
+            }
+            if (table.getRowHeight(row) != height) {
+                table.setRowHeight(row, height);
+            }
         }
     }
 }

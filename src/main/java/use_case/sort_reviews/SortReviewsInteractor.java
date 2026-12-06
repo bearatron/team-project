@@ -2,6 +2,7 @@ package use_case.sort_reviews;
 
 import entities.Category;
 import entities.FoodTruck;
+import entities.Reply;
 import entities.Review;
 import org.apache.commons.lang3.StringUtils;
 
@@ -56,11 +57,21 @@ public class SortReviewsInteractor implements SortReviewsInputBoundary {
 
         final List<SortedReviewData> data = new ArrayList<>();
         for (Review review : sorted) {
+
+            final Reply reply = review.getReply();
+            final String replyText;
+            if (reply == null) {
+                replyText = null;
+            } else {
+                replyText = reply.getText();
+            }
+
             data.add(new SortedReviewData(
                     review.getAuthorName(),
                     review.getRating(input.getCategory()),
                     review.getText(),
-                    review.getTimePosted()));
+                    review.getTimePosted(),
+                    replyText));
         }
         presenter.prepareSuccessView(new SortReviewsOutputData(input.getCategory(), data));
     }

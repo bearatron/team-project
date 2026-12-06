@@ -56,10 +56,18 @@ public class SortReviewsPresenter implements SortReviewsOutputBoundary {
             text = review.text();
         }
 
+        final String replyText;
+        if (review.replyText() == null) {
+            replyText = "";
+        } else {
+            replyText = review.replyText();
+        }
+
         return new ReviewRow(
                 review.authorName(),
                 scoreText,
                 text,
-                review.timePosted().toLocalDate().toString(), review.timePosted());
+                review.timePosted().toLocalDate().toString(), review.timePosted(),
+                replyText);
     }
 }

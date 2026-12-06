@@ -11,23 +11,26 @@ public class ReviewRow {
     private final String text;
     private final String posted;
     private final LocalDateTime timePosted;
+    private final String replyText;
 
     /**
      * Creates the row.
      *
-     * @param author the author of the review's name
-     * @param score the score that the reviewer gives
-     * @param text the optional review text
-     * @param posted the date that the review was posted.
+     * @param author    the author of the review's name
+     * @param score     the score that the reviewer gives
+     * @param text      the optional review text
+     * @param posted    the date that the review was posted
+     * @param replyText the owner's optional reply to a review
      */
 
     public ReviewRow(String author, String score, String text, String posted,
-                     LocalDateTime timePosted) {
+                     LocalDateTime timePosted, String replyText) {
         this.author = author;
         this.score = score;
         this.text = text;
         this.posted = posted;
         this.timePosted = timePosted;
+        this.replyText = replyText;
     }
 
     public String getAuthor() {
@@ -48,5 +51,9 @@ public class ReviewRow {
 
     public LocalDateTime getTimePosted() {
         return timePosted;
+    }
+
+    public String getReplyText() {
+        return replyText;
     }
 }

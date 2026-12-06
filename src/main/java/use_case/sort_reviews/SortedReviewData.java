@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
  *     review has none
  * @param text the review text, or {@code null} if there is none
  * @param timePosted when the review was posted
+ * @param replyText the text of the review
  */
 public record SortedReviewData(String authorName, Integer score,
-                               String text, LocalDateTime timePosted) {}
+                               String text, LocalDateTime timePosted, String replyText) {}
