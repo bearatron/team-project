@@ -1,7 +1,7 @@
 package use_case.review_summary;
 
 /**
- * The output data for the Add Menu Item use case.
+ * The output data for the Review Summary use case.
  */
 public class ReviewSummaryOutputData {
     private final String summary;
