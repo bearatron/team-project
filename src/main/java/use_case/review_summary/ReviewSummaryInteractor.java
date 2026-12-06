@@ -18,6 +18,7 @@ public class ReviewSummaryInteractor implements ReviewSummaryInputBoundary {
      * Creates a new ReviewSummaryInteractor.
      *
      * @param truckStorage the data access object
+     * @param summarizer the summarizer
      * @param presenter the output boundary
      */
     public ReviewSummaryInteractor(FoodTruckStorage truckStorage,
