@@ -1,5 +1,6 @@
 package entities;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.math.BigDecimal;
@@ -20,4 +21,11 @@ class MenuItemTest {
         assertThrows(IllegalArgumentException.class, () ->
                 new MenuItem("Taco", longDescription, new BigDecimal("1.00")));
     }
-}
+
+        @Test
+        void toStringShowsTwoDecimalPlaces() {
+            MenuItem item = new MenuItem("Taco", "Taco al Pastor", new BigDecimal("4.5"));
+
+            assertEquals("Taco $4.50", item.toString());
+        }
+    }
