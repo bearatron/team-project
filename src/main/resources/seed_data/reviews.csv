@@ -1,0 +1,17 @@
+id,truck,source,author,overall,service,food_quality,value_for_money,text,time_posted
+1,The Blue Truck,APP,alice,4,5,4,4,Classic poutine and the line moved fast.,2026-11-03T12:15
+2,The Blue Truck,APP,bob,3,3,3,4,"Decent burger, but the fries were a bit soggy.",2026-11-10T13:05
+3,The Blue Truck,GOOGLE_MAPS,Sam P.,4,,,,Reliable lunch spot near campus.,2026-09-18T12:40
+4,Luchi Food Truck,APP,priya,5,4,5,4,The fried chicken is crispy and juicy. Worth the wait.,2026-11-05T17:30
+5,Luchi Food Truck,APP,james,4,3,5,3,"Great wings, but a little pricey.",2026-11-19T18:10
+6,Ali's Wrap,APP,mei,5,5,5,5,Best shawarma wrap on campus and very cheap.,2026-11-02T11:50
+7,Ali's Wrap,GOOGLE_MAPS,Jordan L.,4,,,,"Friendly staff, generous portions.",2026-08-27T13:20
+8,Ali's Wrap,APP,omar,4,4,4,5,,2026-11-21T12:00
+9,The Brown Truck,APP,bob,3,4,3,3,Chicken fingers were fine. Nothing special.,2026-11-12T12:35
+10,Food from East,APP,alice,4,4,4,4,The kebab plate is filling and well seasoned.,2026-11-14T13:15
+11,Food from East,GOOGLE_MAPS,Maria G.,5,,,,Love the gyro!,2026-10-04T14:05
+12,Korean Fried Chicken and More,APP,james,5,4,5,4,Yangnyeom chicken is amazing.,2026-11-07T18:45
+13,Korean Fried Chicken and More,APP,priya,4,5,4,3,"Kimchi fries are a must-try, and the ""spicy"" mayo actually is.",2026-11-25T12:20
+14,Pita Express,APP,omar,3,2,4,3,"Food was good, but I waited almost twenty minutes.",2026-11-18T12:50
+15,Furusato,APP,mei,4,5,4,4,Teriyaki bento is a solid choice between classes.,2026-11-09T12:05
+16,Furusato,GOOGLE_MAPS,Kevin T.,3,,,,Sushi was okay for a food truck.,2026-10-15T13:30

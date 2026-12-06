@@ -1,0 +1,4 @@
+id,truck,source,author,overall,service,food_quality,value_for_money,text,time_posted
+r1,The Blue Truck,APP,alice,4,5,3,2,"Great poutine, fast service.",2026-11-03T12:15
+r2,The Blue Truck,GOOGLE_MAPS,Sam P.,5,,,,,2026-09-18T12:40
+r3,Furusato,APP,bob,3,3,3,3,Okay sushi.,2026-11-09T12:05
