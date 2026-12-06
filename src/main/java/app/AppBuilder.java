@@ -1,6 +1,7 @@
 package app;
 
 import data_access.*;
+import data_access.*;
 import entities.FoodTruck;
 import entities.Location;
 import entities.MenuItem;
@@ -14,24 +15,30 @@ import interface_adapter.details.*;
 import interface_adapter.edit_cuisine.*;
 import interface_adapter.edit_menu_item.*;
 import interface_adapter.edit_truck_location.*;
+import interface_adapter.list_trucks.*;
 import interface_adapter.location_form.LocationFormViewModel;
 import interface_adapter.manage_menu.ManageMenuViewModel;
 import interface_adapter.map.*;
 import interface_adapter.remove_menu_item.*;
 import interface_adapter.test.TestViewModel;
 import interface_adapter.top_bar.TopBarViewModel;
+import interface_adapter.truck_details.TruckDetailsViewModel;
+import interface_adapter.truck_list.TruckListViewModel;
 import interface_adapter.view_owner_cuisine.*;
 import interface_adapter.view_owner_location.*;
 import interface_adapter.view_owner_menu.*;
+import interface_adapter.view_truck_details.*;
 import use_case.add_menu_item.*;
 import use_case.edit_cuisine.*;
 import use_case.edit_menu_item.*;
 import use_case.edit_truck_location.*;
+import use_case.list_trucks.*;
 import use_case.map.*;
 import use_case.remove_menu_item.*;
 import use_case.view_owner_cuisine.*;
 import use_case.view_owner_location.*;
 import use_case.view_owner_menu.*;
+import use_case.view_truck_details.*;
 import view.*;
 import view.map.MapView;
 
@@ -60,6 +67,7 @@ public class AppBuilder {
     private final InMemoryCurrentUserDataAccessObject currentUserDataAccessObject;
     private final DatabaseMapDataAccessObject databaseMapDataAccessObject;
     private final DatabaseOwnerTruckDataAccessObject ownerTruckDataAccessObject;
+    private final DatabaseBrowseTrucksDataAccessObject browseTrucksDataAccessObject;
     private final InMemoryFoodTruckDataAccessObject foodTruckDataAccessObject =
             new InMemoryFoodTruckDataAccessObject();
 
@@ -93,6 +101,10 @@ public class AppBuilder {
 
     private LocationFormViewModel locationFormViewModel;
     private LocationFormView locationFormView;
+
+    private TruckListViewModel truckListViewModel;
+    private TruckDetailsViewModel truckDetailsViewModel;
+    private BrowseTrucksView browseTrucksView;
 
     /**
      * Creates a new AppBuilder.
@@ -135,6 +147,7 @@ public class AppBuilder {
         }
 
         ownerTruckDataAccessObject = new DatabaseOwnerTruckDataAccessObject(database, database);
+        browseTrucksDataAccessObject = new DatabaseBrowseTrucksDataAccessObject(database);
     }
 
     /**
@@ -312,9 +325,10 @@ public class AppBuilder {
                 manageMenuView, manageMenuViewModel);
         detailsView.addView(editTruckView, EditTruckView.VIEW_NAME);
 
-        // Temporary until there is navigation: show this screen in the details pane
-        detailsViewModel.getState().setCurrentViewName(EditTruckView.VIEW_NAME);
-        detailsViewModel.notifyStateChanged();
+        // Not shown at startup: the browse screen is the default. Until the top bar's
+        // Edit my truck button is wired up (edit-truck-navigation), nothing opens this screen.
+        // detailsViewModel.getState().setCurrentViewName(EditTruckView.VIEW_NAME);
+        // detailsViewModel.notifyStateChanged();
         return this;
     }
 
@@ -369,7 +383,51 @@ public class AppBuilder {
         locationFormView.setEditTruckLocationController(
                 new EditTruckLocationController(editTruckLocationInteractor));
 
-        locationFormView.loadLocation();
+        // The location is not loaded here: loading it turns on relocate mode, which makes
+        // map clicks move the owner's pin instead of selecting trucks. It should be loaded
+        // when the owner opens Edit my truck (edit-truck-navigation).
+        // locationFormView.loadLocation();
+        return this;
+    }
+
+    /**
+     * Adds the browse screen to the details pane and shows it: the truck list when no
+     * truck is selected, and the selected truck's page otherwise.
+     * Must be called after {@link #addMapView()} and {@link #addDetailsView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addBrowseTrucksView() {
+        truckListViewModel = new TruckListViewModel();
+        truckDetailsViewModel = new TruckDetailsViewModel();
+        browseTrucksView = new BrowseTrucksView(mapViewModel, viewManagerModel, detailsViewModel,
+                truckListViewModel, truckDetailsViewModel);
+        detailsView.addView(browseTrucksView, BrowseTrucksView.VIEW_NAME);
+
+        detailsViewModel.getState().setCurrentViewName(BrowseTrucksView.VIEW_NAME);
+        detailsViewModel.notifyStateChanged();
+        return this;
+    }
+
+    /**
+     * Adds the List Trucks and View Truck Details use cases to the browse screen.
+     * Must be called after {@link #addBrowseTrucksView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addBrowseTrucksUseCases() {
+        final ListTrucksOutputBoundary listTrucksPresenter =
+                new ListTrucksPresenter(truckListViewModel);
+        final ListTrucksInputBoundary listTrucksInteractor =
+                new ListTrucksInteractor(browseTrucksDataAccessObject, listTrucksPresenter);
+        browseTrucksView.setListTrucksController(new ListTrucksController(listTrucksInteractor));
+
+        final ViewTruckDetailsOutputBoundary viewTruckDetailsPresenter =
+                new ViewTruckDetailsPresenter(truckDetailsViewModel);
+        final ViewTruckDetailsInputBoundary viewTruckDetailsInteractor =
+                new ViewTruckDetailsInteractor(browseTrucksDataAccessObject, viewTruckDetailsPresenter);
+        browseTrucksView.setViewTruckDetailsController(
+                new ViewTruckDetailsController(viewTruckDetailsInteractor));
         return this;
     }
 

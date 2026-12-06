@@ -22,6 +22,8 @@ public class Main {
                 .addDetailsView()
                 .addTopBarView()
                 .addMapUseCase()
+                .addBrowseTrucksView()
+                .addBrowseTrucksUseCases()
                 .addManageMenuView()
                 .addManageMenuUseCases()
                 .addEditTruckView()
