@@ -24,6 +24,7 @@ class DatabaseFoodTruckDataAccessObjectTest {
     // An owner whose truck isn't stored, e.g. if signup saved the user but not the truck
     private static final User OWNER_WITHOUT_TRUCK = new User("new_owner", UserType.OWNER);
     private static final User REVIEWER = new User("reviewer", UserType.REVIEWER);
+    private static final User OTHER_OWNER = new User("other_owner", UserType.OWNER);
 
     private FakeTruckStorage truckStorage;
     private InMemoryCurrentUserDataAccessObject currentUser;
@@ -35,6 +36,8 @@ class DatabaseFoodTruckDataAccessObjectTest {
         truck = new FoodTruck("Test Truck", new Location(0.0, 0.0), List.of("Korean"), List.of());
         truckStorage = new FakeTruckStorage();
         truckStorage.trucksByOwner.put(OWNER, truck);
+        truckStorage.trucksByOwner.put(OTHER_OWNER, new FoodTruck(
+            "Other Truck", new Location(1.0, 1.0), List.of("Thai"), List.of()));
         currentUser = new InMemoryCurrentUserDataAccessObject();
         dataAccessObject = new DatabaseFoodTruckDataAccessObject(
                 truckStorage, new FakeUserStorage(), currentUser);
@@ -81,10 +84,19 @@ class DatabaseFoodTruckDataAccessObjectTest {
     }
 
     @Test
-    void saveThrowsWhenTheStorageRefuses() {
+    void saveThrowsWhenAReviewerIsLoggedIn() {
         currentUser.setCurrentUser(REVIEWER);
 
         assertThrows(IllegalStateException.class, () -> dataAccessObject.save(truck));
+        assertNull(truckStorage.savedTruck);
+    }
+
+    @Test
+    void saveThrowsWhenAnotherOwnerIsLoggedIn() {
+        currentUser.setCurrentUser(OTHER_OWNER);
+
+        assertThrows(IllegalStateException.class, () -> dataAccessObject.save(truck));
+        assertNull(truckStorage.savedTruck);
     }
 
     /**
