@@ -92,7 +92,7 @@ public class AppBuilder {
     private EditTruckView editTruckView;
 
     private LocationFormViewModel locationFormViewModel;
-    private LocationFormFormView locationFormView;
+    private LocationFormView locationFormView;
 
     /**
      * Creates a new AppBuilder.
@@ -304,7 +304,7 @@ public class AppBuilder {
         cuisineFormView.setUsername(DEMO_OWNER);
 
         locationFormViewModel = new LocationFormViewModel();
-        locationFormView = new LocationFormFormView(locationFormViewModel);
+        locationFormView = new LocationFormView(locationFormViewModel);
         locationFormView.setUsername(DEMO_OWNER);
         mapView.setLocationFormViewModel(locationFormViewModel);
 

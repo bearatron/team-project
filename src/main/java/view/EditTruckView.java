@@ -31,7 +31,7 @@ public class EditTruckView extends JPanel {
     private static final float TITLE_FONT_SIZE = 18f;
 
     private final CuisineFormView cuisineFormView;
-    private final LocationFormFormView locationFormView;
+    private final LocationFormView locationFormView;
     private final ManageMenuView manageMenuView;
     private final ManageMenuViewModel manageMenuViewModel;
 
@@ -45,7 +45,7 @@ public class EditTruckView extends JPanel {
      * @param manageMenuView the Edit Menu section
      * @param manageMenuViewModel the menu section's view model, watched for menu changes
      */
-    public EditTruckView(CuisineFormView cuisineFormView, LocationFormFormView locationFormView,
+    public EditTruckView(CuisineFormView cuisineFormView, LocationFormView locationFormView,
                          ManageMenuView manageMenuView, ManageMenuViewModel manageMenuViewModel) {
         this.cuisineFormView = cuisineFormView;
         this.locationFormView = locationFormView;

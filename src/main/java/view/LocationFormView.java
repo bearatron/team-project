@@ -20,7 +20,7 @@ import javax.swing.JPanel;
  * loaded, clicking the map moves the owner's pin; the owner then saves the new
  * location or reverts to the saved one.
  */
-public class LocationFormFormView extends JPanel implements LocationFormViewModelListener {
+public class LocationFormView extends JPanel implements LocationFormViewModelListener {
     private static final int PADDING = 16;
     private static final Color SUCCESS_GREEN = new Color(0, 128, 0);
     private static final String COORDINATE_FORMAT = "%.5f, %.5f";
@@ -40,7 +40,7 @@ public class LocationFormFormView extends JPanel implements LocationFormViewMode
      *
      * @param viewModel the Location Form view model
      */
-    public LocationFormFormView(LocationFormViewModel viewModel) {
+    public LocationFormView(LocationFormViewModel viewModel) {
         this.viewModel = viewModel;
         this.viewModel.addListener(this);
 

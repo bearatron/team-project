@@ -2,7 +2,7 @@ package interface_adapter.location_form;
 
 /**
  * Listens for changes to the Location Form View Model's state.
- * Implemented by LocationFormFormView; MapView registers a lambda.
+ * Implemented by LocationFormView; MapView registers a lambda.
  */
 public interface LocationFormViewModelListener {
 
