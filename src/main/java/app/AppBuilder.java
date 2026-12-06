@@ -347,7 +347,8 @@ public class AppBuilder {
      * application, then loads the owner's truck (cuisines, location and menu)
      * into the Edit my truck screen. Loading the location also selects their
      * truck on the map and lets them move it.
-     * Must be called last, after {@link #addMapView()}, {@link #addEditTruckView()}
+     * Must be called after {@link #addMapView()}, {@link #addEditTruckView()}
+     * and all other {@code add...UseCases()} methods.
      * and {@link #addCuisineUseCases()}.
      *
      * @return this builder
