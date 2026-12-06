@@ -24,7 +24,10 @@ public class MenuItem {
      *
      * @param name The name of the MenuItem.
      * @param description The description of the MenuItem.
-     * @param price The price of the MenuItem.
+     * @param price The price of the MenuItem; at most two decimal places.
+     * @throws NullPointerException if name or price is null
+     * @throws IllegalArgumentException if the name or description is too long,
+     *     or the price has more than two decimal places
      */
     public MenuItem(String name, String description, BigDecimal price) {
         Validate.notNull(name, "Name cannot be null");
@@ -32,6 +35,9 @@ public class MenuItem {
                 "Name must be at most %d characters", MAX_NAME_LENGTH);
         Validate.isTrue(description == null || description.length() <= MAX_DESCRIPTION_LENGTH,
                 "Description must be at most %d characters", MAX_DESCRIPTION_LENGTH);
+        Validate.notNull(price, "Price cannot be null");
+        Validate.isTrue(PriceRange.hasValidDecimals(price),
+                "Price must have at most %d decimal places", PriceRange.MAX_DECIMAL_PLACES);
 
         this.name = name;
         this.description = description;

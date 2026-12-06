@@ -7,7 +7,6 @@ import java.util.List;
  * The view model for the Add Menu Item view.
  */
 public class AddMenuItemViewModel {
-    public static final String VIEW_NAME = "add menu item";
 
     private final List<AddMenuItemViewModelListener> listeners = new ArrayList<>();
     private AddMenuItemState state = new AddMenuItemState();
