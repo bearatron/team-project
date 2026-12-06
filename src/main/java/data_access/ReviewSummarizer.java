@@ -44,7 +44,7 @@ public class ReviewSummarizer implements SummarizeReviews {
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/interactions"))
                     .header("x-goog-api-key", apiKey)
-                    .header("Content-Type", "json")
+                    .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(requestBody))
                     .build();
 
