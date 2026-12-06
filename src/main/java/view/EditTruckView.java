@@ -1,7 +1,5 @@
 package view;
 
-import interface_adapter.details.DetailsViewModel;
-import interface_adapter.details.DetailsViewModelListener;
 import interface_adapter.manage_menu.ManageMenuViewModel;
 import interface_adapter.manage_menu.MenuItemRow;
 
@@ -19,13 +17,12 @@ import javax.swing.JSeparator;
 /**
  * The owner's Edit my truck screen: the Edit Details section on top and the
  * Edit Menu section below. Each section keeps its own view model and
- * controllers; this view only lays them out, reloads them whenever the screen
- * is shown, and keeps the price range in the Edit Details section up to date
- * when the menu changes.
+ * controllers; this view only lays them out and keeps the price range in the
+ * Edit Details section up to date when the menu changes.
  */
-public class EditTruckView extends JPanel implements DetailsViewModelListener {
+public class EditTruckView extends JPanel {
 
-    /** The name this view is registered under in the details pane. */
+    /** The name this view is registered under in the details' pane. */
     public static final String VIEW_NAME = "edit my truck";
 
     private static final int PADDING = 16;
@@ -34,7 +31,6 @@ public class EditTruckView extends JPanel implements DetailsViewModelListener {
     private final CuisineFormView cuisineFormView;
     private final ManageMenuView manageMenuView;
     private final ManageMenuViewModel manageMenuViewModel;
-    private final DetailsViewModel detailsViewModel;
     private Runnable onDone;
 
     /** The menu rows last seen, so the price range is only reloaded when they change. */
@@ -46,18 +42,13 @@ public class EditTruckView extends JPanel implements DetailsViewModelListener {
      * @param cuisineFormView the Edit Details section
      * @param manageMenuView the Edit Menu section
      * @param manageMenuViewModel the menu section's view model, watched for menu changes
-     * @param detailsViewModel the details pane's view model, watched so this screen
-     *     reloads each time it is shown
      */
     public EditTruckView(CuisineFormView cuisineFormView, ManageMenuView manageMenuView,
-                         ManageMenuViewModel manageMenuViewModel,
-                         DetailsViewModel detailsViewModel) {
+                         ManageMenuViewModel manageMenuViewModel) {
         this.cuisineFormView = cuisineFormView;
         this.manageMenuView = manageMenuView;
         this.manageMenuViewModel = manageMenuViewModel;
         this.manageMenuViewModel.addListener(this::onMenuStateChanged);
-        this.detailsViewModel = detailsViewModel;
-        this.detailsViewModel.addListener(this);
 
         final JButton doneButton = new JButton("Done");
         doneButton.addActionListener(event -> onDoneClicked());
@@ -107,17 +98,6 @@ public class EditTruckView extends JPanel implements DetailsViewModelListener {
     private void onDoneClicked() {
         if (onDone != null) {
             onDone.run();
-        }
-    }
-
-    /**
-     * Reloads both sections when the details pane switches to this screen, so
-     * the owner always sees their latest cuisines, price range and menu.
-     */
-    @Override
-    public void stateChanged() {
-        if (VIEW_NAME.equals(detailsViewModel.getState().getCurrentViewName())) {
-            loadTruck();
         }
     }
 

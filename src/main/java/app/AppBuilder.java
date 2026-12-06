@@ -293,8 +293,7 @@ public class AppBuilder {
         cuisineFormView = new CuisineFormView(cuisineFormViewModel);
         cuisineFormView.setUsername(DEMO_OWNER);
 
-        editTruckView = new EditTruckView(cuisineFormView, manageMenuView, manageMenuViewModel,
-                detailsViewModel);
+        editTruckView = new EditTruckView(cuisineFormView, manageMenuView, manageMenuViewModel);
         detailsView.addView(editTruckView, EditTruckView.VIEW_NAME);
 
         // The top bar's Edit my truck button opens this screen; Done goes back
@@ -302,9 +301,11 @@ public class AppBuilder {
             final String currentView = detailsViewModel.getState().getCurrentViewName();
             if (!EditTruckView.VIEW_NAME.equals(currentView)) {
                 viewBeforeEditTruck = currentView;
+                editTruckView.loadTruck();
+                showDetailsScreen(EditTruckView.VIEW_NAME);
             }
-            showDetailsScreen(EditTruckView.VIEW_NAME);
         });
+        editTruckView.setOnDone(() -> showDetailsScreen(viewBeforeEditTruck));
         editTruckView.setOnDone(() -> showDetailsScreen(viewBeforeEditTruck));
         return this;
     }
@@ -334,7 +335,7 @@ public class AppBuilder {
     }
 
     /**
-     * Shows the given screen in the details pane.
+     * Shows the given screen in the details' pane.
      *
      * @param viewName the name the screen was added under
      */
