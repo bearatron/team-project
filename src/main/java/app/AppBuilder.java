@@ -13,6 +13,8 @@ import interface_adapter.cuisine_form.*;
 import interface_adapter.details.*;
 import interface_adapter.edit_cuisine.*;
 import interface_adapter.edit_menu_item.*;
+import interface_adapter.edit_truck_location.*;
+import interface_adapter.location_form.LocationFormViewModel;
 import interface_adapter.manage_menu.ManageMenuViewModel;
 import interface_adapter.map.*;
 import interface_adapter.remove_menu_item.*;
@@ -132,7 +134,6 @@ public class AppBuilder {
             database.saveFoodTruck(demoTruck, demoOwner);
         }
 
-//        database.saveFoodTruck(demoTruck, demoOwner);
         ownerTruckDataAccessObject = new DatabaseOwnerTruckDataAccessObject(database, database);
     }
 
