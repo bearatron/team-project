@@ -2,10 +2,20 @@ package view;
 
 import interface_adapter.view_reviews.*;
 
-import javax.swing.*;
-import java.awt.*;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Container;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Image;
+import java.awt.Insets;
+import java.awt.LayoutManager;
+import java.awt.Rectangle;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import javax.swing.*;
 
 /**
  * Shows every review of a food truck, newest first, as a list of cards. Each card shows
@@ -207,10 +217,8 @@ public class ViewReviewsView extends JPanel implements ViewReviewsViewModelListe
         }
     }
 
-    private static void addLeft(JPanel panel, Component component) {
-        if (component instanceof JComponent jComponent) {
-            jComponent.setAlignmentX(Component.LEFT_ALIGNMENT);
-        }
+    private static void addLeft(JPanel panel, JComponent component) {
+        component.setAlignmentX(Component.LEFT_ALIGNMENT);
         panel.add(component);
     }
 
