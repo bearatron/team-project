@@ -96,7 +96,7 @@ public class AppBuilder {
     // DAOs
     private final DataBase database;
     private final InMemoryCurrentUserDataAccessObject currentUserDataAccessObject;
-    final FileTruckDataAccessObject fileTruckDataAccessObject;
+    private final DatabaseMapDataAccessObject databaseMapDataAccessObject;
     private final InMemoryFoodTruckDataAccessObject foodTruckDataAccessObject =
             new InMemoryFoodTruckDataAccessObject();
 
@@ -147,8 +147,14 @@ public class AppBuilder {
 
         database = new DataBase("./database/app_database.db");
         database.initialize();
+
+        DatabaseSeeder seeder = new DatabaseSeeder(
+                database, database, "/food_trucks.csv");
+        // seeder.clearFoodTrucks();
+        seeder.seed();
+
         currentUserDataAccessObject = new InMemoryCurrentUserDataAccessObject();
-        fileTruckDataAccessObject = new FileTruckDataAccessObject("locations.csv");
+        databaseMapDataAccessObject = new DatabaseMapDataAccessObject(database);
 
         // Temporary sample data until trucks can be registered through signup
         foodTruckDataAccessObject.addUser(new User(DEMO_OWNER, UserType.OWNER));
@@ -293,7 +299,7 @@ public class AppBuilder {
     public AppBuilder addMapUseCase() {
         final MapOutputBoundary presenter = new MapPresenter(mapViewModel);
         final MapInputBoundary interactor = new MapInteractor(
-                fileTruckDataAccessObject,
+                databaseMapDataAccessObject,
                 presenter
         );
 
