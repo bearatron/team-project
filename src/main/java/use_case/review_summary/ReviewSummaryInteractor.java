@@ -37,9 +37,15 @@ public class ReviewSummaryInteractor implements ReviewSummaryInputBoundary {
     public void execute(ReviewSummaryInputData inputData) {
         FoodTruck truck = truckStorage.loadFoodTruck(inputData.getTruckName());
 
+        if (truck == null) {
+            presenter.prepareFailView("Truck with name not found.");
+            return;
+        }
+
         List<Review> reviews = truck.getReviews();
 
         if (reviews.isEmpty()) {
+            presenter.prepareFailView("Truck has no reviews.");
             return;
         }
 
