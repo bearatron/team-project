@@ -434,7 +434,8 @@ public class AppBuilder {
         replyToReviewViewModel = new ReplyToReviewViewModel();
         replyToReviewView = new ReplyToReviewView(replyToReviewViewModel);
         replyToReviewView.setUsername(DEMO_OWNER);
-        replyToReviewView.setTruckName(DEMO_TRUCK_NAME);
+        replyToReviewView.setTruckName(
+                foodTruckDataAccessObject.getTruckByOwner(DEMO_OWNER).getName());
         sortReviewsView.setReplyView(replyToReviewView);
         return this;
     }
