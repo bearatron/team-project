@@ -41,8 +41,7 @@ public class ListTrucksPresenter implements ListTrucksOutputBoundary {
                     truck.name(),
                     RatingText.overall(truck.overallAverage(), truck.reviewCount()),
                     PriceText.range(truck.minPrice(), truck.maxPrice()),
-                    shortCuisineText(truck.cuisines()),
-                    String.join(CUISINE_SEPARATOR, truck.cuisines())));
+                    shortCuisineText(truck.cuisines())));
         }
 
         final TruckListState state = truckListViewModel.getState();

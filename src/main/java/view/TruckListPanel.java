@@ -130,8 +130,7 @@ public class TruckListPanel extends JPanel implements TruckListViewModelListener
         if (!row.cuisineText().isEmpty()) {
             card.add(cuisineLabel);
         }
-        // the labels have no listeners or tooltips of their own, so clicks reach the card
-        card.setToolTipText(row.cuisineTooltip().isEmpty() ? null : row.cuisineTooltip());
+        // the labels have no listeners of their own, so clicks reach the card
         card.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         card.setMaximumSize(new Dimension(Integer.MAX_VALUE, card.getPreferredSize().height));
         card.addMouseListener(new MouseAdapter() {
