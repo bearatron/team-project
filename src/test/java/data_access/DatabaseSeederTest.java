@@ -289,10 +289,10 @@ class DatabaseSeederTest {
     }
 
     @Test
-    void blankDescriptionIsNull() {
+    void blankDescriptionIsEmptyString() {
         validSeeder().seed();
 
-        assertNull(storage.loadFoodTruck("The Blue Truck").getMenuItem("Hot Dog").getDescription());
+        assertEquals("", storage.loadFoodTruck("The Blue Truck").getMenuItem("Hot Dog").getDescription());
     }
 
     @Test
