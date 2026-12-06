@@ -13,50 +13,39 @@ import javax.swing.ButtonGroup;
 import javax.swing.JPanel;
 import javax.swing.JToggleButton;
 
-/** The right-hand detail panel that switches between registered view cards. */
+/** The right-hand panel for switching between truck details and review cards. */
 public class DetailsView extends JPanel implements DetailsViewModelListener {
-    private final CardLayout cardLayout;
-    private final JPanel cardsPanel;
-    private final JPanel navigationPanel;
+    private final CardLayout cardLayout = new CardLayout();
+    private final JPanel cardPanel = new JPanel(cardLayout);
+    private final JPanel headerPanel = new JPanel(new BorderLayout());
+    private final JPanel navigationPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
     private final ButtonGroup navigationGroup = new ButtonGroup();
     private final Map<String, JToggleButton> navigationButtons = new LinkedHashMap<>();
     private final Map<String, JPanel> cardViews = new LinkedHashMap<>();
     private final DetailsViewModel detailsViewModel;
 
-    /**
-     * Creates the details panel and registers it as a view-model listener.
-     *
-     * @param detailsViewModel model that selects the visible card
-     */
+    /** Creates the details panel and registers it as a view-model listener. */
     public DetailsView(DetailsViewModel detailsViewModel) {
-        this.cardLayout = new CardLayout();
-        this.cardsPanel = new JPanel(cardLayout);
-        this.navigationPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
         this.detailsViewModel = detailsViewModel;
         detailsViewModel.addListener(this);
         setLayout(new BorderLayout());
-        add(navigationPanel, BorderLayout.NORTH);
-        add(cardsPanel, BorderLayout.CENTER);
+        headerPanel.add(navigationPanel, BorderLayout.SOUTH);
+        add(headerPanel, BorderLayout.NORTH);
+        add(cardPanel, BorderLayout.CENTER);
     }
 
-    /**
-     * Adds a card without exposing it in review navigation.
-     *
-     * @param view card to add
-     * @param name card name used by {@link #showView(String)}
-     */
+    /** Adds the account bar above the card navigation. */
+    public void addTopBarView(TopBarView topBarView) {
+        headerPanel.add(topBarView, BorderLayout.NORTH);
+    }
+
+    /** Adds a card that can be selected programmatically. */
     public void addView(JPanel view, String name) {
-        cardsPanel.add(view, name);
+        cardPanel.add(view, name);
         cardViews.put(name, view);
     }
 
-    /**
-     * Adds a card and a toggle for switching to it.
-     *
-     * @param view card to add
-     * @param name card name used by the details view model
-     * @param label text shown in the navigation toggle
-     */
+    /** Adds a card and a matching toggle to the details navigation. */
     public void addNavigableView(JPanel view, String name, String label) {
         addView(view, name);
         final JToggleButton button = new JToggleButton(label);
@@ -70,34 +59,34 @@ public class DetailsView extends JPanel implements DetailsViewModelListener {
         }
     }
 
-    /**
-     * Selects a registered card and updates the view-model state.
-     *
-     * @param name registered card name
-     */
+    /** Selects a card and updates the shared details view state. */
     public void showView(String name) {
         detailsViewModel.getState().setCurrentViewName(name);
         detailsViewModel.notifyStateChanged();
         final JToggleButton button = navigationButtons.get(name);
         if (button != null) {
             button.setSelected(true);
+        } else {
+            navigationGroup.clearSelection();
         }
     }
 
     @Override
     public void stateChanged() {
         final String name = detailsViewModel.getState().getCurrentViewName();
-        if (name != null && !name.isEmpty()) {
-            cardLayout.show(cardsPanel, name);
-            final JToggleButton button = navigationButtons.get(name);
-            if (button != null) {
-                button.setSelected(true);
-            }
-            final JPanel card = cardViews.get(name);
-            if (card instanceof RefreshableCard refreshableCard) {
-                refreshableCard.onShown();
-            }
+        if (name == null || name.isEmpty()) {
+            return;
+        }
+        cardLayout.show(cardPanel, name);
+        final JToggleButton button = navigationButtons.get(name);
+        if (button != null) {
+            button.setSelected(true);
+        } else {
+            navigationGroup.clearSelection();
+        }
+        final JPanel card = cardViews.get(name);
+        if (card instanceof RefreshableCard refreshableCard) {
+            refreshableCard.onShown();
         }
     }
-
 }
