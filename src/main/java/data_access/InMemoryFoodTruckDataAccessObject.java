@@ -7,6 +7,7 @@ import use_case.edit_menu_item.EditMenuItemDataAccessInterface;
 import use_case.remove_menu_item.RemoveMenuItemDataAccessInterface;
 import use_case.view_owner_cuisine.ViewOwnerCuisineDataAccessInterface;
 import use_case.view_owner_menu.ViewOwnerMenuDataAccessInterface;
+import use_case.view_reviews.ViewReviewsDataAccessInterface;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -17,7 +18,8 @@ import java.util.Map;
 public class InMemoryFoodTruckDataAccessObject
         implements AddMenuItemDataAccessInterface, RemoveMenuItemDataAccessInterface,
         EditMenuItemDataAccessInterface, ViewOwnerMenuDataAccessInterface,
-        EditCuisineDataAccessInterface, ViewOwnerCuisineDataAccessInterface {
+        EditCuisineDataAccessInterface, ViewOwnerCuisineDataAccessInterface,
+        ViewReviewsDataAccessInterface {
     private final Map<String, FoodTruck> trucksByOwner = new HashMap<>();
 
     /**
@@ -38,5 +40,10 @@ public class InMemoryFoodTruckDataAccessObject
     @Override
     public void save(FoodTruck truck) {
         // Trucks are already stored in the map, so nothing else is needed.
+    }
+
+    @Override
+    public FoodTruck getTruckByName(String truckName) {
+        return null;
     }
 }

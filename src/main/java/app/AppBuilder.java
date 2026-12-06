@@ -20,6 +20,9 @@ import interface_adapter.test.TestViewModel;
 import interface_adapter.top_bar.TopBarViewModel;
 import interface_adapter.view_owner_cuisine.*;
 import interface_adapter.view_owner_menu.*;
+import interface_adapter.view_reviews.ViewReviewsController;
+import interface_adapter.view_reviews.ViewReviewsPresenter;
+import interface_adapter.view_reviews.ViewReviewsViewModel;
 import use_case.add_menu_item.*;
 import use_case.edit_cuisine.*;
 import use_case.edit_menu_item.*;
@@ -27,6 +30,9 @@ import use_case.map.*;
 import use_case.remove_menu_item.*;
 import use_case.view_owner_cuisine.*;
 import use_case.view_owner_menu.*;
+import use_case.view_reviews.ViewReviewsInputBoundary;
+import use_case.view_reviews.ViewReviewsInteractor;
+import use_case.view_reviews.ViewReviewsOutputBoundary;
 import view.*;
 import view.map.MapView;
 
@@ -49,6 +55,7 @@ public class AppBuilder {
     static final double MAP_VIEW_SIZE = 0.5;
     // Temporary until signup/login exist: every action runs as this owner
     private static final String DEMO_OWNER = "owner";
+    private static final String DEMO_TRUCK_NAME = "Food Truck 1";
 
     // DAOs
     private final DataBase database;
@@ -84,6 +91,9 @@ public class AppBuilder {
     private CuisineFormViewModel cuisineFormViewModel;
     private CuisineFormView cuisineFormView;
     private EditTruckView editTruckView;
+
+    private ViewReviewsViewModel viewReviewsViewModel;
+    private ViewReviewsView viewReviewsView;
 
     /**
      * Creates a new AppBuilder.
@@ -315,6 +325,34 @@ public class AppBuilder {
         cuisineFormView.setEditCuisineController(new EditCuisineController(editCuisineInteractor));
 
         editTruckView.loadTruck();
+        return this;
+    }
+
+    /**
+     * Adds the View Reviews view to the details pane.
+     *
+     * @return this builder
+     */
+    public AppBuilder addViewReviewsView() {
+        viewReviewsViewModel = new ViewReviewsViewModel();
+        viewReviewsView = new ViewReviewsView(viewReviewsViewModel);
+        viewReviewsView.setTruckName(DEMO_TRUCK_NAME);
+        detailsView.addView(viewReviewsView, ViewReviewsViewModel.VIEW_NAME);
+        return this;
+    }
+
+    /**
+     * Adds the View Reviews use case and shows the reviews right away.
+     * Must be called after {@link #addViewReviewsView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addViewReviewsUseCase() {
+        final ViewReviewsOutputBoundary presenter = new ViewReviewsPresenter(viewReviewsViewModel);
+        final ViewReviewsInputBoundary interactor =
+                new ViewReviewsInteractor(foodTruckDataAccessObject, presenter);
+        viewReviewsView.setController(new ViewReviewsController(interactor));
+        viewReviewsView.loadReviews();
         return this;
     }
 
