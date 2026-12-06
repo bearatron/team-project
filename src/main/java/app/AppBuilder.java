@@ -319,8 +319,7 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the View Owner Cuisine and Edit Cuisine use cases to the application,
-     * then loads the owner's truck into the Edit my truck screen.
+     * Adds the View Owner Cuisine and Edit Cuisine use cases to the application.
      * Must be called after {@link #addEditTruckView()} and {@link #addManageMenuUseCases()}.
      *
      * @return this builder
@@ -340,15 +339,16 @@ public class AppBuilder {
                 new EditCuisineInteractor(foodTruckDataAccessObject, editCuisinePresenter);
         cuisineFormView.setEditCuisineController(new EditCuisineController(editCuisineInteractor));
 
-        editTruckView.loadTruck();
         return this;
     }
 
     /**
      * Adds the View Owner Location and Edit Truck Location use cases to the
-     * application, then loads the owner's location, which selects their truck
-     * on the map and lets them move it.
-     * Must be called after {@link #addMapView()} and {@link #addEditTruckView()}.
+     * application, then loads the owner's truck (cuisines, location and menu)
+     * into the Edit my truck screen. Loading the location also selects their
+     * truck on the map and lets them move it.
+     * Must be called last, after {@link #addMapView()}, {@link #addEditTruckView()}
+     * and {@link #addCuisineUseCases()}.
      *
      * @return this builder
      */
@@ -369,7 +369,7 @@ public class AppBuilder {
         locationFormView.setEditTruckLocationController(
                 new EditTruckLocationController(editTruckLocationInteractor));
 
-        locationFormView.loadLocation();
+        editTruckView.loadTruck();
         return this;
     }
 
