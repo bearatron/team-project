@@ -140,7 +140,7 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
 
         // only show labels when zoomed in enough (smaller zoom number = closer)
         final boolean showLabel = map.getZoom() <= LABEL_MAX_ZOOM
-                || wp.id().equals(mapViewModel.getState().getSelectedTruckId());
+                || wp.name().equals(mapViewModel.getState().getSelectedTruckName());
         if (showLabel) {
             g2.setFont(g2.getFont().deriveFont(Font.BOLD, 12f));
             final FontMetrics fm = g2.getFontMetrics();
@@ -168,7 +168,7 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
 
     private void initPins() {
         waypointPainter.setRenderer((g, map, wp) -> {
-            if (!wp.id().equals(mapViewModel.getState().getSelectedTruckId())) {
+            if (!wp.name().equals(mapViewModel.getState().getSelectedTruckName())) {
                 drawPin(g, map, wp, false);
             }
         });
@@ -178,9 +178,9 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
             waypointPainter.paint(g, map, width, height);
 
             // 2. draw the selected pin on top
-            final String selectedId = mapViewModel.getState().getSelectedTruckId();
+            final String selectedId = mapViewModel.getState().getSelectedTruckName();
             for (TruckWaypoint pin : pins) {
-                if (pin.id().equals(selectedId)) {
+                if (pin.name().equals(selectedId)) {
                     final Rectangle view = map.getViewportBounds();
                     final Graphics2D g2 = (Graphics2D) g.create();
                     g2.translate(-view.getX(), -view.getY());
@@ -201,19 +201,19 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
                 }
                 final TruckWaypoint hit = pinAt(e.getPoint());
                 final MapState state = mapViewModel.getState();
-                state.setSelectedTruckId(hit == null ? null : hit.id());
+                state.setSelectedTruckName(hit == null ? null : hit.name());
                 mapViewModel.notifySelectionChanged();
             }
         });
     }
 
     private TruckWaypoint pinAt(Point click) {
-        final String selectedId = mapViewModel.getState().getSelectedTruckId();
+        final String selectedId = mapViewModel.getState().getSelectedTruckName();
 
         // check if the user is clicking the selected pin first since
         // the selected pin will always be drawn on top
         for (final TruckWaypoint pin : pins) {
-            if (pin.id().equals(selectedId) && hits(pin, click)) {
+            if (pin.name().equals(selectedId) && hits(pin, click)) {
                 return pin;
             }
         }
@@ -251,7 +251,7 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
 
         final List<TruckWaypoint> newPins = new ArrayList<>();
         for (TruckMapInfo truck : state.getTrucks()) {
-            newPins.add(new TruckWaypoint(truck.id(), truck.name(),
+            newPins.add(new TruckWaypoint(truck.name(),
                     new GeoPosition(truck.latitude(), truck.longitude())));
         }
         pins = newPins;

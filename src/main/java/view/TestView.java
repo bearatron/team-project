@@ -50,10 +50,10 @@ public class TestView extends JPanel implements TestViewModelListener, MapViewMo
     public void selectionChanged() {
         MapState state = mapViewModel.getState();
         List<TruckMapInfo> truckList = state.getTrucks();
-        String selectedTruckId = state.getSelectedTruckId();
+        String selectedTruckName = state.getSelectedTruckName();
 
         for (TruckMapInfo truck : truckList) {
-            if (truck.id().equals(selectedTruckId)) {
+            if (truck.name().equals(selectedTruckName)) {
                 truckLabel.setText(truck.name());
                 return;
             }
