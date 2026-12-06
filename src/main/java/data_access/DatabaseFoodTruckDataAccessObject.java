@@ -57,11 +57,11 @@ public class DatabaseFoodTruckDataAccessObject
     }
 
     /**
-     * Saves the given food truck as belonging to the logged-in user.
+     * Saves the given food truck, but only if the logged-in user owns it.
      *
      * @param truck the food truck to save
-     * @throws IllegalStateException if no owner is logged in, or the database
-     *     refuses to save the truck for them
+     * @throws IllegalStateException if nobody is logged in, the logged-in user
+     *     doesn't own this truck, or the database refuses to save it
      */
     @Override
     public void save(FoodTruck truck) {
