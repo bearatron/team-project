@@ -5,6 +5,12 @@ import data_access.FileTruckDataAccessObject;
 import data_access.InMemoryCurrentUserDataAccessObject;
 import data_access.InMemoryFoodTruckDataAccessObject;
 import entities.*;
+import data_access.*;
+import entities.FoodTruck;
+import entities.Location;
+import entities.MenuItem;
+import entities.User;
+import entities.UserType;
 import interface_adapter.AppViewName;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_menu_item.AddMenuItemController;
@@ -91,12 +97,11 @@ public class AppBuilder {
     static final double MAP_VIEW_SIZE = 0.5;
     // Temporary until signup/login exist: every action runs as this owner
     private static final String DEMO_OWNER = "owner";
-    private static final String DEMO_TRUCK_NAME = "Food Truck 1";
 
     // DAOs
     private final DataBase database;
     private final InMemoryCurrentUserDataAccessObject currentUserDataAccessObject;
-    final FileTruckDataAccessObject fileTruckDataAccessObject;
+    private final DatabaseMapDataAccessObject databaseMapDataAccessObject;
     private final InMemoryFoodTruckDataAccessObject foodTruckDataAccessObject =
             new InMemoryFoodTruckDataAccessObject();
 
@@ -147,8 +152,14 @@ public class AppBuilder {
 
         database = new DataBase("./database/app_database.db");
         database.initialize();
+
+        DatabaseSeeder seeder = new DatabaseSeeder(
+                database, database, "/food_trucks.csv");
+        // seeder.clearFoodTrucks();
+        seeder.seed();
+
         currentUserDataAccessObject = new InMemoryCurrentUserDataAccessObject();
-        fileTruckDataAccessObject = new FileTruckDataAccessObject("locations.csv");
+        databaseMapDataAccessObject = new DatabaseMapDataAccessObject(database);
 
         // Temporary sample data until trucks can be registered through signup
         foodTruckDataAccessObject.addUser(new User(DEMO_OWNER, UserType.OWNER));

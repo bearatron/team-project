@@ -8,7 +8,7 @@ import java.util.List;
  * The state for the Map View Model.
  */
 public class MapState {
-    private String selectedTruckId;
+    private String selectedTruckName;
     private List<TruckMapInfo> trucks = List.of();
     private String error;
 
@@ -17,17 +17,17 @@ public class MapState {
      *
      * @return the selected truck's id, or {@code null} if none is selected
      */
-    public String getSelectedTruckId() {
-        return selectedTruckId;
+    public String getSelectedTruckName() {
+        return selectedTruckName;
     }
 
     /**
      * Sets the selected truck.
      *
-     * @param selectedTruckId the truck's id, or {@code null} for no selection
+     * @param selectedTruckName the truck's id, or {@code null} for no selection
      */
-    public void setSelectedTruckId(String selectedTruckId) {
-        this.selectedTruckId = selectedTruckId;
+    public void setSelectedTruckName(String selectedTruckName) {
+        this.selectedTruckName = selectedTruckName;
     }
 
     /**
