@@ -2,7 +2,6 @@ package use_case.review_summary;
 
 import entities.FoodTruck;
 import entities.Review;
-import data_access.FoodTruckStorage;
 
 import java.util.*;
 
@@ -10,8 +9,8 @@ import java.util.*;
  * The interactor for the Review Summary use case.
  */
 public class ReviewSummaryInteractor implements ReviewSummaryInputBoundary {
-    private final FoodTruckStorage truckStorage;
-    private final SummarizeReviews summarizer;
+    private final ReviewSummaryDataAccessInterface truckStorage;
+    private final ReviewSummarizerDataAccessInterface summarizer;
     private final ReviewSummaryOutBoundary presenter;
 
     /**
@@ -21,9 +20,9 @@ public class ReviewSummaryInteractor implements ReviewSummaryInputBoundary {
      * @param summarizer the summarizer
      * @param presenter the output boundary
      */
-    public ReviewSummaryInteractor(FoodTruckStorage truckStorage,
-                                 SummarizeReviews summarizer,
-                                 ReviewSummaryOutBoundary presenter) {
+    public ReviewSummaryInteractor(ReviewSummaryDataAccessInterface truckStorage,
+                                   ReviewSummarizerDataAccessInterface summarizer,
+                                   ReviewSummaryOutBoundary presenter) {
         Objects.requireNonNull(truckStorage);
         Objects.requireNonNull(summarizer);
         Objects.requireNonNull(presenter);
@@ -35,7 +34,7 @@ public class ReviewSummaryInteractor implements ReviewSummaryInputBoundary {
 
     @Override
     public void execute(ReviewSummaryInputData inputData) {
-        FoodTruck truck = truckStorage.loadFoodTruck(inputData.getTruckName());
+        FoodTruck truck = truckStorage.getTruck(inputData.getTruckName());
 
         if (truck == null) {
             presenter.prepareFailView("Truck with name not found.");
@@ -49,7 +48,7 @@ public class ReviewSummaryInteractor implements ReviewSummaryInputBoundary {
             return;
         }
 
-        Set<String> textualReviews = new HashSet<>();
+        List<String> textualReviews = new ArrayList<>();
         for (Review review : reviews) {
             String comment = review.getText();
             if (comment != null) {

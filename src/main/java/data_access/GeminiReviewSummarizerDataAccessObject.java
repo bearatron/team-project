@@ -1,10 +1,11 @@
 package data_access;
 
 import entities.Review;
+import io.github.cdimascio.dotenv.Dotenv;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
-import use_case.review_summary.SummarizeReviews;
+import use_case.review_summary.ReviewSummarizerDataAccessInterface;
 
 import java.io.IOException;
 import java.net.URI;
@@ -12,23 +13,23 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
- * Review Summary via gemini.
+ * Review Summary via Gemini.
  */
-public class ReviewSummarizer implements SummarizeReviews {
+public class GeminiReviewSummarizerDataAccessObject implements ReviewSummarizerDataAccessInterface {
 
     JsonMapper mapper = new JsonMapper();
-    String apiKey = System.getenv("GEMINI_API_KEY");
+    String apiKey = Dotenv.configure().ignoreIfMissing().load().get("GEMINI_API_KEY");
 
     @Override
-    public String summarizeReviews(Set<String> reviews) {
+    public String summarizeReviews(List<String> reviews) {
         String basePrompt =
-                "Generate a two sentence summary of these food reviews,"
-                        + " don't reference specific reviews just give an overall impression,"
-                        + " just, each review is separated by two lines.:\n\n";
+                "Generate a two sentence summary of these food reviews."
+                        + "Don't reference specific reviews just give an overall impression."
+                        + "Each review is separated by two lines.:\n\n";
         StringBuilder promptBuilder = new StringBuilder(basePrompt);
         for (String review : reviews) {
             promptBuilder.append(review).append("\n\n");

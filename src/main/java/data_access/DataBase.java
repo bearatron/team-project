@@ -10,8 +10,6 @@ import entities.User;
 import entities.UserType;
 import org.apache.commons.lang3.tuple.Pair;
 import org.sqlite.SQLiteConfig;
-import data_access.FoodTruckStorage;
-import data_access.UserStorage;
 
 import java.io.IOException;
 import java.io.InputStream;
