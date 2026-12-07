@@ -79,14 +79,25 @@ public class SignUpView extends JPanel implements AuthenticationViewModelListene
         closeAction = action;
     }
 
+    /** Resets passwords and stale errors before showing the signup dialog. */
+    public void prepareToOpen() {
+        clearPasswordFields();
+        authenticationViewModel.clearErrorMessage();
+    }
+
     private void signUp() {
         if (controller != null) {
-            controller.execute(usernameField.getText(), new String(passwordField.getPassword()),
-                    new String(repeatedPasswordField.getPassword()),
+            final String password = new String(passwordField.getPassword());
+            final String repeatedPassword = new String(repeatedPasswordField.getPassword());
+            clearPasswordFields();
+            controller.execute(usernameField.getText(), password, repeatedPassword,
                     (UserType) userTypeField.getSelectedItem());
-            passwordField.setText("");
-            repeatedPasswordField.setText("");
         }
+    }
+
+    private void clearPasswordFields() {
+        passwordField.setText("");
+        repeatedPasswordField.setText("");
     }
 
     @Override

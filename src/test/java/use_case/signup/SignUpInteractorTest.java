@@ -15,6 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 class SignUpInteractorTest {
+    private static final String PASSWORD = "password-123";
+
     @TempDir
     private Path temporaryDirectory;
 
@@ -50,6 +52,58 @@ class SignUpInteractorTest {
         assertNull(session.getCurrentUser());
         assertEquals("Passwords do not match.", presenter.error);
         assertNull(presenter.output);
+    }
+
+    @Test
+    void rejectsBlankUsernameBeforeSaving() {
+        assertRejected(new SignUpInputData("  ", PASSWORD, PASSWORD, UserType.REVIEWER),
+                SignUpInteractorTest::unexpectedSave, "Username cannot be empty.");
+    }
+
+    @Test
+    void rejectsShortPasswordBeforeSaving() {
+        final String shortPassword = "a".repeat(SignUpInteractor.MIN_PASSWORD_LENGTH - 1);
+        assertRejected(new SignUpInputData("sam", shortPassword, shortPassword, UserType.REVIEWER),
+                SignUpInteractorTest::unexpectedSave,
+                "Password must be at least " + SignUpInteractor.MIN_PASSWORD_LENGTH + " characters.");
+    }
+
+    @Test
+    void rejectsMissingAccountTypeBeforeSaving() {
+        assertRejected(new SignUpInputData("sam", PASSWORD, PASSWORD, null),
+                SignUpInteractorTest::unexpectedSave, "Choose an account type.");
+    }
+
+    @Test
+    void rejectsTakenUsername() {
+        final DatabaseLoginDataAccessObject accounts = createAccounts("duplicate.db");
+        assertTrue(accounts.createAccount(new User("sam", UserType.REVIEWER), PASSWORD));
+        assertRejected(new SignUpInputData("sam", PASSWORD, PASSWORD, UserType.OWNER),
+                accounts, "That username is already taken.");
+        assertEquals(UserType.REVIEWER, accounts.findUser("sam").getUserType());
+    }
+
+    @Test
+    void reportsFailedSaveWithoutStartingASession() {
+        assertRejected(new SignUpInputData("sam", PASSWORD, PASSWORD, UserType.REVIEWER),
+                (user, password) -> {
+                    throw new IllegalStateException("Database unavailable");
+                }, "Could not save the account. Please try again.");
+    }
+
+    private static void assertRejected(SignUpInputData input, SignUpDataAccessInterface accounts,
+                                       String expectedMessage) {
+        final InMemoryCurrentUserDataAccessObject session = new InMemoryCurrentUserDataAccessObject();
+        final RecordingPresenter presenter = new RecordingPresenter();
+        new SignUpInteractor(accounts, session, presenter).execute(input);
+
+        assertNull(session.getCurrentUser());
+        assertNull(presenter.output);
+        assertEquals(expectedMessage, presenter.error);
+    }
+
+    private static boolean unexpectedSave(User user, String password) {
+        throw new AssertionError("Invalid input must be rejected before storage");
     }
 
     private DatabaseLoginDataAccessObject createAccounts(String fileName) {

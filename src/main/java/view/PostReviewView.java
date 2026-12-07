@@ -6,24 +6,14 @@ import interface_adapter.post_review.PostReviewController;
 import interface_adapter.post_review.PostReviewState;
 import interface_adapter.post_review.PostReviewViewModel;
 import interface_adapter.post_review.PostReviewViewModelListener;
-import view.components.HoverCardPanel;
+import use_case.post_review.PostReviewDraft;
+import use_case.post_review.PostReviewInteractor;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
-import java.awt.Component;
-import java.awt.Cursor;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.util.ArrayList;
+import java.awt.GridBagLayout;
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
 import javax.swing.BorderFactory;
-import javax.swing.Box;
-import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
@@ -32,244 +22,100 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.text.AbstractDocument;
 
-/** Swing form for creating and editing a review. */
+/** Plain Swing form for writing or editing a review for the current truck. */
 public class PostReviewView extends JPanel implements PostReviewViewModelListener {
-    private static final int TEXT_ROWS = 5;
-    private static final Color TEXT = new Color(30, 34, 40);
-    private static final Color MUTED = new Color(112, 119, 128);
-    private static final Color STAR = new Color(245, 166, 35);
-    private static final Color STAR_EMPTY = new Color(205, 210, 216);
-
     private final PostReviewViewModel viewModel;
-    private final JComboBox<String> truckNameField;
-    private final Map<Category, StarPicker> ratingFields = new EnumMap<>(Category.class);
-    private final JTextArea textField = new JTextArea(TEXT_ROWS, 28);
-    private final JLabel titleLabel = heading("Write a review", 23f);
-    private final JLabel messageLabel = new JLabel(" ");
+    private final Map<Category, JComboBox<Integer>> fields = new EnumMap<>(Category.class);
+    private final JTextArea textField = new JTextArea(5, 26);
     private final JButton submitButton = new JButton("Post review");
+    private final JLabel messageLabel = new JLabel(" ");
     private PostReviewController controller;
-    private boolean editing;
+    private PostReviewDraft draft;
+    private Runnable onReviewPosted = () -> { };
 
-    /** Creates the review form. */
-    public PostReviewView(PostReviewViewModel viewModel, List<String> truckNames) {
+    /**
+     * Creates the form and listens for its initial values and submission results.
+     *
+     * @param viewModel the state for the review dialog
+     */
+    public PostReviewView(PostReviewViewModel viewModel) {
+        super(new BorderLayout(8, 8));
         this.viewModel = viewModel;
         viewModel.addListener(this);
-        truckNameField = new JComboBox<>(truckNames.toArray(String[]::new));
-        buildView();
-    }
+        setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
 
-    /** Connects the form to its submission use case. */
-    public void setController(PostReviewController postReviewController) {
-        controller = postReviewController;
-    }
-
-    /** Clears the form and selects the requested truck. */
-    public void prepareForNewReview(String truckName) {
-        editing = false;
-        truckNameField.setEnabled(true);
-        titleLabel.setText("Write a review");
-        submitButton.setText("Post review");
-        truckNameField.setSelectedItem(truckName);
-        textField.setText("");
-        ratingFields.values().forEach(StarPicker::clear);
-        messageLabel.setText(" ");
-    }
-
-    /** Prefills the form with the reviewer's saved review. */
-    public void prepareForEdit(String truckName, Review review) {
-        editing = true;
-        truckNameField.setEnabled(false);
-        titleLabel.setText("Edit your review");
-        submitButton.setText("Save changes");
-        truckNameField.setSelectedItem(truckName);
-        textField.setText(review.getText() == null ? "" : review.getText());
-        for (Category category : Category.values()) {
-            ratingFields.get(category).setValue(review.getRating(category));
-        }
-        messageLabel.setText(" ");
-    }
-
-    private void buildView() {
-        setLayout(new BorderLayout());
-        setBackground(new Color(247, 248, 250));
-        final JPanel content = verticalStack();
-        content.setBorder(BorderFactory.createEmptyBorder(18, 20, 20, 20));
-        final JPanel headingPanel = verticalStack();
-        addStackItem(headingPanel, titleLabel, 4);
-        addStackItem(headingPanel, muted("Share the details that help others choose."), 14);
-        addStackItem(content, headingPanel, 0);
-
-        final HoverCardPanel truckCard = new HoverCardPanel(new BorderLayout(8, 4), 14);
-        truckCard.add(heading("Food truck", 14f), BorderLayout.NORTH);
-        truckNameField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
-        truckCard.add(truckNameField, BorderLayout.CENTER);
-        addStackItem(content, truckCard, 10);
-
-        final HoverCardPanel ratingsCard = new HoverCardPanel(new BorderLayout(4, 8), 14);
-        ratingsCard.add(heading("Your ratings · rate each category", 14f), BorderLayout.NORTH);
-        final JPanel ratings = verticalStack();
-        addRatingField(ratings, Category.OVERALL, "Overall experience");
-        addRatingField(ratings, Category.SERVICE, "Service");
-        addRatingField(ratings, Category.FOOD_QUALITY, "Food quality");
-        addRatingField(ratings, Category.VALUE_FOR_MONEY, "Value for money");
-        ratingsCard.add(ratings, BorderLayout.CENTER);
-        addStackItem(content, ratingsCard, 10);
-
-        final HoverCardPanel textCard = new HoverCardPanel(new BorderLayout(6, 8), 14);
-        textCard.add(heading("Your experience", 14f), BorderLayout.NORTH);
+        final JPanel form = new JPanel(new GridBagLayout());
+        addRating(form, 0, Category.OVERALL, "Overall");
+        addRating(form, 1, Category.SERVICE, "Service");
+        addRating(form, 2, Category.FOOD_QUALITY, "Food quality");
+        addRating(form, 3, Category.VALUE_FOR_MONEY, "Value for money");
         textField.setLineWrap(true);
         textField.setWrapStyleWord(true);
-        textField.setFont(textField.getFont().deriveFont(13f));
-        textField.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
         ((AbstractDocument) textField.getDocument()).setDocumentFilter(
-                new MaxLengthDocumentFilter(1000));
-        final JScrollPane textScroll = new JScrollPane(textField);
-        textScroll.setPreferredSize(new Dimension(400, 112));
-        textScroll.setBorder(BorderFactory.createLineBorder(new Color(225, 228, 233)));
-        textCard.add(textScroll, BorderLayout.CENTER);
-        textCard.add(muted("Optional · up to 1,000 characters"), BorderLayout.SOUTH);
-        addStackItem(content, textCard, 10);
+                new MaxLengthDocumentFilter(PostReviewInteractor.MAX_REVIEW_TEXT_LENGTH));
+        FormRows.addFormRow(form, 4, "Comment (optional)", new JScrollPane(textField));
+        add(form, BorderLayout.CENTER);
 
-        final JPanel footer = new JPanel(new BorderLayout(8, 8));
-        footer.setOpaque(false);
-        messageLabel.setForeground(MUTED);
+        submitButton.addActionListener(event -> submit());
+        final JPanel footer = new JPanel(new BorderLayout(8, 4));
         footer.add(messageLabel, BorderLayout.CENTER);
-        submitButton.addActionListener(event -> submitReview());
         footer.add(submitButton, BorderLayout.EAST);
-        addStackItem(content, footer, 0);
-
-        final JScrollPane scroll = new JScrollPane(content);
-        add(scroll, BorderLayout.CENTER);
+        add(footer, BorderLayout.SOUTH);
     }
 
-    private void addRatingField(JPanel parent, Category category, String label) {
-        final JPanel row = new JPanel(new BorderLayout(8, 4));
-        row.setOpaque(false);
-        row.add(muted(label), BorderLayout.WEST);
-        final StarPicker picker = new StarPicker();
-        ratingFields.put(category, picker);
-        row.add(picker, BorderLayout.EAST);
-        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
-        addStackItem(parent, row, 4);
+    /**
+     * Wires the submit button to its use case.
+     *
+     * @param controller the controller that accepts a review
+     */
+    public void setController(PostReviewController controller) {
+        this.controller = controller;
     }
 
-    private void submitReview() {
-        if (controller == null) {
-            return;
+    /**
+     * Sets the action to run after a successful post or edit.
+     *
+     * @param action closes the dialog and refreshes the reviews
+     */
+    public void setOnReviewPosted(Runnable action) {
+        onReviewPosted = action;
+    }
+
+    private void addRating(JPanel form, int row, Category category, String label) {
+        final JComboBox<Integer> scale = new JComboBox<>();
+        for (int value = Review.MIN_SCORE; value <= Review.MAX_SCORE; value++) {
+            scale.addItem(value);
         }
-        final Map<Category, Integer> ratings = new EnumMap<>(Category.class);
-        ratingFields.forEach((category, picker) -> {
-            if (picker.getValue() > 0) {
-                ratings.put(category, picker.getValue());
-            }
-        });
-        final String selectedTruck = (String) truckNameField.getSelectedItem();
-        controller.execute(selectedTruck, ratings,
-                textField.getText(), editing);
+        scale.setSelectedIndex(-1);
+        fields.put(category, scale);
+        FormRows.addFormRow(form, row, label, scale);
+    }
+
+    private void submit() {
+        if (controller != null && draft != null) {
+            final Map<Category, Integer> ratings = new EnumMap<>(Category.class);
+            fields.forEach((category, scale) -> {
+                if (scale.getSelectedItem() instanceof Integer value) {
+                    ratings.put(category, value);
+                }
+            });
+            controller.execute(draft.truckName(), ratings, textField.getText(), draft.editing());
+        }
     }
 
     @Override
     public void stateChanged() {
         final PostReviewState state = viewModel.getState();
-        showMessage(state.getMessage() == null ? " " : state.getMessage(), state.isError());
-        if (!state.isError() && state.getMessage() != null) {
-            editing = false;
-            truckNameField.setEnabled(true);
-            titleLabel.setText("Write a review");
-            submitButton.setText("Post review");
-            textField.setText("");
-            ratingFields.values().forEach(StarPicker::clear);
-        }
-    }
-
-    private void showMessage(String message, boolean error) {
-        messageLabel.setText(message);
-        messageLabel.setForeground(error ? new Color(160, 20, 20) : new Color(20, 110, 45));
-    }
-
-    private static JPanel verticalStack() {
-        final JPanel panel = new JPanel();
-        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-        panel.setOpaque(false);
-        return panel;
-    }
-
-    private static void addStackItem(JPanel stack, Component child, int gap) {
-        if (child instanceof javax.swing.JComponent swingComponent) {
-            swingComponent.setAlignmentX(Component.LEFT_ALIGNMENT);
-        }
-        stack.add(child);
-        if (gap > 0) {
-            stack.add(Box.createVerticalStrut(gap));
-        }
-    }
-
-    private static JLabel heading(String text, float size) {
-        final JLabel label = new JLabel(text);
-        label.setFont(label.getFont().deriveFont(Font.BOLD, size));
-        label.setForeground(TEXT);
-        return label;
-    }
-
-    private static JLabel muted(String text) {
-        final JLabel label = new JLabel(text);
-        label.setForeground(MUTED);
-        label.setFont(label.getFont().deriveFont(12f));
-        return label;
-    }
-
-    private static final class StarPicker extends JPanel {
-        private final List<JLabel> stars = new ArrayList<>();
-        private int value;
-
-        StarPicker() {
-            setLayout(new FlowLayout(FlowLayout.RIGHT, 1, 0));
-            setOpaque(false);
-            for (int index = 0; index < Review.MAX_SCORE; index++) {
-                final int score = index + 1;
-                final JLabel star = new JLabel("★");
-                star.setFont(star.getFont().deriveFont(23f));
-                star.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-                star.setToolTipText(score + " out of " + Review.MAX_SCORE);
-                star.addMouseListener(new MouseAdapter() {
-                    @Override
-                    public void mousePressed(MouseEvent event) {
-                        setValue(score);
-                    }
-
-                    @Override
-                    public void mouseEntered(MouseEvent event) {
-                        paintStars(score);
-                    }
-
-                    @Override
-                    public void mouseExited(MouseEvent event) {
-                        paintStars(value);
-                    }
-                });
-                stars.add(star);
-                add(star);
-            }
-            paintStars(0);
-        }
-
-        int getValue() {
-            return value;
-        }
-
-        void setValue(Integer newValue) {
-            value = newValue == null ? 0 : newValue;
-            paintStars(value);
-        }
-
-        void clear() {
-            setValue(0);
-        }
-
-        private void paintStars(int filled) {
-            for (int index = 0; index < stars.size(); index++) {
-                stars.get(index).setForeground(index < filled ? STAR : STAR_EMPTY);
-            }
+        final String message = state.getMessage();
+        messageLabel.setText(message == null ? " " : message);
+        if (state.getDraft() != null) {
+            draft = state.getDraft();
+            fields.forEach((category, scale) -> scale.setSelectedItem(draft.ratings().get(category)));
+            textField.setText(draft.text() == null ? "" : draft.text());
+            submitButton.setText(draft.editing() ? "Save changes" : "Post review");
+        } else if (!state.isError() && message != null) {
+            draft = null;
+            onReviewPosted.run();
         }
     }
 }

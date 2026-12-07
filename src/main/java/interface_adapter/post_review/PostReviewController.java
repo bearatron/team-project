@@ -20,17 +20,22 @@ public class PostReviewController {
     }
 
     /**
-     * Submits a review.
+     * Opens the form for the currently selected truck.
+     *
+     * @param truckName the truck shown in the Reviews screen
+     */
+    public void openForm(String truckName) {
+        interactor.openForm(truckName);
+    }
+
+    /**
+     * Submits a review, optionally updating an existing review.
      *
      * @param truckName reviewed food truck
      * @param ratings scores by category
      * @param text optional review text
+     * @param editing whether to update a saved review
      */
-    public void execute(String truckName, Map<Category, Integer> ratings, String text) {
-        interactor.execute(new PostReviewInputData(truckName, ratings, text));
-    }
-
-    /** Submits a review, optionally updating an existing review. */
     public void execute(String truckName, Map<Category, Integer> ratings, String text,
                         boolean editing) {
         interactor.execute(new PostReviewInputData(truckName, ratings, text, editing));
