@@ -10,6 +10,7 @@ import use_case.post_review.PostReviewDraft;
 import use_case.post_review.PostReviewInteractor;
 
 import java.awt.BorderLayout;
+import java.awt.FlowLayout;
 import java.awt.GridBagLayout;
 import java.util.EnumMap;
 import java.util.Map;
@@ -32,6 +33,7 @@ public class PostReviewView extends JPanel implements PostReviewViewModelListene
     private PostReviewController controller;
     private PostReviewDraft draft;
     private Runnable onReviewPosted = () -> { };
+    private Runnable closeAction = () -> { };
 
     /**
      * Creates the form and listens for its initial values and submission results.
@@ -56,10 +58,15 @@ public class PostReviewView extends JPanel implements PostReviewViewModelListene
         FormRows.addFormRow(form, 4, "Comment (optional)", new JScrollPane(textField));
         add(form, BorderLayout.CENTER);
 
+        final JButton cancelButton = new JButton("Cancel");
+        cancelButton.addActionListener(event -> closeAction.run());
         submitButton.addActionListener(event -> submit());
+        final JPanel actions = new JPanel(new FlowLayout(FlowLayout.TRAILING, 8, 0));
+        actions.add(cancelButton);
+        actions.add(submitButton);
         final JPanel footer = new JPanel(new BorderLayout(8, 4));
-        footer.add(messageLabel, BorderLayout.CENTER);
-        footer.add(submitButton, BorderLayout.EAST);
+        footer.add(messageLabel, BorderLayout.NORTH);
+        footer.add(actions, BorderLayout.SOUTH);
         add(footer, BorderLayout.SOUTH);
     }
 
@@ -79,6 +86,15 @@ public class PostReviewView extends JPanel implements PostReviewViewModelListene
      */
     public void setOnReviewPosted(Runnable action) {
         onReviewPosted = action;
+    }
+
+    /**
+     * Sets the action that closes the form when Cancel is clicked.
+     *
+     * @param action closes the dialog without saving
+     */
+    public void setCloseAction(Runnable action) {
+        closeAction = action;
     }
 
     private void addRating(JPanel form, int row, Category category, String label) {
