@@ -76,17 +76,21 @@ import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.Window;
+import java.awt.event.KeyEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.time.LocalDateTime;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
+import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JRootPane;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 
@@ -138,9 +142,7 @@ public class AppBuilder {
     private AddMenuItemView addMenuItemView;
 
     private LoginView loginView;
-    private JDialog loginDialog;
     private SignUpView signUpView;
-    private JDialog signUpDialog;
 
     private SortReviewsViewModel sortReviewsViewModel;
     private SortReviewsView sortReviewsView;
@@ -278,14 +280,7 @@ public class AppBuilder {
         topBarView = new TopBarView(topBarViewModel);
         detailsView.addTopBarView(topBarView);
 
-        // Login dialog is attached after the owner frame is created in build().
-        topBarView.setLoginAction(() -> {
-            if (loginDialog != null) {
-                loginView.clearTransientState();
-                loginDialog.setLocationRelativeTo(topBarView);
-                loginDialog.setVisible(true);
-            }
-        });
+        topBarView.setLoginAction(this::openLoginDialog);
         topBarView.setSignupAction(this::openSignUpDialog);
 
         return this;
@@ -304,12 +299,20 @@ public class AppBuilder {
         return this;
     }
 
+    private void openLoginDialog() {
+        showAuthenticationDialog("Log in", loginView, new Dimension(420, 260),
+                loginView::clearTransientState, close -> {
+                    loginView.setCloseAction(close);
+                    loginView.setSignUpAction(() -> {
+                        close.run();
+                        SwingUtilities.invokeLater(this::openSignUpDialog);
+                    });
+                });
+    }
+
     private void openSignUpDialog() {
-        if (signUpDialog != null) {
-            signUpView.clearTransientState();
-            signUpDialog.setLocationRelativeTo(topBarView);
-            signUpDialog.setVisible(true);
-        }
+        showAuthenticationDialog("Create account", signUpView, new Dimension(500, 360),
+                signUpView::clearTransientState, signUpView::setCloseAction);
     }
 
     /**
@@ -603,48 +606,49 @@ public class AppBuilder {
         application.setMinimumSize(new Dimension(960, 540));
         application.add(rootPanel);
 
-        loginDialog = new JDialog(application, "Log in", Dialog.ModalityType.APPLICATION_MODAL);
-        loginDialog.setContentPane(loginView);
-        loginDialog.setMinimumSize(new Dimension(420, 260));
-        loginDialog.pack();
-        final Runnable closeLogin = configureAuthenticationClose(loginDialog, loginView::clearTransientState);
-        loginView.setCloseAction(closeLogin);
-
-        signUpDialog = new JDialog(application, "Create account",
-                Dialog.ModalityType.APPLICATION_MODAL);
-        signUpDialog.setContentPane(signUpView);
-        signUpDialog.setMinimumSize(new Dimension(500, 360));
-        signUpDialog.pack();
-        signUpView.setCloseAction(configureAuthenticationClose(signUpDialog, signUpView::clearTransientState));
-        loginView.setSignUpAction(() -> {
-            closeLogin.run();
-            openSignUpDialog();
-        });
-
         viewManagerModel.setState(AppViewName.DUAL_PANE);
         viewManagerModel.notifyViewChanged();
 
         return application;
     }
 
-    private static Runnable configureAuthenticationClose(JDialog dialog, Runnable clearTransientState) {
+    private void showAuthenticationDialog(String title, JPanel form, Dimension minimumSize,
+                                          Runnable clearTransientState, Consumer<Runnable> bindCloseAction) {
+        final Window owner = SwingUtilities.getWindowAncestor(topBarView);
+        if (owner == null || !owner.isShowing()) {
+            return;
+        }
+
+        // A new native window prevents macOS from showing the previous dialog's saved frame.
+        clearTransientState.run();
+        final JDialog dialog = new JDialog(owner, title, Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        dialog.setContentPane(form);
+        dialog.setMinimumSize(minimumSize);
+
         final Runnable close = () -> {
             clearTransientState.run();
-            if (dialog.isShowing()) {
-                // macOS may show the last painted frame when the dialog reopens.
-                final JRootPane rootPane = dialog.getRootPane();
-                rootPane.paintImmediately(rootPane.getVisibleRect());
-            }
-            dialog.setVisible(false);
+            dialog.dispose();
         };
-        dialog.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         dialog.addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent event) {
-                close.run();
+                clearTransientState.run();
             }
         });
-        return close;
+        dialog.getRootPane().registerKeyboardAction(event -> close.run(),
+                KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
+        bindCloseAction.accept(close);
+        try {
+            dialog.pack();
+            dialog.setLocationRelativeTo(topBarView);
+            dialog.setVisible(true);
+        } finally {
+            bindCloseAction.accept(() -> { });
+            if (dialog.isDisplayable()) {
+                close.run();
+            }
+        }
     }
 
     /**
