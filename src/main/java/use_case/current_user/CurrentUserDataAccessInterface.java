@@ -21,10 +21,9 @@ public interface CurrentUserDataAccessInterface {
     User getCurrentUser();
 
     /**
-     * Sets the user who is currently logged in.
+     * Changes the user for this application session.
      *
-     * @param user the user who logged in, or {@code null} to record that no
-     *     user is logged in
+     * @param user the logged-in user, or {@code null} to log out
      */
     void setCurrentUser(User user);
 }

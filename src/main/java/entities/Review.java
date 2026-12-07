@@ -88,11 +88,11 @@ public final class Review {
     /**
      * Creates a review posted by a reviewer in this app.
      *
-     * @param author the reviewer; not {@code null}
-     * @param ratings a score from {@value #MIN_SCORE} to {@value #MAX_SCORE}
-     *     for every category
-     * @param text the review text, or {@code null} for none
-     * @param photos the attached photos, or {@code null} for none
+     * @param author     the reviewer; not {@code null}
+     * @param ratings    a score from {@value #MIN_SCORE} to {@value #MAX_SCORE}
+     *                   for every category
+     * @param text       the review text, or {@code null} for none
+     * @param photos     the attached photos, or {@code null} for none
      * @param timePosted when the review was posted; not {@code null}
      * @return the new review
      */
@@ -101,7 +101,8 @@ public final class Review {
                                    LocalDateTime timePosted) {
         Validate.notNull(author, "author must be non-null for an in-app review; "
                 + "use fromGoogleMaps() for an imported review");
-        return new Review(author, null, ratings, text, photos, null, timePosted);
+        return new Review(author, null, ratings, text, photos,
+                null, timePosted);
     }
 
     /**
@@ -120,15 +121,15 @@ public final class Review {
                                         Map<Category, Integer> ratings,
                                         String text, List<Image> photos,
                                         LocalDateTime timePosted) {
-        return new Review(null, authorDisplayName, ratings, text, photos, null,
-                timePosted);
+        return new Review(null, authorDisplayName, ratings, text, photos,
+                null, timePosted);
     }
-
     /**
      * Returns the owner's reply.
      *
      * @return the reply, or {@code null} if there is none yet
      */
+
     public Reply getReply() {
         return reply;
     }
