@@ -330,4 +330,23 @@ public final class Review {
     public int hashCode() {
         return Objects.hash(author, authorName, source, ratings, text, reply, timePosted);
     }
+
+    /**
+     * Returns a readable summary of this review for debugging and logging.
+     * Photos are shown as a count, and the author by name only.
+     *
+     * @return a string describing this review
+     */
+    @Override
+    public String toString() {
+        return "Review{"
+                + "authorName='" + authorName + '\''
+                + ", source=" + source
+                + ", ratings=" + ratings
+                + ", text='" + text + '\''
+                + ", photos=" + photos.size()
+                + ", reply=" + (reply != null ? "'" + reply.getText() + "'" : "none")
+                + ", timePosted=" + timePosted
+                + '}';
+    }
 }

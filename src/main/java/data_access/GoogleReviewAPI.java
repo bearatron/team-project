@@ -54,6 +54,7 @@ public class GoogleReviewAPI implements OutSideReviewSource {
                 }
 
                 JsonNode reviewNodes = responseJson.path("places")
+                        .path(0)
                         .path("reviews");
 
 
@@ -62,7 +63,7 @@ public class GoogleReviewAPI implements OutSideReviewSource {
                     String username = reviewNode
                             .path("authorAttribution")
                             .path("displayName")
-                            .toString();
+                            .asString();
 
                     int overAllRating = reviewNode.path("rating").asInt();
                     Map<Category, Integer> ratings = new HashMap<>();
