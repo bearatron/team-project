@@ -4,15 +4,11 @@ import data_access.*;
 import entities.*;
 import interface_adapter.AppViewName;
 import interface_adapter.ViewManagerModel;
-import interface_adapter.add_menu_item.AddMenuItemController;
-import interface_adapter.add_menu_item.AddMenuItemPresenter;
-import interface_adapter.add_menu_item.AddMenuItemViewModel;
-import interface_adapter.cuisine_form.CuisineFormViewModel;
-import interface_adapter.details.DetailsViewModel;
-import interface_adapter.edit_cuisine.EditCuisineController;
-import interface_adapter.edit_cuisine.EditCuisinePresenter;
-import interface_adapter.edit_menu_item.EditMenuItemController;
-import interface_adapter.edit_menu_item.EditMenuItemPresenter;
+import interface_adapter.add_menu_item.*;
+import interface_adapter.cuisine_form.*;
+import interface_adapter.details.*;
+import interface_adapter.edit_cuisine.*;
+import interface_adapter.edit_menu_item.*;
 import interface_adapter.manage_menu.ManageMenuViewModel;
 import interface_adapter.map.MapController;
 import interface_adapter.map.MapPresenter;
@@ -86,16 +82,14 @@ import javax.swing.WindowConstants;
  */
 public class AppBuilder {
     static final double MAP_VIEW_SIZE = 0.5;
-    // Temporary until signup/login exist: every action runs as this owner
-    private static final String DEMO_OWNER = "owner";
-    private static final String DEMO_TRUCK_NAME = "Food Truck 1";
+    // Temporary until login is connected: every owner action runs as this seeded owner
+    private static final String DEMO_OWNER = "blue_truck_owner";
 
     // DAOs
     private final DataBase database;
     private final InMemoryCurrentUserDataAccessObject currentUserDataAccessObject;
     private final DatabaseMapDataAccessObject databaseMapDataAccessObject;
-    private final InMemoryFoodTruckDataAccessObject foodTruckDataAccessObject =
-            new InMemoryFoodTruckDataAccessObject();
+    private final DatabaseFoodTruckDataAccessObject foodTruckDataAccessObject;
 
     // Root view for app
     private final ViewManagerModel viewManagerModel;
@@ -153,16 +147,11 @@ public class AppBuilder {
         currentUserDataAccessObject = new InMemoryCurrentUserDataAccessObject();
         databaseMapDataAccessObject = new DatabaseMapDataAccessObject(database);
 
-        // Temporary sample data until trucks can be registered through signup
-        foodTruckDataAccessObject.addUser(new User(DEMO_OWNER, UserType.OWNER));
-        final FoodTruck demoTruck = new FoodTruck(DEMO_TRUCK_NAME,
-                new Location(43.66, -79.39), List.of("Korean"), List.of());
-        addSampleReviews(demoTruck);
-        demoTruck.addMenuItem(new MenuItem("Bibimbap", "Rice bowl with vegetables and egg",
-                new BigDecimal("12.00")));
-        demoTruck.addMenuItem(new MenuItem("Tteokbokki", "Spicy rice cakes",
-                new BigDecimal("8.50")));
-        foodTruckDataAccessObject.addTruck(DEMO_OWNER, demoTruck);
+        // Temporary until login is connected: the seeded demo owner is the logged-in user,
+        // so the owner features can save their truck
+        currentUserDataAccessObject.setCurrentUser(database.loadUser(DEMO_OWNER));
+        foodTruckDataAccessObject = new DatabaseFoodTruckDataAccessObject(
+                database, database, currentUserDataAccessObject);
     }
 
     /**
@@ -214,13 +203,12 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the Details view to the application.
+     * Adds the details view, shown in the right pane of the dual pane view,
+     * along with the cards it can switch between.
      *
      * @return this builder
      */
-
     public AppBuilder addDetailsView() {
-
         detailsViewModel = new DetailsViewModel();
         detailsView = new DetailsView(detailsViewModel);
 
@@ -271,18 +259,13 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the Map and Details views to the application.
+     * Adds the map view, shown in the left pane of the dual pane view.
      *
      * @return this builder
      */
-
     public AppBuilder addMapView() {
         mapViewModel = new MapViewModel();
         mapView = new MapView(mapViewModel, viewManagerModel);
-
-        detailsViewModel = new DetailsViewModel();
-        detailsView = new DetailsView(detailsViewModel);
-
         return this;
     }
 
@@ -292,7 +275,6 @@ public class AppBuilder {
      *
      * @return this builder
      */
-
     public AppBuilder addMapUseCase() {
         final MapOutputBoundary presenter = new MapPresenter(mapViewModel);
         final MapInputBoundary interactor = new MapInteractor(
@@ -452,7 +434,8 @@ public class AppBuilder {
         replyToReviewViewModel = new ReplyToReviewViewModel();
         replyToReviewView = new ReplyToReviewView(replyToReviewViewModel);
         replyToReviewView.setUsername(DEMO_OWNER);
-        replyToReviewView.setTruckName(DEMO_TRUCK_NAME);
+        replyToReviewView.setTruckName(
+                foodTruckDataAccessObject.getTruckByOwner(DEMO_OWNER).getName());
         sortReviewsView.setReplyView(replyToReviewView);
         return this;
     }
@@ -476,7 +459,8 @@ public class AppBuilder {
     }
 
     /**
-     * Builds the application window.
+     * Builds the main window and shows the dual pane view.
+     * {@link #addMapView()} and {@link #addDetailsView()} must be called first.
      *
      * @return the application frame
      */
@@ -515,9 +499,6 @@ public class AppBuilder {
         c.gridx = 1;
         c.weightx = 1 - MAP_VIEW_SIZE;
         dualPanePanel.add(detailsView, c);
-
-        final Dimension detailsSize = detailsView.getPreferredSize();
-        detailsView.setMinimumSize(detailsSize);
 
         // prevents auto-resizing of window based on content dimensions of each pane
         mapView.setPreferredSize(new Dimension(0, 0));
