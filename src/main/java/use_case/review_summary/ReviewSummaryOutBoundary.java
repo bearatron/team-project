@@ -8,14 +8,15 @@ public interface ReviewSummaryOutBoundary {
     /**
      * Prepares the success view.
      *
-     * @param outputData the added item's details
+     * @param outputData the truck's name and the summary of its reviews
      */
     void prepareSuccessView(ReviewSummaryOutputData outputData);
 
     /**
      * Prepares the failure view.
      *
-     * @param errorMessage why the item could not be added
+     * @param truckName the truck whose reviews couldn't be summarized
+     * @param errorMessage why the reviews couldn't be summarized
      */
-    void prepareFailView(String errorMessage);
+    void prepareFailView(String truckName, String errorMessage);
 }

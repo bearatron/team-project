@@ -3,12 +3,19 @@ package use_case.review_summary;
 import entities.FoodTruck;
 import entities.Review;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 
 /**
  * The interactor for the Review Summary use case.
  */
 public class ReviewSummaryInteractor implements ReviewSummaryInputBoundary {
+    static final String TRUCK_NOT_FOUND = "This truck no longer exists.";
+    static final String NO_REVIEWS = "This truck has no reviews to summarize yet.";
+    static final String NO_WRITTEN_REVIEWS = "This truck has no written reviews to summarize yet.";
+    static final String SUMMARY_FAILED = "Summary unavailable right now. Please try again later.";
+
     private final ReviewSummaryDataAccessInterface truckStorage;
     private final ReviewSummarizerDataAccessInterface summarizer;
     private final ReviewSummaryOutBoundary presenter;
@@ -34,34 +41,40 @@ public class ReviewSummaryInteractor implements ReviewSummaryInputBoundary {
 
     @Override
     public void execute(ReviewSummaryInputData inputData) {
-        FoodTruck truck = truckStorage.getTruck(inputData.getTruckName());
+        final String truckName = inputData.getTruckName();
+        final FoodTruck truck = truckStorage.getTruck(truckName);
 
         if (truck == null) {
-            presenter.prepareFailView("Truck with name not found.");
+            presenter.prepareFailView(truckName, TRUCK_NOT_FOUND);
             return;
         }
 
-        List<Review> reviews = truck.getReviews();
-
+        final List<Review> reviews = truck.getReviews();
         if (reviews.isEmpty()) {
-            presenter.prepareFailView("Truck has no reviews.");
+            presenter.prepareFailView(truckName, NO_REVIEWS);
             return;
         }
 
-        List<String> textualReviews = new ArrayList<>();
+        // Only reviews with written comments can be summarized
+        final List<String> textualReviews = new ArrayList<>();
         for (Review review : reviews) {
-            String comment = review.getText();
-            if (comment != null) {
-                textualReviews.add(comment);
+            final String comment = review.getText();
+            if (comment != null && !comment.isBlank()) {
+                textualReviews.add(comment.strip());
             }
         }
 
-        String summary = summarizer.summarizeReviews(textualReviews);
+        if (textualReviews.isEmpty()) {
+            presenter.prepareFailView(truckName, NO_WRITTEN_REVIEWS);
+            return;
+        }
 
-        if (summary == null) {
-            presenter.prepareFailView("Failed to summarize reviews.");
+        final String summary = summarizer.summarizeReviews(textualReviews);
+
+        if (summary == null || summary.isBlank()) {
+            presenter.prepareFailView(truckName, SUMMARY_FAILED);
         } else {
-            presenter.prepareSuccessView(new ReviewSummaryOutputData(summary));
+            presenter.prepareSuccessView(new ReviewSummaryOutputData(truckName, summary.strip()));
         }
     }
 }

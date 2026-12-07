@@ -1,8 +1,5 @@
 package interface_adapter.review_summary;
 
-import interface_adapter.add_menu_item.AddMenuItemState;
-import interface_adapter.add_menu_item.AddMenuItemViewModelListener;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -10,8 +7,6 @@ import java.util.List;
  * The view model for the Review Summary view.
  */
 public class ReviewSummaryViewModel {
-    public static final String VIEW_NAME = "review summary";
-
     private final List<ReviewSummaryViewModelListener> listeners = new ArrayList<>();
     private ReviewSummaryState state = new ReviewSummaryState();
 
@@ -50,5 +45,4 @@ public class ReviewSummaryViewModel {
             listener.stateChanged();
         }
     }
-
 }

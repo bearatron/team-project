@@ -1,6 +1,5 @@
 package interface_adapter.review_summary;
 
-import org.apache.commons.lang3.Validate;
 import use_case.review_summary.ReviewSummaryOutBoundary;
 import use_case.review_summary.ReviewSummaryOutputData;
 
@@ -24,20 +23,17 @@ public class ReviewSummaryPresenter implements ReviewSummaryOutBoundary {
 
     @Override
     public void prepareSuccessView(ReviewSummaryOutputData outputData) {
-        if (outputData.getSummary() == null) {
-            return;
-        }
-
-        final ReviewSummaryState state = viewModel.getState();
+        final ReviewSummaryState state = new ReviewSummaryState();
+        state.setTruckName(outputData.getTruckName());
         state.setSummary(outputData.getSummary());
-        state.setError(null);
         viewModel.setState(state);
         viewModel.notifyStateChanged();
     }
 
     @Override
-    public void prepareFailView(String errorMessage) {
-        final ReviewSummaryState state = viewModel.getState();
+    public void prepareFailView(String truckName, String errorMessage) {
+        final ReviewSummaryState state = new ReviewSummaryState();
+        state.setTruckName(truckName);
         state.setError(errorMessage);
         viewModel.setState(state);
         viewModel.notifyStateChanged();
