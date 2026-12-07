@@ -305,7 +305,7 @@ public class AppBuilder {
     /** Connects registration to persistent storage for accounts and their trucks. */
     public AppBuilder addSignUpUseCase() {
         final SignUpController controller = new SignUpController(new SignUpInteractor(
-                database, currentUserDataAccessObject,
+                new DatabaseSignUpDataAccessObject(database), currentUserDataAccessObject,
                 new SignUpPresenter(authenticationViewModel, topBarViewModel)));
         signUpView.setController(controller);
         return this;

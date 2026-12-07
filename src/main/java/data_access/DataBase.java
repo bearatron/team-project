@@ -10,7 +10,6 @@ import entities.User;
 import entities.UserType;
 import org.apache.commons.lang3.tuple.Pair;
 import org.sqlite.SQLiteConfig;
-import use_case.signup.SignUpDataAccessInterface;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -30,7 +29,7 @@ import java.util.*;
 /**
  * SQLite database wrapper where all persisting data is stored.
  */
-public class DataBase implements FoodTruckStorage, UserStorage, ReviewStorage, SignUpDataAccessInterface {
+public class DataBase implements FoodTruckStorage, UserStorage, ReviewStorage {
     private static final String SCHEMA_RESOURCE = "/schema.sql";
     private static final String DEFAULT_TRUCK_NAME_PREFIX = "Food Truck ";
     private static final Location DEFAULT_TRUCK_LOCATION = new Location(43.6629, -79.3957);
@@ -175,15 +174,26 @@ public class DataBase implements FoodTruckStorage, UserStorage, ReviewStorage, S
         }
     }
 
-    @Override
-    public boolean createAccount(User user, String password) {
+    /**
+     * Saves a user and their truck together. Owners get a numbered name if theirs is blank or taken.
+     *
+     * @param user account to create
+     * @param password submitted password
+     * @param truckName preferred truck name, or empty for a numbered name
+     * @return whether a new account was inserted
+     */
+    public boolean createAccount(User user, String password, String truckName) {
         final Pair<String, String> credentials = hashPassword(password);
         try (Connection connection = openAccountConnection()) {
             connection.setAutoCommit(false);
             try {
                 final boolean created = insertUser(connection, user, credentials);
                 if (created && user.getUserType() == UserType.OWNER) {
-                    insertDefaultTruck(connection, user.getUserName());
+                    if (truckName.isBlank() || truckNameExists(connection, truckName)) {
+                        insertDefaultTruck(connection, user.getUserName());
+                    } else {
+                        insertTruck(connection, truckName, user.getUserName(), DEFAULT_TRUCK_LOCATION);
+                    }
                 }
                 connection.commit();
                 return created;
@@ -236,6 +246,15 @@ public class DataBase implements FoodTruckStorage, UserStorage, ReviewStorage, S
         // Reserve the write lock before reading names so concurrent signups cannot pick the same one.
         config.setTransactionMode(SQLiteConfig.TransactionMode.IMMEDIATE);
         return DriverManager.getConnection(databaseUrl(), config.toProperties());
+    }
+
+    private static boolean truckNameExists(Connection connection, String name) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement("SELECT 1 FROM food_trucks WHERE name = ?")) {
+            statement.setString(1, name);
+            try (ResultSet rows = statement.executeQuery()) {
+                return rows.next();
+            }
+        }
     }
 
     private static void insertDefaultTruck(Connection connection, String owner) throws SQLException {

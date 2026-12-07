@@ -150,9 +150,10 @@ useful constants
 - **Actor:** User (not logged in)
 - **Preconditions:** None
 - **Main flow:**
-    1. User selects Owner and submits credentials as in "Sign up as a reviewer".
+    1. User selects Owner, submits credentials as in "Sign up as a reviewer", and can enter a truck name.
     2. System validates the credentials.
-    3. System creates the owner account and one truck together. The truck is named `Food Truck N` using the lowest available positive number and starts at the campus map center.
+    3. System creates the owner account and one truck together. The truck starts at the campus map center.
+       It uses the requested name if available. A blank or taken name gets `Food Truck N`, using the lowest available positive number.
     4. System logs the owner in. The owner can update their truck from **Edit my truck**.
 - **Alternate/error flows:**
     - Same credential errors as "Sign up as a reviewer".
