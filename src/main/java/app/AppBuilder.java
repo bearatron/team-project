@@ -38,6 +38,9 @@ import interface_adapter.remove_menu_item.RemoveMenuItemPresenter;
 import interface_adapter.reply_to_review.ReplyToReviewController;
 import interface_adapter.reply_to_review.ReplyToReviewPresenter;
 import interface_adapter.reply_to_review.ReplyToReviewViewModel;
+import interface_adapter.review_summary.ReviewSummaryController;
+import interface_adapter.review_summary.ReviewSummaryPresenter;
+import interface_adapter.review_summary.ReviewSummaryViewModel;
 import interface_adapter.sort_reviews.SortReviewsController;
 import interface_adapter.sort_reviews.SortReviewsPresenter;
 import interface_adapter.sort_reviews.SortReviewsViewModel;
@@ -80,6 +83,9 @@ import use_case.remove_menu_item.RemoveMenuItemOutputBoundary;
 import use_case.reply_to_review.ReplyToReviewInputBoundary;
 import use_case.reply_to_review.ReplyToReviewInteractor;
 import use_case.reply_to_review.ReplyToReviewOutputBoundary;
+import use_case.review_summary.ReviewSummaryInputBoundary;
+import use_case.review_summary.ReviewSummaryInteractor;
+import use_case.review_summary.ReviewSummaryOutBoundary;
 import use_case.signup.SignUpInteractor;
 import use_case.sort_reviews.SortReviewsInputBoundary;
 import use_case.sort_reviews.SortReviewsInteractor;
@@ -99,6 +105,7 @@ import use_case.view_truck_details.ViewTruckDetailsOutputBoundary;
 import view.*;
 import view.map.MapView;
 
+import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Dialog;
 import java.awt.Dimension;
@@ -173,6 +180,11 @@ public class AppBuilder {
 
     private SortReviewsViewModel sortReviewsViewModel;
     private SortReviewsView sortReviewsView;
+    /** The Reviews tab's contents: the review summary above the Sort Reviews view. */
+    private JPanel reviewsTabPanel;
+
+    private ReviewSummaryViewModel reviewSummaryViewModel;
+    private ReviewSummaryView reviewSummaryView;
 
     private ReplyToReviewViewModel replyToReviewViewModel;
     private ReplyToReviewView replyToReviewView;
@@ -617,7 +629,11 @@ public class AppBuilder {
     public AppBuilder addSortReviewsView() {
         sortReviewsViewModel = new SortReviewsViewModel();
         sortReviewsView = new SortReviewsView(sortReviewsViewModel);
-        browseTrucksView.setReviewsPanel(sortReviewsView);
+
+        // Wrap Sort Reviews so the review summary can be added above it
+        reviewsTabPanel = new JPanel(new BorderLayout());
+        reviewsTabPanel.add(sortReviewsView, BorderLayout.CENTER);
+        browseTrucksView.setReviewsPanel(reviewsTabPanel);
 
         // whenever a truck is selected on the map or in the list, show its reviews
         mapViewModel.addListener(new MapViewModelListener() {
@@ -647,6 +663,9 @@ public class AppBuilder {
             replyToReviewView.setSelectedReview(null);
             replyToReviewView.clearMessage();
         }
+        if (reviewSummaryView != null) {
+            reviewSummaryView.setTruckName(truckName);
+        }
         sortReviewsView.loadReviews();
     }
 
@@ -665,6 +684,39 @@ public class AppBuilder {
         final SortReviewsController sortReviewsController =
                 new SortReviewsController(sortReviewsInteractor);
         sortReviewsView.setController(sortReviewsController);
+        return this;
+    }
+
+    /**
+     * Adds the Review Summary view to the top of the Reviews tab.
+     * Must be called after {@link #addSortReviewsView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addReviewSummaryView() {
+        reviewSummaryViewModel = new ReviewSummaryViewModel();
+        reviewSummaryView = new ReviewSummaryView(reviewSummaryViewModel);
+        reviewsTabPanel.add(reviewSummaryView, BorderLayout.NORTH);
+        return this;
+    }
+
+    /**
+     * Adds the Review Summary use case to the application.
+     * Must be called after {@link #addReviewSummaryView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addReviewSummaryUseCase() {
+        final ReviewSummaryOutBoundary reviewSummaryPresenter =
+                new ReviewSummaryPresenter(reviewSummaryViewModel);
+        final ReviewSummaryInputBoundary reviewSummaryInteractor = new ReviewSummaryInteractor(
+                new DatabaseReviewSummaryDataAccessObject(database),
+                new GeminiReviewSummarizerDataAccessObject(),
+                reviewSummaryPresenter);
+
+        final ReviewSummaryController reviewSummaryController =
+                new ReviewSummaryController(reviewSummaryInteractor);
+        reviewSummaryView.setController(reviewSummaryController);
         return this;
     }
 
