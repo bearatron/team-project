@@ -37,7 +37,7 @@ class PostReviewInteractorTest {
 
         new PostReviewInteractor(store, session, presenter, FIXED_CLOCK).openForm("Campus Tacos");
 
-        assertEquals(new PostReviewDraft("Campus Tacos", Map.of(), null, false), presenter.draft);
+        assertEquals(new PostReviewDraft("Campus Tacos", Map.of(), null, false, 1000), presenter.draft);
         assertNull(presenter.error);
     }
 
@@ -53,7 +53,7 @@ class PostReviewInteractorTest {
 
         new PostReviewInteractor(store, session, presenter, FIXED_CLOCK).openForm("Campus Tacos");
 
-        assertEquals(new PostReviewDraft("Campus Tacos", ratings(), "My review", true), presenter.draft);
+        assertEquals(new PostReviewDraft("Campus Tacos", ratings(), "My review", true, 1000), presenter.draft);
         assertNull(presenter.error);
     }
 

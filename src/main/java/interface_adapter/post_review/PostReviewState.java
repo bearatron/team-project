@@ -1,10 +1,8 @@
 package interface_adapter.post_review;
 
-import use_case.post_review.PostReviewDraft;
-
 /** Initial values for the form or feedback from a review action. */
 public class PostReviewState {
-    private PostReviewDraft draft;
+    private PostReviewFormData draft;
     private String message;
     private boolean error;
 
@@ -13,7 +11,7 @@ public class PostReviewState {
      *
      * @return form values or {@code null}
      */
-    public PostReviewDraft getDraft() {
+    public PostReviewFormData getDraft() {
         return draft;
     }
 
@@ -22,7 +20,7 @@ public class PostReviewState {
      *
      * @param draft blank or prefilled form values
      */
-    public void setDraft(PostReviewDraft draft) {
+    public void setDraft(PostReviewFormData draft) {
         this.draft = draft;
     }
 

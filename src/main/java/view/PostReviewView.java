@@ -3,11 +3,10 @@ package view;
 import entities.Category;
 import entities.Review;
 import interface_adapter.post_review.PostReviewController;
+import interface_adapter.post_review.PostReviewFormData;
 import interface_adapter.post_review.PostReviewState;
 import interface_adapter.post_review.PostReviewViewModel;
 import interface_adapter.post_review.PostReviewViewModelListener;
-import use_case.post_review.PostReviewDraft;
-import use_case.post_review.PostReviewInteractor;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
@@ -31,7 +30,7 @@ public class PostReviewView extends JPanel implements PostReviewViewModelListene
     private final JButton submitButton = new JButton("Post review");
     private final JLabel messageLabel = new JLabel(" ");
     private PostReviewController controller;
-    private PostReviewDraft draft;
+    private PostReviewFormData draft;
     private Runnable onReviewPosted = () -> { };
     private Runnable closeAction = () -> { };
 
@@ -53,8 +52,6 @@ public class PostReviewView extends JPanel implements PostReviewViewModelListene
         addRating(form, 3, Category.VALUE_FOR_MONEY, "Value for money");
         textField.setLineWrap(true);
         textField.setWrapStyleWord(true);
-        ((AbstractDocument) textField.getDocument()).setDocumentFilter(
-                new MaxLengthDocumentFilter(PostReviewInteractor.MAX_REVIEW_TEXT_LENGTH));
         FormRows.addFormRow(form, 4, "Comment (optional)", new JScrollPane(textField));
         add(form, BorderLayout.CENTER);
 
@@ -127,7 +124,10 @@ public class PostReviewView extends JPanel implements PostReviewViewModelListene
         if (state.getDraft() != null) {
             draft = state.getDraft();
             fields.forEach((category, scale) -> scale.setSelectedItem(draft.ratings().get(category)));
+            final AbstractDocument document = (AbstractDocument) textField.getDocument();
+            document.setDocumentFilter(null);
             textField.setText(draft.text() == null ? "" : draft.text());
+            document.setDocumentFilter(new MaxLengthDocumentFilter(draft.maxTextLength()));
             submitButton.setText(draft.editing() ? "Save changes" : "Post review");
         } else if (!state.isError() && message != null) {
             draft = null;

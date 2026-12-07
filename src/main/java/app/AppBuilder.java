@@ -14,6 +14,8 @@ import interface_adapter.authentication.LogoutController;
 import interface_adapter.authentication.LogoutPresenter;
 import interface_adapter.authentication.SignUpController;
 import interface_adapter.authentication.SignUpPresenter;
+import interface_adapter.create_truck.CreateTruckController;
+import interface_adapter.create_truck.CreateTruckPresenter;
 import interface_adapter.cuisine_form.CuisineFormViewModel;
 import interface_adapter.details.DetailsViewModel;
 import interface_adapter.edit_cuisine.EditCuisineController;
@@ -30,6 +32,8 @@ import interface_adapter.map.MapController;
 import interface_adapter.map.MapPresenter;
 import interface_adapter.map.MapViewModel;
 import interface_adapter.map.MapViewModelListener;
+import interface_adapter.owner_truck_status.OwnerTruckStatusController;
+import interface_adapter.owner_truck_status.OwnerTruckStatusPresenter;
 import interface_adapter.post_review.PostReviewController;
 import interface_adapter.post_review.PostReviewPresenter;
 import interface_adapter.post_review.PostReviewViewModel;
@@ -59,6 +63,8 @@ import interface_adapter.view_truck_details.ViewTruckDetailsPresenter;
 import use_case.add_menu_item.AddMenuItemInputBoundary;
 import use_case.add_menu_item.AddMenuItemInteractor;
 import use_case.add_menu_item.AddMenuItemOutputBoundary;
+import use_case.create_truck.CreateTruckInputBoundary;
+import use_case.create_truck.CreateTruckInteractor;
 import use_case.edit_cuisine.EditCuisineInputBoundary;
 import use_case.edit_cuisine.EditCuisineInteractor;
 import use_case.edit_cuisine.EditCuisineOutputBoundary;
@@ -76,6 +82,7 @@ import use_case.logout.LogoutInteractor;
 import use_case.map.MapInputBoundary;
 import use_case.map.MapInteractor;
 import use_case.map.MapOutputBoundary;
+import use_case.owner_truck_status.OwnerTruckStatusInteractor;
 import use_case.post_review.PostReviewInteractor;
 import use_case.remove_menu_item.RemoveMenuItemInputBoundary;
 import use_case.remove_menu_item.RemoveMenuItemInteractor;
@@ -315,7 +322,7 @@ public class AppBuilder {
     /** Connects registration to the same persistent user store used by login. */
     public AppBuilder addSignUpUseCase() {
         final SignUpController controller = new SignUpController(new SignUpInteractor(
-                new DatabaseLoginDataAccessObject(database), currentUserDataAccessObject,
+                new DatabaseSignUpDataAccessObject(database), currentUserDataAccessObject,
                 new SignUpPresenter(authenticationViewModel, topBarViewModel)));
         signUpView.setController(controller);
         return this;
@@ -368,6 +375,10 @@ public class AppBuilder {
     private void openSignUpDialog() {
         showAuthenticationDialog("Create account", signUpView, new Dimension(500, 360),
                 signUpView::clearTransientState, signUpView::setCloseAction);
+        final User user = currentUserDataAccessObject.getCurrentUser();
+        if (user != null && user.getUserType() == UserType.OWNER) {
+            viewManagerModel.notifyViewChanged();
+        }
     }
 
     /**
@@ -467,8 +478,8 @@ public class AppBuilder {
     /**
      * Adds the owner's Edit my truck screen to the details pane: the Edit
      * Details section on top and the Manage Menu view below it.
-     * The top bar's Edit my truck button opens it, and its Done button returns
-     * to the screen that was open before.
+     * The top bar opens the editor for owners with a truck or the creation dialog for others.
+     * Done returns to the screen that was open before.
      * Must be called after {@link #addTopBarView()} and {@link #addManageMenuView()}.
      *
      * @return this builder
@@ -485,29 +496,61 @@ public class AppBuilder {
                 manageMenuView, manageMenuViewModel);
         detailsView.addView(editTruckView, EditTruckView.VIEW_NAME);
 
-        // The top bar's Edit my truck button opens this screen; Done goes back
-        topBarView.setEditTruckAction(() -> {
-            final User owner = currentUserDataAccessObject.getCurrentUser();
-            final String currentView = detailsViewModel.getState().getCurrentViewName();
-            if (owner != null && owner.getUserType() == UserType.OWNER
-                    && !EditTruckView.VIEW_NAME.equals(currentView)) {
-                final String username = owner.getUserName();
-                cuisineFormView.setUsername(username);
-                manageMenuView.setUsername(username);
-                addMenuItemView.setUsername(username);
-                locationFormView.setUsername(username);
-                viewBeforeEditTruck = currentView;
-                // Loading the location selects the owner's truck, so remember the old selection
-                selectionBeforeEditTruck = mapViewModel.getState().getSelectedTruckName();
-                editTruckView.loadTruck();
-                showDetailsScreen(EditTruckView.VIEW_NAME);
-            }
-        });
+        final OwnerTruckStatusController truckStatusController = new OwnerTruckStatusController(
+                new OwnerTruckStatusInteractor(new DatabaseOwnerTruckStatusDataAccessObject(database),
+                        new OwnerTruckStatusPresenter(topBarViewModel)));
+        final Runnable refreshTruckAction = () -> truckStatusController.execute(
+                currentUserDataAccessObject.getCurrentUser());
+        topBarView.setOwnerTruckAction(() -> openOwnerTruckAction(refreshTruckAction));
+        authenticationViewModel.addListener(refreshTruckAction::run);
         editTruckView.setOnDone(() -> {
             restoreSelectionBeforeEditTruck();
             showDetailsScreen(viewBeforeEditTruck);
         });
         return this;
+    }
+
+    private void openOwnerTruckAction(Runnable refreshTruckAction) {
+        final String currentView = detailsViewModel.getState().getCurrentViewName();
+        if (EditTruckView.VIEW_NAME.equals(currentView)) {
+            return;
+        }
+
+        refreshTruckAction.run();
+        switch (topBarViewModel.getState().getOwnerTruckAction()) {
+            case CREATE -> {
+                openCreateTruckDialog();
+                refreshTruckAction.run();
+            }
+            case EDIT -> openEditTruckView(topBarViewModel.getState().getUsername(), currentView);
+            case CHECK -> JOptionPane.showMessageDialog(topBarView, "Could not check your truck. Please try again.",
+                    "My truck", JOptionPane.ERROR_MESSAGE);
+            default -> {}
+        }
+    }
+
+    private void openEditTruckView(String username, String currentView) {
+        cuisineFormView.setUsername(username);
+        manageMenuView.setUsername(username);
+        addMenuItemView.setUsername(username);
+        locationFormView.setUsername(username);
+        viewBeforeEditTruck = currentView;
+        // Loading the owner's location selects their truck on the map.
+        selectionBeforeEditTruck = mapViewModel.getState().getSelectedTruckName();
+        editTruckView.loadTruck();
+        showDetailsScreen(EditTruckView.VIEW_NAME);
+    }
+
+    private void openCreateTruckDialog() {
+        final Window window = SwingUtilities.getWindowAncestor(topBarView);
+        final CreateTruckDialog dialog = new CreateTruckDialog(window);
+        final CreateTruckPresenter presenter = new CreateTruckPresenter(dialog::truckCreated, dialog::showError);
+        final CreateTruckInputBoundary interactor = new CreateTruckInteractor(
+                currentUserDataAccessObject, new DatabaseCreateTruckDataAccessObject(database), presenter);
+        dialog.setController(new CreateTruckController(interactor));
+        if (dialog.showDialog() != null) {
+            viewManagerModel.notifyViewChanged();
+        }
     }
 
     /**

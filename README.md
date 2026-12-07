@@ -71,7 +71,7 @@ Informal list of features. Details specified in [user stories](#user-stories) an
 - a "reviewer" is a user logged in to a reviewer account.
     - can post their own reviews
 - an "owner" is a user logged in to an owner account
-    - can register and manage a food truck
+    - can create and manage one food truck
     - can reply to reviews on their food truck
     - cannot post reviews
 - every account is either a reviewer or an owner account and can never be both
@@ -80,7 +80,7 @@ MVP user stories listed below
 
 ### Authentication
 - Sign up (new reviewer): As a new reviewer, I want to create an account, so I can review food trucks.
-- Sign up (new owner): As a new food truck owner, I want to create an owner account, so I can register and manage my food truck.
+- Sign up (new owner): As a new food truck owner, I want to create an account and my truck together so I can manage it right away.
 - Login: As a reviewer or owner, I want to log in, so I can access my account and data.
 - Logout: As a reviewer or owner, I want to log out, so my account stays secure on shared devices.
 
@@ -145,20 +145,26 @@ useful constants
     - The passwords do not match, a field is empty, or the password is shorter than `MIN_PASSWORD_LENGTH`.
 - **Postconditions:** A reviewer account exists and the user is logged in.
 
-### Sign up as an owner and register a truck
+### Sign up as an owner
 
 - **Actor:** User (not logged in)
 - **Preconditions:** None
 - **Main flow:**
-    1. User submits credentials (as in "Sign up as a reviewer") and truck details: name, cuisine list, price range and initial location.
-    2. System validates the credentials and truck details.
-    3. System creates the owner account and the truck at the same time (either both succeed or both fail) and records the user as the current logged-in user.
-    4. System returns the username, user type and truck name.
+    1. User selects Owner and submits credentials and a required truck name.
+    2. System validates the credentials and checks that the truck name is nonempty and available.
+    3. System creates the account and its truck in one transaction, then signs the owner in.
 - **Alternate/error flows:**
     - Same credential errors as "Sign up as a reviewer".
-    - The truck name is empty, the cuisine list is empty, or the price range is invalid (start greater than end, or negative).
-    - The initial location is not a valid coordinate.
-- **Postconditions:** An owner account is linked to exactly one new truck, and the user is logged in.
+    - Blank or duplicate truck names are rejected. Names are compared without regard to case.
+    - If the save fails, the account and truck are both rolled back.
+- **Postconditions:** The signed-in owner has one truck at the campus map center and can manage it from **Edit my truck**.
+
+### Assign a truck to an existing owner account
+
+- **Actor:** A signed-in owner whose account predates required truck assignment and has no truck.
+- **Main flow:** Select **Create my truck** and enter an available truck name.
+- **Invalid name:** The form shows an error for blank or duplicate names and lets the owner try again.
+- **Postconditions:** The new truck belongs to the owner, appears at the campus map center, and can be managed from **Edit my truck**.
 
 ### Log in
 
