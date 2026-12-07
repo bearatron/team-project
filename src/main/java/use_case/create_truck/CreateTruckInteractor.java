@@ -7,8 +7,6 @@ import use_case.current_user.CurrentUserDataAccessInterface;
 
 /** Lets a signed-in owner create their first truck. */
 public class CreateTruckInteractor {
-    private static final Location STARTING_LOCATION = new Location(43.6629, -79.3957);
-
     private final CurrentUserDataAccessInterface currentUserDataAccess;
     private final CreateTruckDataAccessInterface truckDataAccess;
 
@@ -27,7 +25,7 @@ public class CreateTruckInteractor {
     /**
      * Attempts to assign a truck to the current owner.
      *
-     * @param requestedName optional truck name
+     * @param requestedName required truck name
      * @return result for the truck creation form
      */
     public CreateTruckResult execute(String requestedName) {
@@ -36,6 +34,9 @@ public class CreateTruckInteractor {
             return CreateTruckResult.OWNER_REQUIRED;
         }
         final String name = requestedName == null ? "" : requestedName.strip();
-        return truckDataAccess.createTruck(owner, name, STARTING_LOCATION);
+        if (name.isEmpty()) {
+            return CreateTruckResult.NAME_REQUIRED;
+        }
+        return truckDataAccess.createTruck(owner, name, Location.CAMPUS_CENTER);
     }
 }

@@ -39,8 +39,7 @@ public class CreateTruckDialog extends JDialog {
         final JPanel content = new JPanel(new BorderLayout(8, 8));
         content.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
         final JPanel form = new JPanel(new GridBagLayout());
-        FormRows.addFormRow(form, 0, "Truck name (optional)", nameField);
-        content.add(new JLabel("Leave the name blank to use a numbered name."), BorderLayout.NORTH);
+        FormRows.addFormRow(form, 0, "Truck name", nameField);
         content.add(form, BorderLayout.CENTER);
 
         final JButton cancel = new JButton("Cancel");
@@ -79,6 +78,7 @@ public class CreateTruckDialog extends JDialog {
             return;
         }
         final String message = switch (result) {
+            case NAME_REQUIRED -> "Truck name cannot be empty.";
             case NAME_TAKEN -> "That truck name is already taken. Choose another name.";
             case ALREADY_ASSIGNED -> "Your account already has a truck.";
             case OWNER_REQUIRED -> "Log in as an owner to create a truck.";

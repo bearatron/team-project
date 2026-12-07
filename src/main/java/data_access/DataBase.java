@@ -75,8 +75,16 @@ public class DataBase implements FoodTruckStorage, UserStorage, ReviewStorage {
         }
     }
 
-    String databaseUrl() {
+    private String databaseUrl() {
         return String.format("jdbc:sqlite:%s", this.path);
+    }
+
+    Connection openTruckWriteConnection() throws SQLException {
+        final SQLiteConfig config = new SQLiteConfig();
+        config.enforceForeignKeys(true);
+        // Reserve the write lock before checking names or ownership.
+        config.setTransactionMode(SQLiteConfig.TransactionMode.IMMEDIATE);
+        return DriverManager.getConnection(databaseUrl(), config.toProperties());
     }
 
     /**
@@ -156,18 +164,24 @@ public class DataBase implements FoodTruckStorage, UserStorage, ReviewStorage {
      * @throws SQLException if a database access error occurs
      */
     public boolean storeUser(User user, String password) throws SQLException {
-        Pair<String, String> hashSaltPair = hashPassword(password);
-        String hashedPassword = hashSaltPair.getLeft();
-        String salt = hashSaltPair.getRight();
+        final Pair<String, String> credentials = hashPassword(password);
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl())) {
+            return insertUser(connection, user, credentials);
+        }
+    }
 
-        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
-            PreparedStatement statement = connection.prepareStatement(
-                    "INSERT INTO users (username, password, salt, user_type) VALUES (?, ?, ?, ?)"
-                    + " ON CONFLICT (username) DO NOTHING"
-            );
+    boolean storeUser(Connection connection, User user, String password) throws SQLException {
+        return insertUser(connection, user, hashPassword(password));
+    }
+
+    private static boolean insertUser(Connection connection, User user, Pair<String, String> credentials)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "INSERT INTO users (username, password, salt, user_type) VALUES (?, ?, ?, ?)"
+                + " ON CONFLICT (username) DO NOTHING")) {
             statement.setString(1, user.getUserName());
-            statement.setString(2, hashedPassword);
-            statement.setString(3, salt);
+            statement.setString(2, credentials.getLeft());
+            statement.setString(3, credentials.getRight());
             statement.setInt(4, user.getUserType().ordinal());
             int rowsInsert = statement.executeUpdate();
             return rowsInsert != 0;

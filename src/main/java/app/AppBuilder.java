@@ -357,6 +357,10 @@ public class AppBuilder {
     private void openSignUpDialog() {
         showAuthenticationDialog("Create account", signUpView, new Dimension(500, 360),
                 signUpView::clearTransientState, signUpView::setCloseAction);
+        final User user = currentUserDataAccessObject.getCurrentUser();
+        if (user != null && user.getUserType() == UserType.OWNER) {
+            viewManagerModel.notifyViewChanged();
+        }
     }
 
     /**

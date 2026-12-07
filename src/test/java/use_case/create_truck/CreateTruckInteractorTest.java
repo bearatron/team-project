@@ -64,12 +64,9 @@ class CreateTruckInteractorTest {
     }
 
     @Test
-    void choosesTheFirstAvailableNumberWhenTheNameIsBlank() {
-        seedTruck("food truck 1", OTHER_OWNER);
-
-        assertEquals(CreateTruckResult.CREATED, createInteractor(OWNER).execute("  "));
-
-        assertEquals("Food Truck 2", database.getTruckByOwner(OWNER).getName());
+    void rejectsBlankTruckNamesForExistingOwners() {
+        assertEquals(CreateTruckResult.NAME_REQUIRED, createInteractor(OWNER).execute("  "));
+        assertNull(database.getTruckByOwner(OWNER));
     }
 
     @Test

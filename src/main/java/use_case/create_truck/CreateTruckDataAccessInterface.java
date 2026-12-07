@@ -9,7 +9,7 @@ public interface CreateTruckDataAccessInterface {
      * Assigns a truck to an owner who does not already have one.
      *
      * @param owner the signed-in owner
-     * @param name requested name, or empty for the first available numbered name
+     * @param name required truck name
      * @param location starting location of the new truck
      * @return the result of the assignment
      */

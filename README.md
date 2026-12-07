@@ -80,7 +80,7 @@ MVP user stories listed below
 
 ### Authentication
 - Sign up (new reviewer): As a new reviewer, I want to create an account, so I can review food trucks.
-- Sign up (new owner): As a new food truck owner, I want to create an owner account so I can add and manage my truck.
+- Sign up (new owner): As a new food truck owner, I want to create an account and my truck together so I can manage it right away.
 - Login: As a reviewer or owner, I want to log in, so I can access my account and data.
 - Logout: As a reviewer or owner, I want to log out, so my account stays secure on shared devices.
 
@@ -150,18 +150,20 @@ useful constants
 - **Actor:** User (not logged in)
 - **Preconditions:** None
 - **Main flow:**
-    1. User selects Owner and submits credentials as in "Sign up as a reviewer".
-    2. System validates the credentials.
-    3. System creates the owner account and signs the user in.
+    1. User selects Owner and submits credentials and a required truck name.
+    2. System validates the credentials and checks that the truck name is nonempty and available.
+    3. System creates the account and its truck in one transaction, then signs the owner in.
 - **Alternate/error flows:**
     - Same credential errors as "Sign up as a reviewer".
-- **Postconditions:** An owner account exists and the user is logged in. An owner without a truck can choose **Create my truck**.
+    - Blank or duplicate truck names are rejected. Names are compared without regard to case.
+    - If the save fails, the account and truck are both rolled back.
+- **Postconditions:** The signed-in owner has one truck at the campus map center and can manage it from **Edit my truck**.
 
-### Create a food truck
+### Assign a truck to an existing owner account
 
-- **Actor:** A signed-in owner without a truck.
-- **Main flow:** Select **Create my truck** and optionally enter a name. A blank name uses the first available `Food Truck N`.
-- **Duplicate name:** The form shows an error and lets the owner choose another name. Names are compared without regard to case.
+- **Actor:** A signed-in owner whose account predates required truck assignment and has no truck.
+- **Main flow:** Select **Create my truck** and enter an available truck name.
+- **Invalid name:** The form shows an error for blank or duplicate names and lets the owner try again.
 - **Postconditions:** The new truck belongs to the owner, appears at the campus map center, and can be managed from **Edit my truck**.
 
 ### Log in
