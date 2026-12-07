@@ -6,8 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.awt.Image;
-import java.awt.image.BufferedImage;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -23,7 +21,7 @@ class ReviewTest {
     private static final LocalDateTime EARLIER = POSTED.minusHours(1);
 
     private final User author = new User("alice", UserType.REVIEWER);
-    private final Image photo = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB);
+    private final Photo photo = new Photo(new byte[] {1, 2, 3});
 
     /** Builds a ratings map from alternating categories and scores. */
     private static Map<Category, Integer> ratings(Object... categoryScorePairs) {

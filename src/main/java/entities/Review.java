@@ -3,7 +3,6 @@ package entities;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.Validate;
 
-import java.awt.Image;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
@@ -31,7 +30,7 @@ public final class Review {
     private final ReviewSource source;
     private final Map<Category, Integer> ratings;
     private final String text;
-    private final List<Image> photos;
+    private final List<Photo> photos;
     private Reply reply;
     private final LocalDateTime timePosted;
 
@@ -60,7 +59,7 @@ public final class Review {
      */
     public Review(User author, String authorDisplayName,
                   Map<Category, Integer> ratings, String text,
-                  List<Image> photos, Reply reply, LocalDateTime timePosted) {
+                  List<Photo> photos, Reply reply, LocalDateTime timePosted) {
         Validate.notNull(timePosted, "timePosted must be non-null");
         Validate.isTrue(hasValidAuthor(author, authorDisplayName),
                 "give exactly one of an in-app author or a non-blank "
@@ -97,7 +96,7 @@ public final class Review {
      * @return the new review
      */
     public static Review fromInApp(User author, Map<Category, Integer> ratings,
-                                   String text, List<Image> photos,
+                                   String text, List<Photo> photos,
                                    LocalDateTime timePosted) {
         Validate.notNull(author, "author must be non-null for an in-app review; "
                 + "use fromGoogleMaps() for an imported review");
@@ -119,7 +118,7 @@ public final class Review {
      */
     public static Review fromGoogleMaps(String authorDisplayName,
                                         Map<Category, Integer> ratings,
-                                        String text, List<Image> photos,
+                                        String text, List<Photo> photos,
                                         LocalDateTime timePosted) {
         return new Review(null, authorDisplayName, ratings, text, photos,
                 null, timePosted);
@@ -236,7 +235,7 @@ public final class Review {
      *
      * @return an unmodifiable view of the photos; empty if there are none
      */
-    public List<Image> getPhotos() {
+    public List<Photo> getPhotos() {
         return Collections.unmodifiableList(photos);
     }
 
@@ -297,7 +296,7 @@ public final class Review {
      * @param photos the photos to check; may be {@code null}
      * @return {@code true} if the photos are valid
      */
-    private static boolean hasValidPhotos(List<Image> photos) {
+    private static boolean hasValidPhotos(List<Photo> photos) {
         // Lists from List.of() throw on contains(null), so check each element.
         return photos == null || photos.stream().noneMatch(Objects::isNull);
     }

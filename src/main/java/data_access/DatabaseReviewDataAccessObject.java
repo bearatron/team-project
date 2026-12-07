@@ -5,11 +5,18 @@ import use_case.post_review.PostReviewDataAccessInterface;
 
 import java.util.List;
 
-/** Adapts the shared application database to review use cases. */
+/**
+ * DAO for the Post Review use case that reads and writes reviews through a
+ * {@link ReviewStorage}, such as the {@link DataBase}.
+ */
 public class DatabaseReviewDataAccessObject implements PostReviewDataAccessInterface {
     private final ReviewStorage reviewStorage;
 
-    /** Creates the adapter. */
+    /**
+     * Creates a DAO backed by the given storage.
+     *
+     * @param reviewStorage where reviews are stored, for example the DataBase
+     */
     public DatabaseReviewDataAccessObject(ReviewStorage reviewStorage) {
         this.reviewStorage = reviewStorage;
     }

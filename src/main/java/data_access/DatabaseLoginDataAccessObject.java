@@ -2,11 +2,9 @@ package data_access;
 
 import entities.User;
 import use_case.login.LoginDataAccessInterface;
-import use_case.signup.SignUpDataAccessInterface;
 
 /** Adapts the shared user store to the login use case. */
-public class DatabaseLoginDataAccessObject implements LoginDataAccessInterface,
-        SignUpDataAccessInterface {
+public class DatabaseLoginDataAccessObject implements LoginDataAccessInterface {
     private final UserStorage userStorage;
 
     /**
@@ -26,10 +24,5 @@ public class DatabaseLoginDataAccessObject implements LoginDataAccessInterface,
     @Override
     public boolean passwordMatches(String username, String password) {
         return userStorage.checkPassword(username, password);
-    }
-
-    @Override
-    public boolean createAccount(User user, String password) {
-        return userStorage.newUser(user, password);
     }
 }
