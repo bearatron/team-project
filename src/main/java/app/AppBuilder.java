@@ -172,8 +172,12 @@ public class AppBuilder {
     private TruckDetailsViewModel truckDetailsViewModel;
     private BrowseTrucksView browseTrucksView;
 
+    /** The screen the details pane returns to, such as after logging out. */
+    private String homeViewName = EMPTY_VIEW_NAME;
     /** The details screen that was showing when the owner opened Edit my truck. */
     private String viewBeforeEditTruck = EMPTY_VIEW_NAME;
+    /** The truck selected on the map when the owner opened Edit my truck, or null if none. */
+    private String selectionBeforeEditTruck;
 
     /**
      * Creates a new AppBuilder.
@@ -300,8 +304,12 @@ public class AppBuilder {
             // Leave any owner-only screen, such as Edit my truck
             if (editTruckView != null) {
                 editTruckView.leave();
+                if (EditTruckView.VIEW_NAME.equals(
+                        detailsViewModel.getState().getCurrentViewName())) {
+                    restoreSelectionBeforeEditTruck();
+                }
             }
-            showDetailsScreen(EMPTY_VIEW_NAME);
+            showDetailsScreen(homeViewName);
         });
 
         return this;
@@ -434,11 +442,16 @@ public class AppBuilder {
                 addMenuItemView.setUsername(username);
                 locationFormView.setUsername(username);
                 viewBeforeEditTruck = currentView;
+                // Loading the location selects the owner's truck, so remember the old selection
+                selectionBeforeEditTruck = mapViewModel.getState().getSelectedTruckName();
                 editTruckView.loadTruck();
                 showDetailsScreen(EditTruckView.VIEW_NAME);
             }
         });
-        editTruckView.setOnDone(() -> showDetailsScreen(viewBeforeEditTruck));
+        editTruckView.setOnDone(() -> {
+            restoreSelectionBeforeEditTruck();
+            showDetailsScreen(viewBeforeEditTruck);
+        });
         return this;
     }
 
@@ -491,10 +504,6 @@ public class AppBuilder {
         locationFormView.setEditTruckLocationController(
                 new EditTruckLocationController(editTruckLocationInteractor));
 
-        // The location is not loaded here: loading it turns on relocate mode, which makes
-        // map clicks move the owner's pin instead of selecting trucks. It should be loaded
-        // when the owner opens Edit my truck (edit-truck-navigation).
-        // locationFormView.loadLocation();
         return this;
     }
 
@@ -512,8 +521,8 @@ public class AppBuilder {
                 truckListViewModel, truckDetailsViewModel);
         detailsView.addView(browseTrucksView, BrowseTrucksView.VIEW_NAME);
 
-        detailsViewModel.getState().setCurrentViewName(BrowseTrucksView.VIEW_NAME);
-        detailsViewModel.notifyStateChanged();
+        homeViewName = BrowseTrucksView.VIEW_NAME;
+        showDetailsScreen(BrowseTrucksView.VIEW_NAME);
         return this;
     }
 
@@ -537,6 +546,16 @@ public class AppBuilder {
         browseTrucksView.setViewTruckDetailsController(
                 new ViewTruckDetailsController(viewTruckDetailsInteractor));
         return this;
+    }
+
+    /**
+     * Selects the truck that was selected on the map before the owner opened Edit my truck,
+     * or clears the selection if none was. Opening Edit my truck selects the owner's truck,
+     * so without this the browse screen would come back on the owner's truck page.
+     */
+    private void restoreSelectionBeforeEditTruck() {
+        mapViewModel.getState().setSelectedTruckName(selectionBeforeEditTruck);
+        mapViewModel.notifySelectionChanged();
     }
 
     /**
