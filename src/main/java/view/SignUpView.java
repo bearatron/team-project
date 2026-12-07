@@ -79,8 +79,8 @@ public class SignUpView extends JPanel implements AuthenticationViewModelListene
         closeAction = action;
     }
 
-    /** Resets passwords and stale errors before showing the signup dialog. */
-    public void prepareToOpen() {
+    /** Clears passwords and stale errors when opening or closing the dialog. */
+    public void clearTransientState() {
         clearPasswordFields();
         authenticationViewModel.clearErrorMessage();
     }

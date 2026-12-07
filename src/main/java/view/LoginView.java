@@ -88,8 +88,8 @@ public class LoginView extends JPanel implements AuthenticationViewModelListener
         signUpAction = action;
     }
 
-    /** Resets credentials and stale errors before showing the login dialog. */
-    public void prepareToOpen() {
+    /** Clears the password and stale errors when opening or closing the dialog. */
+    public void clearTransientState() {
         passwordField.setText("");
         authenticationViewModel.clearErrorMessage();
     }
