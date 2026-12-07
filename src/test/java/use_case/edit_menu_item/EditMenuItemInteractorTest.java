@@ -11,6 +11,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import use_case.SaveFailure;
 
 class EditMenuItemInteractorTest {
 
@@ -141,6 +142,18 @@ class EditMenuItemInteractorTest {
         assertEquals(new BigDecimal("12.00"), truck.getMenu().get(0).getPrice());
     }
 
+    @Test
+    void failsWithMessageWhenSaveFails() {
+        dao.failOnSave = true;
+
+        interactor.execute(new EditMenuItemInputData(
+                OWNER, "Tteokbokki", "Spicy Tteokbokki", "9.50", "Extra spicy"));
+
+        assertEquals(SaveFailure.MESSAGE, presenter.failMessage);
+        assertNull(presenter.successData);
+        assertNull(dao.savedTruck);
+    }
+
     /**
      * A fake DAO that holds one truck for one owner and records what was saved.
      */
@@ -148,6 +161,7 @@ class EditMenuItemInteractorTest {
         private final String owner;
         private final FoodTruck truck;
         private FoodTruck savedTruck;
+        private boolean failOnSave;
 
         FakeDataAccessObject(String owner, FoodTruck truck) {
             this.owner = owner;
@@ -164,6 +178,9 @@ class EditMenuItemInteractorTest {
 
         @Override
         public void save(FoodTruck truckToSave) {
+            if (failOnSave) {
+                throw new RuntimeException("Database access failed.");
+            }
             savedTruck = truckToSave;
         }
     }

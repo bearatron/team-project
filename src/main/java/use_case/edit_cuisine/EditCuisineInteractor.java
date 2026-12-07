@@ -3,6 +3,7 @@ package use_case.edit_cuisine;
 import entities.FoodTruck;
 import entities.PriceRange;
 import use_case.CuisineInputValidator;
+import use_case.SaveFailure;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -40,7 +41,12 @@ public class EditCuisineInteractor implements EditCuisineInputBoundary {
             presenter.prepareFailView(error);
         } else {
             truck.updateCuisineType(cuisines);
-            dataAccessObject.save(truck);
+            try {
+                dataAccessObject.save(truck);
+            } catch (RuntimeException exception) {
+                presenter.prepareFailView(SaveFailure.MESSAGE);
+                return;
+            }
             presenter.prepareSuccessView(createOutputData(truck));
         }
     }

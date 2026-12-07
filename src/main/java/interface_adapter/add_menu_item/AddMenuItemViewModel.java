@@ -8,6 +8,7 @@ import java.util.List;
  */
 public class AddMenuItemViewModel {
 
+    public static final String VIEW_NAME = "add menu item";
     private final List<AddMenuItemViewModelListener> listeners = new ArrayList<>();
     private AddMenuItemState state = new AddMenuItemState();
 

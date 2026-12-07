@@ -1,10 +1,7 @@
 package app;
 
 import data_access.*;
-import entities.FoodTruck;
-import entities.Location;
-import entities.MenuItem;
-import entities.UserType;
+import entities.*;
 import interface_adapter.AppViewName;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_menu_item.*;
@@ -18,28 +15,68 @@ import interface_adapter.details.*;
 import interface_adapter.edit_cuisine.*;
 import interface_adapter.edit_menu_item.*;
 import interface_adapter.manage_menu.ManageMenuViewModel;
-import interface_adapter.map.*;
-import interface_adapter.remove_menu_item.*;
+import interface_adapter.map.MapController;
+import interface_adapter.map.MapPresenter;
+import interface_adapter.map.MapViewModel;
+import interface_adapter.remove_menu_item.RemoveMenuItemController;
+import interface_adapter.remove_menu_item.RemoveMenuItemPresenter;
+import interface_adapter.reply_to_review.ReplyToReviewController;
+import interface_adapter.reply_to_review.ReplyToReviewPresenter;
+import interface_adapter.reply_to_review.ReplyToReviewViewModel;
+import interface_adapter.sort_reviews.SortReviewsController;
+import interface_adapter.sort_reviews.SortReviewsPresenter;
+import interface_adapter.sort_reviews.SortReviewsViewModel;
 import interface_adapter.test.TestViewModel;
 import interface_adapter.top_bar.TopBarViewModel;
-import interface_adapter.view_owner_cuisine.*;
-import interface_adapter.view_owner_menu.*;
-import use_case.add_menu_item.*;
-import use_case.edit_cuisine.*;
-import use_case.edit_menu_item.*;
+import interface_adapter.view_owner_cuisine.ViewOwnerCuisineController;
+import interface_adapter.view_owner_cuisine.ViewOwnerCuisinePresenter;
+import interface_adapter.view_owner_menu.ViewOwnerMenuController;
+import interface_adapter.view_owner_menu.ViewOwnerMenuPresenter;
+import use_case.add_menu_item.AddMenuItemInputBoundary;
+import use_case.add_menu_item.AddMenuItemInteractor;
+import use_case.add_menu_item.AddMenuItemOutputBoundary;
+import use_case.edit_cuisine.EditCuisineInputBoundary;
+import use_case.edit_cuisine.EditCuisineInteractor;
+import use_case.edit_cuisine.EditCuisineOutputBoundary;
+import use_case.edit_menu_item.EditMenuItemInputBoundary;
+import use_case.edit_menu_item.EditMenuItemInteractor;
+import use_case.edit_menu_item.EditMenuItemOutputBoundary;
 import use_case.login.LoginInteractor;
-import use_case.map.*;
-import use_case.remove_menu_item.*;
+import use_case.map.MapInputBoundary;
+import use_case.map.MapInteractor;
+import use_case.map.MapOutputBoundary;
+import use_case.remove_menu_item.RemoveMenuItemInputBoundary;
+import use_case.remove_menu_item.RemoveMenuItemInteractor;
+import use_case.remove_menu_item.RemoveMenuItemOutputBoundary;
+import use_case.reply_to_review.ReplyToReviewInputBoundary;
+import use_case.reply_to_review.ReplyToReviewInteractor;
+import use_case.reply_to_review.ReplyToReviewOutputBoundary;
 import use_case.signup.SignUpInteractor;
-import use_case.view_owner_cuisine.*;
-import use_case.view_owner_menu.*;
+import use_case.sort_reviews.SortReviewsInputBoundary;
+import use_case.sort_reviews.SortReviewsInteractor;
+import use_case.sort_reviews.SortReviewsOutputBoundary;
+import use_case.view_owner_cuisine.ViewOwnerCuisineInputBoundary;
+import use_case.view_owner_cuisine.ViewOwnerCuisineInteractor;
+import use_case.view_owner_cuisine.ViewOwnerCuisineOutputBoundary;
+import use_case.view_owner_menu.ViewOwnerMenuInputBoundary;
+import use_case.view_owner_menu.ViewOwnerMenuInteractor;
+import use_case.view_owner_menu.ViewOwnerMenuOutputBoundary;
 import view.*;
 import view.map.MapView;
 
-import java.awt.*;
-import java.math.BigDecimal;
+import java.awt.CardLayout;
+import java.awt.Dialog;
+import java.awt.Dimension;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.time.LocalDateTime;
+import java.util.EnumMap;
 import java.util.List;
-import javax.swing.*;
+import java.util.Map;
+import javax.swing.JDialog;
+import javax.swing.JFrame;
+import javax.swing.JPanel;
+import javax.swing.WindowConstants;
 
 /**
  * Builds the Swing app using the builder pattern.
@@ -53,15 +90,16 @@ import javax.swing.*;
  */
 public class AppBuilder {
     static final double MAP_VIEW_SIZE = 0.5;
-    // Temporary until signup/login exist: every action runs as this owner
-    private static final String DEMO_OWNER = "owner";
+    // Seeded truck used by the standalone sort and reply views.
+    private static final String DEMO_OWNER = "blue_truck_owner";
+    // The details pane's empty screen, shown when nothing else is open
+    private static final String EMPTY_VIEW_NAME = "empty";
 
     // DAOs
     private final DataBase database;
     private final InMemoryCurrentUserDataAccessObject currentUserDataAccessObject;
     private final DatabaseMapDataAccessObject databaseMapDataAccessObject;
-    private final InMemoryFoodTruckDataAccessObject foodTruckDataAccessObject =
-            new InMemoryFoodTruckDataAccessObject();
+    private final DatabaseFoodTruckDataAccessObject foodTruckDataAccessObject;
 
     // Root view for app
     private final ViewManagerModel viewManagerModel;
@@ -91,12 +129,21 @@ public class AppBuilder {
     private SignUpView signUpView;
     private JDialog signUpDialog;
 
+    private SortReviewsViewModel sortReviewsViewModel;
+    private SortReviewsView sortReviewsView;
+
+    private ReplyToReviewViewModel replyToReviewViewModel;
+    private ReplyToReviewView replyToReviewView;
+
     private ManageMenuViewModel manageMenuViewModel;
     private ManageMenuView manageMenuView;
 
     private CuisineFormViewModel cuisineFormViewModel;
     private CuisineFormView cuisineFormView;
     private EditTruckView editTruckView;
+
+    /** The details screen that was showing when the owner opened Edit my truck. */
+    private String viewBeforeEditTruck = EMPTY_VIEW_NAME;
 
     /**
      * Creates a new AppBuilder.
@@ -112,33 +159,52 @@ public class AppBuilder {
         database = new DataBase("./database/app_database.db");
         database.initialize();
 
-        DatabaseSeeder seeder = new DatabaseSeeder(
-                database, database, "/food_trucks.csv");
+        DatabaseSeeder seeder = new DatabaseSeeder(database, database,
+                DatabaseSeeder.SeedFiles.inDirectory("/seed_data/"));
         // seeder.clearFoodTrucks();
         seeder.seed();
 
         currentUserDataAccessObject = new InMemoryCurrentUserDataAccessObject();
         databaseMapDataAccessObject = new DatabaseMapDataAccessObject(database);
 
-        // Temporary sample data until trucks can be registered through signup
-        final FoodTruck demoTruck = new FoodTruck("Food Truck 1",
-                new Location(43.66, -79.39), List.of("Korean"), List.of());
-        demoTruck.addMenuItem(new MenuItem("Bibimbap", "Rice bowl with vegetables and egg",
-                new BigDecimal("12.00")));
-        demoTruck.addMenuItem(new MenuItem("Tteokbokki", "Spicy rice cakes",
-                new BigDecimal("8.50")));
-        foodTruckDataAccessObject.addTruck(DEMO_OWNER, demoTruck);
+        foodTruckDataAccessObject = new DatabaseFoodTruckDataAccessObject(
+                database, database, currentUserDataAccessObject);
     }
 
     /**
-     * Adds the map view, shown in the left pane of the dual pane view.
+     * Adds sample reviews to a truck. The last two reviews rate only OVERALL, so
+     * it shows as "Not rated" when sorting by any other category.
      *
-     * @return this builder
+     * @param truck the truck to add the reviews to
      */
-    public AppBuilder addMapView() {
-        mapViewModel = new MapViewModel();
-        mapView = new MapView(mapViewModel, viewManagerModel);
-        return this;
+    private static void addSampleReviews(FoodTruck truck) {
+        truck.addReview(Review.fromGoogleMaps("Soham", allRated(5, 4),
+                "Great food", null, LocalDateTime.parse("2026-11-01T12:00")));
+        truck.addReview(Review.fromGoogleMaps("Ethan", allRated(3, 2),
+                "Not a good experience", null, LocalDateTime.parse("2026-11-10T12:00")));
+        truck.addReview(Review.fromGoogleMaps("Clelia", allRated(4, 2),
+                "Decent", null, LocalDateTime.parse("2026-11-20T12:00")));
+        truck.addReview(Review.fromGoogleMaps("Joshua", Map.of(Category.OVERALL, 4),
+                "Imported from Google Maps", null, LocalDateTime.parse("2026-11-25T12:00")));
+        truck.addReview(Review.fromGoogleMaps("Gilbert", Map.of(Category.OVERALL, 4),
+                "The hot dog was a great deal", null, LocalDateTime.parse("2026-11-26T12:00")));
+    }
+
+    /**
+     * Builds a rating for every category: one score for OVERALL and another
+     * for all the other categories.
+     *
+     * @param overall the score for OVERALL
+     * @param other   the score for every other category
+     * @return the ratings
+     */
+    private static Map<Category, Integer> allRated(int overall, int other) {
+        final Map<Category, Integer> ratings = new EnumMap<>(Category.class);
+        for (Category category : Category.values()) {
+            ratings.put(category, other);
+        }
+        ratings.put(Category.OVERALL, overall);
+        return ratings;
     }
 
     /**
@@ -151,8 +217,9 @@ public class AppBuilder {
         detailsViewModel = new DetailsViewModel();
         detailsView = new DetailsView(detailsViewModel);
 
-        detailsViewModel.getState().setCurrentViewName("");
-        detailsViewModel.notifyStateChanged();
+        // An empty screen, shown at startup and whenever no other screen is open
+        detailsView.addView(new JPanel(), EMPTY_VIEW_NAME);
+        showDetailsScreen(EMPTY_VIEW_NAME);
         return this;
     }
 
@@ -211,8 +278,12 @@ public class AppBuilder {
             }
         });
         topBarView.setLogoutAction(() -> {
+            currentUserDataAccessObject.setCurrentUser(null);
+            authenticationViewModel.setState(null, "", false);
             topBarViewModel.getState().resetUser();
             topBarViewModel.notifyUserChanged();
+            // Leave any owner-only screen, such as Edit my truck
+            showDetailsScreen(EMPTY_VIEW_NAME);
         });
 
         return this;
@@ -227,6 +298,17 @@ public class AppBuilder {
         testViewModel = new TestViewModel();
         testView = new TestView(testViewModel, mapViewModel);
         detailsView.addView(testView, TestViewModel.VIEW_NAME);
+        return this;
+    }
+
+    /**
+     * Adds the map view, shown in the left pane of the dual pane view.
+     *
+     * @return this builder
+     */
+    public AppBuilder addMapView() {
+        mapViewModel = new MapViewModel();
+        mapView = new MapView(mapViewModel, viewManagerModel);
         return this;
     }
 
@@ -258,19 +340,16 @@ public class AppBuilder {
     public AppBuilder addManageMenuView() {
         manageMenuViewModel = new ManageMenuViewModel();
         manageMenuView = new ManageMenuView(manageMenuViewModel);
-        manageMenuView.setUsername(DEMO_OWNER);
 
         addMenuItemViewModel = new AddMenuItemViewModel();
         addMenuItemView = new AddMenuItemView(addMenuItemViewModel);
-        addMenuItemView.setUsername(DEMO_OWNER);
         manageMenuView.setAddMenuItemView(addMenuItemView);
         return this;
     }
 
     /**
      * Adds the View Owner Menu, Add Menu Item, Edit Menu Item and Remove Menu
-     * Item use cases to the application, then loads the owner's menu into the
-     * Manage Menu view.
+     * Item use cases to the application.
      * Must be called after {@link #addManageMenuView()}.
      *
      * @return this builder
@@ -301,35 +380,47 @@ public class AppBuilder {
                 new RemoveMenuItemInteractor(foodTruckDataAccessObject, removeMenuItemPresenter);
         manageMenuView.setRemoveController(new RemoveMenuItemController(removeMenuItemInteractor));
 
-        manageMenuView.loadMenu();
         return this;
     }
 
     /**
      * Adds the owner's Edit my truck screen to the details pane: the Edit
      * Details section on top and the Manage Menu view below it.
-     * Must be called after {@link #addManageMenuView()}.
+     * The top bar's Edit my truck button opens it, and its Done button returns
+     * to the screen that was open before.
+     * Must be called after {@link #addTopBarView()} and {@link #addManageMenuView()}.
      *
      * @return this builder
      */
     public AppBuilder addEditTruckView() {
         cuisineFormViewModel = new CuisineFormViewModel();
         cuisineFormView = new CuisineFormView(cuisineFormViewModel);
-        cuisineFormView.setUsername(DEMO_OWNER);
 
         editTruckView = new EditTruckView(cuisineFormView, manageMenuView, manageMenuViewModel);
         detailsView.addView(editTruckView, EditTruckView.VIEW_NAME);
 
-        // Temporary until there is navigation: show this screen in the details pane
-        detailsViewModel.getState().setCurrentViewName(EditTruckView.VIEW_NAME);
-        detailsViewModel.notifyStateChanged();
+        // The top bar's Edit my truck button opens this screen; Done goes back
+        topBarView.setEditTruckAction(() -> {
+            final User owner = currentUserDataAccessObject.getCurrentUser();
+            final String currentView = detailsViewModel.getState().getCurrentViewName();
+            if (owner != null && owner.getUserType() == UserType.OWNER
+                    && !EditTruckView.VIEW_NAME.equals(currentView)) {
+                final String username = owner.getUserName();
+                cuisineFormView.setUsername(username);
+                manageMenuView.setUsername(username);
+                addMenuItemView.setUsername(username);
+                viewBeforeEditTruck = currentView;
+                editTruckView.loadTruck();
+                showDetailsScreen(EditTruckView.VIEW_NAME);
+            }
+        });
+        editTruckView.setOnDone(() -> showDetailsScreen(viewBeforeEditTruck));
         return this;
     }
 
     /**
-     * Adds the View Owner Cuisine and Edit Cuisine use cases to the application,
-     * then loads the owner's truck into the Edit my truck screen.
-     * Must be called after {@link #addEditTruckView()} and {@link #addManageMenuUseCases()}.
+     * Adds the View Owner Cuisine and Edit Cuisine use cases to the application.
+     * Must be called after {@link #addEditTruckView()}.
      *
      * @return this builder
      */
@@ -348,7 +439,83 @@ public class AppBuilder {
                 new EditCuisineInteractor(foodTruckDataAccessObject, editCuisinePresenter);
         cuisineFormView.setEditCuisineController(new EditCuisineController(editCuisineInteractor));
 
-        editTruckView.loadTruck();
+        return this;
+    }
+
+    /**
+     * Shows the given screen in the details pane.
+     *
+     * @param viewName the name the screen was added under
+     */
+    private void showDetailsScreen(String viewName) {
+        detailsViewModel.getState().setCurrentViewName(viewName);
+        detailsViewModel.notifyStateChanged();
+    }
+
+    /**
+     * Adds the Sort Reviews view to the application.
+     *
+     * @return this builder
+     */
+    public AppBuilder addSortReviewsView() {
+        sortReviewsViewModel = new SortReviewsViewModel();
+        sortReviewsView = new SortReviewsView(sortReviewsViewModel);
+        FoodTruck truck = foodTruckDataAccessObject.getTruckByOwner(DEMO_OWNER);
+        sortReviewsView.setTruckName(truck.getName());
+        detailsView.addView(sortReviewsView, SortReviewsViewModel.VIEW_NAME);
+        return this;
+    }
+
+    /**
+     * Adds the Sort Reviews use case to the application.
+     * Must be called after {@link #addSortReviewsView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addSortReviewsUseCase() {
+        final SortReviewsOutputBoundary sortReviewsPresenter =
+                new SortReviewsPresenter(sortReviewsViewModel);
+        final SortReviewsInputBoundary sortReviewsInteractor =
+                new SortReviewsInteractor(foodTruckDataAccessObject, sortReviewsPresenter);
+
+        final SortReviewsController sortReviewsController =
+                new SortReviewsController(sortReviewsInteractor);
+        sortReviewsView.setController(sortReviewsController);
+        sortReviewsView.loadReviews();
+        return this;
+    }
+
+    /**
+     * Adds the Reply to Review view under the review table.
+     * Must be called after {@link #addSortReviewsView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addReplyToReviewView() {
+        replyToReviewViewModel = new ReplyToReviewViewModel();
+        replyToReviewView = new ReplyToReviewView(replyToReviewViewModel);
+        replyToReviewView.setUsername(DEMO_OWNER);
+        replyToReviewView.setTruckName(
+                foodTruckDataAccessObject.getTruckByOwner(DEMO_OWNER).getName());
+        sortReviewsView.setReplyView(replyToReviewView);
+        return this;
+    }
+
+    /**
+     * Adds the Reply to Review use case to the application.
+     * Must be called after {@link #addReplyToReviewView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addReplyToReviewUseCase() {
+        final ReplyToReviewOutputBoundary replyToReviewPresenter =
+                new ReplyToReviewPresenter(replyToReviewViewModel);
+        final ReplyToReviewInputBoundary replyToReviewInteractor =
+                new ReplyToReviewInteractor(foodTruckDataAccessObject, replyToReviewPresenter);
+
+        final ReplyToReviewController replyToReviewController =
+                new ReplyToReviewController(replyToReviewInteractor);
+        replyToReviewView.setController(replyToReviewController);
         return this;
     }
 
