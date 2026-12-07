@@ -280,6 +280,9 @@ public class AppBuilder {
             topBarViewModel.getState().resetUser();
             topBarViewModel.notifyUserChanged();
             // Leave any owner-only screen, such as Edit my truck
+            if (editTruckView != null) {
+                editTruckView.leave();
+            }
             showDetailsScreen(EMPTY_VIEW_NAME);
         });
 
@@ -395,7 +398,6 @@ public class AppBuilder {
 
         locationFormViewModel = new LocationFormViewModel();
         locationFormView = new LocationFormView(locationFormViewModel);
-        locationFormView.setUsername(DEMO_OWNER);
         mapView.setLocationFormViewModel(locationFormViewModel);
 
         editTruckView = new EditTruckView(cuisineFormView, locationFormView,
@@ -412,6 +414,7 @@ public class AppBuilder {
                 cuisineFormView.setUsername(username);
                 manageMenuView.setUsername(username);
                 addMenuItemView.setUsername(username);
+                locationFormView.setUsername(username);
                 viewBeforeEditTruck = currentView;
                 editTruckView.loadTruck();
                 showDetailsScreen(EditTruckView.VIEW_NAME);
