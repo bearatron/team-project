@@ -20,7 +20,8 @@ public class PostReviewPresenter implements PostReviewOutputBoundary {
     @Override
     public void prepareForm(PostReviewDraft draft) {
         final PostReviewState state = new PostReviewState();
-        state.setDraft(draft);
+        state.setDraft(new PostReviewFormData(draft.truckName(), draft.ratings(), draft.text(),
+                draft.editing(), draft.maxTextLength()));
         viewModel.setState(state);
         viewModel.notifyStateChanged();
     }

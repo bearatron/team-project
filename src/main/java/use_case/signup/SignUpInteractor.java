@@ -1,6 +1,8 @@
 package use_case.signup;
 
+import entities.Location;
 import entities.User;
+import entities.UserType;
 import use_case.current_user.CurrentUserDataAccessInterface;
 
 /** Validates registration data and creates the requested account. */
@@ -47,17 +49,32 @@ public class SignUpInteractor implements SignUpInputBoundary {
             return;
         }
 
+        final String truckName = inputData.truckName() == null ? "" : inputData.truckName().strip();
+        if (inputData.userType() == UserType.OWNER && truckName.isEmpty()) {
+            fail("Truck name cannot be empty.");
+            return;
+        }
+
         final User user = new User(username, inputData.userType());
+        final OwnerTruckRegistration truck = user.getUserType() == UserType.OWNER
+                ? new OwnerTruckRegistration(truckName, Location.CAMPUS_CENTER) : null;
+        final SignUpResult result;
         try {
-            if (!accountDataAccess.createAccount(user, password)) {
-                fail("That username is already taken.");
-                return;
-            }
+            result = accountDataAccess.createAccount(user, password, truck);
         } catch (RuntimeException exception) {
             fail("Could not save the account. Please try again.");
             return;
         }
 
+        final String errorMessage = switch (result) {
+            case USERNAME_TAKEN -> "That username is already taken.";
+            case TRUCK_NAME_TAKEN -> "That truck name is already taken.";
+            case CREATED -> null;
+        };
+        if (errorMessage != null) {
+            fail(errorMessage);
+            return;
+        }
         currentUserDataAccess.setCurrentUser(user);
         presenter.prepareSuccessView(new SignUpOutputData(user));
     }

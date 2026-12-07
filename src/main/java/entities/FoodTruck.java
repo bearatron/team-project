@@ -1,6 +1,5 @@
 package entities;
 
-import java.awt.Image;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -18,7 +17,7 @@ public class FoodTruck {
     private final String name;
     private Location location;
     private final List<String> cuisineType;
-    private final List<Image> photos;
+    private final List<Photo> photos;
     private final List<MenuItem> menu = new ArrayList<>();
     private final List<Review> reviews = new ArrayList<>();
 
@@ -34,7 +33,7 @@ public class FoodTruck {
     public FoodTruck(String name,
                      Location location,
                      List<String> cuisineType,
-                     List<Image> photos) {
+                     List<Photo> photos) {
         this.name = name;
         this.location = location;
         this.cuisineType = new ArrayList<>(cuisineType);
@@ -70,7 +69,7 @@ public class FoodTruck {
     /**
      * Returns the name of a FoodTruck.
      *
-     * @return the name of the FoodTruck.
+     * @return the name of the FoodTruck
      */
     public String getName() {
         return name;
@@ -127,9 +126,9 @@ public class FoodTruck {
     /**
      * Returns the list of images related to a FoodTruck.
      *
-     * @return the name of the FoodTruck.
+     * @return the photos of the FoodTruck
      */
-    public List<Image> getPhotos() {
+    public List<Photo> getPhotos() {
         return photos;
     }
 

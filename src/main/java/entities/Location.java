@@ -6,6 +6,9 @@ import java.util.Objects;
  * Location entity.
  */
 public class Location {
+    /** The starting location for newly registered food trucks. */
+    public static final Location CAMPUS_CENTER = new Location(43.6629, -79.3957);
+
     private static final double MAX_LATITUDE = 90.0;
     private static final double MAX_LONGITUDE = 180.0;
 

@@ -14,7 +14,7 @@ import java.util.Map;
 
 /** Validates a reviewer submission and persists it through an output port. */
 public class PostReviewInteractor implements PostReviewInputBoundary {
-    public static final int MAX_REVIEW_TEXT_LENGTH = 1000;
+    private static final int MAX_REVIEW_TEXT_LENGTH = 1000;
     private static final String REVIEWER_REQUIRED = "You must be logged in as a reviewer to post a review.";
     private static final String TRUCK_REQUIRED = "Choose a food truck to review.";
     private static final String LOAD_FAILURE = "Saved reviews could not be loaded. Please try again.";
@@ -71,10 +71,10 @@ public class PostReviewInteractor implements PostReviewInputBoundary {
                 return;
             }
             if (saved == null) {
-                presenter.prepareForm(new PostReviewDraft(truckName, Map.of(), null, false));
+                presenter.prepareForm(new PostReviewDraft(truckName, Map.of(), null, false, MAX_REVIEW_TEXT_LENGTH));
             } else {
                 presenter.prepareForm(new PostReviewDraft(
-                        truckName, saved.getRatings(), saved.getText(), true));
+                        truckName, saved.getRatings(), saved.getText(), true, MAX_REVIEW_TEXT_LENGTH));
             }
         }
     }
