@@ -10,6 +10,10 @@ import interface_adapter.add_menu_item.AddMenuItemViewModel;
 import interface_adapter.authentication.AuthenticationPresenter;
 import interface_adapter.authentication.AuthenticationViewModel;
 import interface_adapter.authentication.LoginController;
+import interface_adapter.authentication.LogoutController;
+import interface_adapter.authentication.LogoutPresenter;
+import interface_adapter.authentication.SignUpController;
+import interface_adapter.authentication.SignUpPresenter;
 import interface_adapter.cuisine_form.CuisineFormViewModel;
 import interface_adapter.details.DetailsViewModel;
 import interface_adapter.edit_cuisine.EditCuisineController;
@@ -23,6 +27,9 @@ import interface_adapter.manage_menu.ManageMenuViewModel;
 import interface_adapter.map.MapController;
 import interface_adapter.map.MapPresenter;
 import interface_adapter.map.MapViewModel;
+import interface_adapter.post_review.PostReviewController;
+import interface_adapter.post_review.PostReviewPresenter;
+import interface_adapter.post_review.PostReviewViewModel;
 import interface_adapter.remove_menu_item.RemoveMenuItemController;
 import interface_adapter.remove_menu_item.RemoveMenuItemPresenter;
 import interface_adapter.reply_to_review.ReplyToReviewController;
@@ -52,15 +59,18 @@ import use_case.edit_truck_location.EditTruckLocationInputBoundary;
 import use_case.edit_truck_location.EditTruckLocationInteractor;
 import use_case.edit_truck_location.EditTruckLocationOutputBoundary;
 import use_case.login.LoginInteractor;
+import use_case.logout.LogoutInteractor;
 import use_case.map.MapInputBoundary;
 import use_case.map.MapInteractor;
 import use_case.map.MapOutputBoundary;
+import use_case.post_review.PostReviewInteractor;
 import use_case.remove_menu_item.RemoveMenuItemInputBoundary;
 import use_case.remove_menu_item.RemoveMenuItemInteractor;
 import use_case.remove_menu_item.RemoveMenuItemOutputBoundary;
 import use_case.reply_to_review.ReplyToReviewInputBoundary;
 import use_case.reply_to_review.ReplyToReviewInteractor;
 import use_case.reply_to_review.ReplyToReviewOutputBoundary;
+import use_case.signup.SignUpInteractor;
 import use_case.sort_reviews.SortReviewsInputBoundary;
 import use_case.sort_reviews.SortReviewsInteractor;
 import use_case.sort_reviews.SortReviewsOutputBoundary;
@@ -81,12 +91,21 @@ import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.Window;
+import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.time.LocalDateTime;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.function.Consumer;
+import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 
 /**
@@ -110,6 +129,7 @@ public class AppBuilder {
     private final DataBase database;
     private final InMemoryCurrentUserDataAccessObject currentUserDataAccessObject;
     private final DatabaseMapDataAccessObject databaseMapDataAccessObject;
+    private final DatabaseReviewDataAccessObject reviewDataAccessObject;
     private final DatabaseFoodTruckDataAccessObject foodTruckDataAccessObject;
     private final DatabaseOwnerTruckDataAccessObject ownerTruckDataAccessObject;
 
@@ -137,7 +157,7 @@ public class AppBuilder {
     private AddMenuItemView addMenuItemView;
 
     private LoginView loginView;
-    private JDialog loginDialog;
+    private SignUpView signUpView;
 
     private SortReviewsViewModel sortReviewsViewModel;
     private SortReviewsView sortReviewsView;
@@ -179,6 +199,7 @@ public class AppBuilder {
 
         currentUserDataAccessObject = new InMemoryCurrentUserDataAccessObject();
         databaseMapDataAccessObject = new DatabaseMapDataAccessObject(database);
+        reviewDataAccessObject = new DatabaseReviewDataAccessObject(database);
 
         foodTruckDataAccessObject = new DatabaseFoodTruckDataAccessObject(
                 database, database, currentUserDataAccessObject);
@@ -252,6 +273,21 @@ public class AppBuilder {
         return this;
     }
 
+    /** Adds the sign-up form shown from the guest top-bar card. */
+    public AppBuilder addSignUpView() {
+        signUpView = new SignUpView(authenticationViewModel);
+        return this;
+    }
+
+    /** Connects registration to the same persistent user store used by login. */
+    public AppBuilder addSignUpUseCase() {
+        final SignUpController controller = new SignUpController(new SignUpInteractor(
+                new DatabaseLoginDataAccessObject(database), currentUserDataAccessObject,
+                new SignUpPresenter(authenticationViewModel, topBarViewModel)));
+        signUpView.setController(controller);
+        return this;
+    }
+
     /**
      * Creates the top bar and its view model and adds the bar to the top of the details panel.
      * Call this after the details panel has been created.
@@ -263,30 +299,40 @@ public class AppBuilder {
         topBarView = new TopBarView(topBarViewModel);
         detailsView.addTopBarView(topBarView);
 
-        // Login dialog is attached after the owner frame is created in build().
-        topBarView.setLoginAction(() -> {
-            if (loginDialog != null) {
-                loginDialog.setLocationRelativeTo(topBarView);
-                loginDialog.setVisible(true);
-            }
-        });
-        topBarView.setSignupAction(() -> {
-            topBarViewModel.getState().setUser("alice", UserType.REVIEWER);
-            topBarViewModel.notifyUserChanged();
-        });
-        topBarView.setLogoutAction(() -> {
-            currentUserDataAccessObject.setCurrentUser(null);
-            authenticationViewModel.setState(null, "", false);
-            topBarViewModel.getState().resetUser();
-            topBarViewModel.notifyUserChanged();
-            // Leave any owner-only screen, such as Edit my truck
-            if (editTruckView != null) {
-                editTruckView.leave();
-            }
-            showDetailsScreen(EMPTY_VIEW_NAME);
-        });
+        topBarView.setLoginAction(this::openLoginDialog);
+        topBarView.setSignupAction(this::openSignUpDialog);
 
         return this;
+    }
+
+    /** Creates the logout action for the shared authentication session. */
+    public AppBuilder addLogoutUseCase() {
+        final LogoutController logoutController = new LogoutController(new LogoutInteractor(
+                currentUserDataAccessObject, new LogoutPresenter(authenticationViewModel, topBarViewModel)));
+        topBarView.setLogoutAction(() -> {
+            logoutController.execute();
+            if (EditTruckView.VIEW_NAME.equals(detailsViewModel.getState().getCurrentViewName())) {
+                editTruckView.leave();
+                showDetailsScreen(viewBeforeEditTruck);
+            }
+        });
+        return this;
+    }
+
+    private void openLoginDialog() {
+        showAuthenticationDialog("Log in", loginView, new Dimension(420, 260),
+                loginView::clearTransientState, close -> {
+                    loginView.setCloseAction(close);
+                    loginView.setSignUpAction(() -> {
+                        close.run();
+                        SwingUtilities.invokeLater(this::openSignUpDialog);
+                    });
+                });
+    }
+
+    private void openSignUpDialog() {
+        showAuthenticationDialog("Create account", signUpView, new Dimension(500, 360),
+                signUpView::clearTransientState, signUpView::setCloseAction);
     }
 
     /**
@@ -520,6 +566,61 @@ public class AppBuilder {
     }
 
     /**
+     * Wires the post and edit dialog into the existing reviews screen.
+     *
+     * @return this builder
+     */
+    public AppBuilder addPostReviewUseCase() {
+        final PostReviewViewModel reviewModel = new PostReviewViewModel();
+        final PostReviewController controller = new PostReviewController(new PostReviewInteractor(
+                reviewDataAccessObject, currentUserDataAccessObject, new PostReviewPresenter(reviewModel)));
+        final PostReviewView reviewForm = new PostReviewView(reviewModel);
+        reviewForm.setController(controller);
+        sortReviewsView.setOnWriteReview(truckName -> {
+            controller.openForm(truckName);
+            if (reviewModel.getState().isError()) {
+                JOptionPane.showMessageDialog(sortReviewsView, reviewModel.getState().getMessage(),
+                        "Review", JOptionPane.ERROR_MESSAGE);
+            } else {
+                final String action = reviewModel.getState().getDraft().editing()
+                        ? "Edit review for " : "Write a review for ";
+                showPostReviewDialog(reviewForm, action + truckName);
+            }
+        });
+        authenticationViewModel.addListener(this::updateWriteReviewAvailability);
+        updateWriteReviewAvailability();
+        return this;
+    }
+
+    private void updateWriteReviewAvailability() {
+        final User user = currentUserDataAccessObject.getCurrentUser();
+        sortReviewsView.setWriteReviewAvailable(user != null && user.getUserType() == UserType.REVIEWER);
+    }
+
+    private void showPostReviewDialog(PostReviewView reviewForm, String title) {
+        final JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(sortReviewsView),
+                title, Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        dialog.setContentPane(reviewForm);
+        reviewForm.setCloseAction(dialog::dispose);
+        reviewForm.setOnReviewPosted(() -> {
+            dialog.dispose();
+            sortReviewsView.loadReviews();
+        });
+        dialog.getRootPane().registerKeyboardAction(event -> dialog.dispose(),
+                KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
+        try {
+            dialog.pack();
+            dialog.setLocationRelativeTo(sortReviewsView);
+            dialog.setVisible(true);
+        } finally {
+            reviewForm.setCloseAction(() -> { });
+            reviewForm.setOnReviewPosted(() -> { });
+            dialog.dispose();
+        }
+    }
+
+    /**
      * Adds the Reply to Review view under the review table.
      * Must be called after {@link #addSortReviewsView()}.
      *
@@ -568,17 +669,49 @@ public class AppBuilder {
         application.setMinimumSize(new Dimension(960, 540));
         application.add(rootPanel);
 
-        loginDialog = new JDialog(application, "Log in", Dialog.ModalityType.APPLICATION_MODAL);
-        loginDialog.setDefaultCloseOperation(WindowConstants.HIDE_ON_CLOSE);
-        loginDialog.setContentPane(loginView);
-        loginDialog.setMinimumSize(new Dimension(420, 260));
-        loginDialog.pack();
-        loginView.setCloseAction(() -> loginDialog.setVisible(false));
-
         viewManagerModel.setState(AppViewName.DUAL_PANE);
         viewManagerModel.notifyViewChanged();
 
         return application;
+    }
+
+    private void showAuthenticationDialog(String title, JPanel form, Dimension minimumSize,
+                                          Runnable clearTransientState, Consumer<Runnable> bindCloseAction) {
+        final Window owner = SwingUtilities.getWindowAncestor(topBarView);
+        if (owner == null || !owner.isShowing()) {
+            return;
+        }
+
+        // A new native window prevents macOS from showing the previous dialog's saved frame.
+        clearTransientState.run();
+        final JDialog dialog = new JDialog(owner, title, Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        dialog.setContentPane(form);
+        dialog.setMinimumSize(minimumSize);
+
+        final Runnable close = () -> {
+            clearTransientState.run();
+            dialog.dispose();
+        };
+        dialog.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent event) {
+                clearTransientState.run();
+            }
+        });
+        dialog.getRootPane().registerKeyboardAction(event -> close.run(),
+                KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
+        bindCloseAction.accept(close);
+        try {
+            dialog.pack();
+            dialog.setLocationRelativeTo(topBarView);
+            dialog.setVisible(true);
+        } finally {
+            bindCloseAction.accept(() -> { });
+            if (dialog.isDisplayable()) {
+                close.run();
+            }
+        }
     }
 
     /**
