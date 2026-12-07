@@ -15,10 +15,13 @@ import javax.swing.JScrollPane;
 import javax.swing.JSeparator;
 
 /**
- * The owner's Edit my truck screen: the Edit Details section on top and the
- * Edit Menu section below. Each section keeps its own view model and
- * controllers; this view only lays them out and keeps the price range in the
- * Edit Details section up to date when the menu changes.
+ * The owner's Edit my truck screen:
+ *  - the Edit Details section on top
+ *  - the Edit Location section in the middle
+ *  - the Edit Menu section below
+ * Each section keeps its own view model and controllers; this view only lays them
+ * out and keeps the price range in the Edit Details section up to date when
+ * the menu changes.
  */
 public class EditTruckView extends JPanel {
 
@@ -29,6 +32,7 @@ public class EditTruckView extends JPanel {
     private static final float TITLE_FONT_SIZE = 18f;
 
     private final CuisineFormView cuisineFormView;
+    private final LocationFormView locationFormView;
     private final ManageMenuView manageMenuView;
     private final ManageMenuViewModel manageMenuViewModel;
     private Runnable onDone;
@@ -37,15 +41,17 @@ public class EditTruckView extends JPanel {
     private List<MenuItemRow> lastMenuItems;
 
     /**
-     * Creates the Edit my truck screen from its two sections.
+     * Creates the Edit my truck screen from its three sections.
      *
      * @param cuisineFormView the Edit Details section
+     * @param locationFormView the Edit Location section
      * @param manageMenuView the Edit Menu section
      * @param manageMenuViewModel the menu section's view model, watched for menu changes
      */
-    public EditTruckView(CuisineFormView cuisineFormView, ManageMenuView manageMenuView,
-                         ManageMenuViewModel manageMenuViewModel) {
+    public EditTruckView(CuisineFormView cuisineFormView, LocationFormView locationFormView,
+                         ManageMenuView manageMenuView, ManageMenuViewModel manageMenuViewModel) {
         this.cuisineFormView = cuisineFormView;
+        this.locationFormView = locationFormView;
         this.manageMenuView = manageMenuView;
         this.manageMenuViewModel = manageMenuViewModel;
         this.manageMenuViewModel.addListener(this::onMenuStateChanged);
@@ -66,6 +72,8 @@ public class EditTruckView extends JPanel {
         content.add(FormRows.centeredRow(doneButton));
         content.add(cuisineFormView);
         content.add(new JSeparator());
+        content.add(locationFormView);
+        content.add(new JSeparator());
         content.add(FormRows.centeredRow(menuTitle));
         content.add(manageMenuView);
 
@@ -74,12 +82,24 @@ public class EditTruckView extends JPanel {
     }
 
     /**
-     * Loads both sections: the owner's cuisines and price range, and their menu.
-     * Call this each time the screen is shown, so it shows the latest data.
+     * Loads every section:
+     *  - the owner's cuisines and price range
+     *  - their location (which also selects their truck on the map so they can move it)
+     *  - their menu
+     *  Call this each time the screen is shown, so it shows the latest data.
      */
     public void loadTruck() {
         cuisineFormView.loadDetails();
+        locationFormView.loadLocation();
         manageMenuView.loadMenu();
+    }
+
+    /**
+     * Call this when the owner leaves this screen. Discards any unsaved
+     * location change, so the map goes back to selecting trucks on click.
+     */
+    public void leave() {
+        locationFormView.stopEditing();
     }
 
     /**
@@ -93,9 +113,10 @@ public class EditTruckView extends JPanel {
     }
 
     /**
-     * Runs the Done action, if one was set.
+     * Leaves this screen, then runs the Done action, if one was set.
      */
     private void onDoneClicked() {
+        leave();
         if (onDone != null) {
             onDone.run();
         }

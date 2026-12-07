@@ -4,14 +4,21 @@ import data_access.*;
 import entities.*;
 import interface_adapter.AppViewName;
 import interface_adapter.ViewManagerModel;
-import interface_adapter.add_menu_item.*;
+import interface_adapter.add_menu_item.AddMenuItemController;
+import interface_adapter.add_menu_item.AddMenuItemPresenter;
+import interface_adapter.add_menu_item.AddMenuItemViewModel;
 import interface_adapter.authentication.AuthenticationPresenter;
 import interface_adapter.authentication.AuthenticationViewModel;
 import interface_adapter.authentication.LoginController;
-import interface_adapter.cuisine_form.*;
-import interface_adapter.details.*;
-import interface_adapter.edit_cuisine.*;
-import interface_adapter.edit_menu_item.*;
+import interface_adapter.cuisine_form.CuisineFormViewModel;
+import interface_adapter.details.DetailsViewModel;
+import interface_adapter.edit_cuisine.EditCuisineController;
+import interface_adapter.edit_cuisine.EditCuisinePresenter;
+import interface_adapter.edit_menu_item.EditMenuItemController;
+import interface_adapter.edit_menu_item.EditMenuItemPresenter;
+import interface_adapter.edit_truck_location.EditTruckLocationController;
+import interface_adapter.edit_truck_location.EditTruckLocationPresenter;
+import interface_adapter.location_form.LocationFormViewModel;
 import interface_adapter.manage_menu.ManageMenuViewModel;
 import interface_adapter.map.MapController;
 import interface_adapter.map.MapPresenter;
@@ -28,6 +35,8 @@ import interface_adapter.test.TestViewModel;
 import interface_adapter.top_bar.TopBarViewModel;
 import interface_adapter.view_owner_cuisine.ViewOwnerCuisineController;
 import interface_adapter.view_owner_cuisine.ViewOwnerCuisinePresenter;
+import interface_adapter.view_owner_location.ViewOwnerLocationController;
+import interface_adapter.view_owner_location.ViewOwnerLocationPresenter;
 import interface_adapter.view_owner_menu.ViewOwnerMenuController;
 import interface_adapter.view_owner_menu.ViewOwnerMenuPresenter;
 import use_case.add_menu_item.AddMenuItemInputBoundary;
@@ -39,6 +48,9 @@ import use_case.edit_cuisine.EditCuisineOutputBoundary;
 import use_case.edit_menu_item.EditMenuItemInputBoundary;
 import use_case.edit_menu_item.EditMenuItemInteractor;
 import use_case.edit_menu_item.EditMenuItemOutputBoundary;
+import use_case.edit_truck_location.EditTruckLocationInputBoundary;
+import use_case.edit_truck_location.EditTruckLocationInteractor;
+import use_case.edit_truck_location.EditTruckLocationOutputBoundary;
 import use_case.login.LoginInteractor;
 import use_case.map.MapInputBoundary;
 import use_case.map.MapInteractor;
@@ -55,6 +67,9 @@ import use_case.sort_reviews.SortReviewsOutputBoundary;
 import use_case.view_owner_cuisine.ViewOwnerCuisineInputBoundary;
 import use_case.view_owner_cuisine.ViewOwnerCuisineInteractor;
 import use_case.view_owner_cuisine.ViewOwnerCuisineOutputBoundary;
+import use_case.view_owner_location.ViewOwnerLocationInputBoundary;
+import use_case.view_owner_location.ViewOwnerLocationInteractor;
+import use_case.view_owner_location.ViewOwnerLocationOutputBoundary;
 import use_case.view_owner_menu.ViewOwnerMenuInputBoundary;
 import use_case.view_owner_menu.ViewOwnerMenuInteractor;
 import use_case.view_owner_menu.ViewOwnerMenuOutputBoundary;
@@ -68,7 +83,6 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.time.LocalDateTime;
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
@@ -97,6 +111,7 @@ public class AppBuilder {
     private final InMemoryCurrentUserDataAccessObject currentUserDataAccessObject;
     private final DatabaseMapDataAccessObject databaseMapDataAccessObject;
     private final DatabaseFoodTruckDataAccessObject foodTruckDataAccessObject;
+    private final DatabaseOwnerTruckDataAccessObject ownerTruckDataAccessObject;
 
     // Root view for app
     private final ViewManagerModel viewManagerModel;
@@ -137,6 +152,9 @@ public class AppBuilder {
     private CuisineFormView cuisineFormView;
     private EditTruckView editTruckView;
 
+    private LocationFormViewModel locationFormViewModel;
+    private LocationFormView locationFormView;
+
     /** The details screen that was showing when the owner opened Edit my truck. */
     private String viewBeforeEditTruck = EMPTY_VIEW_NAME;
 
@@ -164,6 +182,7 @@ public class AppBuilder {
 
         foodTruckDataAccessObject = new DatabaseFoodTruckDataAccessObject(
                 database, database, currentUserDataAccessObject);
+        ownerTruckDataAccessObject = new DatabaseOwnerTruckDataAccessObject(database, database);
     }
 
     /**
@@ -261,6 +280,9 @@ public class AppBuilder {
             topBarViewModel.getState().resetUser();
             topBarViewModel.notifyUserChanged();
             // Leave any owner-only screen, such as Edit my truck
+            if (editTruckView != null) {
+                editTruckView.leave();
+            }
             showDetailsScreen(EMPTY_VIEW_NAME);
         });
 
@@ -374,7 +396,12 @@ public class AppBuilder {
         cuisineFormViewModel = new CuisineFormViewModel();
         cuisineFormView = new CuisineFormView(cuisineFormViewModel);
 
-        editTruckView = new EditTruckView(cuisineFormView, manageMenuView, manageMenuViewModel);
+        locationFormViewModel = new LocationFormViewModel();
+        locationFormView = new LocationFormView(locationFormViewModel);
+        mapView.setLocationFormViewModel(locationFormViewModel);
+
+        editTruckView = new EditTruckView(cuisineFormView, locationFormView,
+                manageMenuView, manageMenuViewModel);
         detailsView.addView(editTruckView, EditTruckView.VIEW_NAME);
 
         // The top bar's Edit my truck button opens this screen; Done goes back
@@ -387,6 +414,7 @@ public class AppBuilder {
                 cuisineFormView.setUsername(username);
                 manageMenuView.setUsername(username);
                 addMenuItemView.setUsername(username);
+                locationFormView.setUsername(username);
                 viewBeforeEditTruck = currentView;
                 editTruckView.loadTruck();
                 showDetailsScreen(EditTruckView.VIEW_NAME);
@@ -398,7 +426,7 @@ public class AppBuilder {
 
     /**
      * Adds the View Owner Cuisine and Edit Cuisine use cases to the application.
-     * Must be called after {@link #addEditTruckView()}.
+     * Must be called after {@link #addEditTruckView()}
      *
      * @return this builder
      */
@@ -416,6 +444,34 @@ public class AppBuilder {
         final EditCuisineInputBoundary editCuisineInteractor =
                 new EditCuisineInteractor(foodTruckDataAccessObject, editCuisinePresenter);
         cuisineFormView.setEditCuisineController(new EditCuisineController(editCuisineInteractor));
+
+        return this;
+    }
+
+    /**
+     * Adds the View Owner Location and Edit Truck Location use cases to the
+     * application. Opening the Edit my truck screen loads the owner's location,
+     * which also selects their truck on the map and lets them move it.
+     * Must be called after {@link #addMapView()} and {@link #addEditTruckView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addLocationUseCases() {
+        final ViewOwnerLocationOutputBoundary viewOwnerLocationPresenter =
+                new ViewOwnerLocationPresenter(locationFormViewModel, mapViewModel);
+        final ViewOwnerLocationInputBoundary viewOwnerLocationInteractor =
+                new ViewOwnerLocationInteractor(
+                        ownerTruckDataAccessObject, viewOwnerLocationPresenter);
+        locationFormView.setViewOwnerLocationController(
+                new ViewOwnerLocationController(viewOwnerLocationInteractor));
+
+        final EditTruckLocationOutputBoundary editTruckLocationPresenter =
+                new EditTruckLocationPresenter(locationFormViewModel, mapViewModel);
+        final EditTruckLocationInputBoundary editTruckLocationInteractor =
+                new EditTruckLocationInteractor(
+                        ownerTruckDataAccessObject, editTruckLocationPresenter);
+        locationFormView.setEditTruckLocationController(
+                new EditTruckLocationController(editTruckLocationInteractor));
 
         return this;
     }

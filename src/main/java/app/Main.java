@@ -27,6 +27,7 @@ public class Main {
                 .addManageMenuUseCases()
                 .addEditTruckView()
                 .addCuisineUseCases()
+                .addLocationUseCases()
                 .addSortReviewsView()
                 .addSortReviewsUseCase()
                 .addReplyToReviewView()
