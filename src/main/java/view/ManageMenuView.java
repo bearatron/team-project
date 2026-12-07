@@ -47,9 +47,6 @@ public class ManageMenuView extends JPanel implements ManageMenuViewModelListene
     /** True while stateChanged is refreshing the widgets, so selection events are ignored. */
     private boolean refreshing;
 
-    /** True once an item was added in the currently open Add item popup. */
-    private boolean itemAdded;
-
     private final DefaultListModel<MenuItemRow> listModel = new DefaultListModel<>();
     private final JList<MenuItemRow> menuList = new JList<>(listModel);
     private final JLabel emptyMenuLabel = new JLabel("No items on your menu yet.");
@@ -152,23 +149,18 @@ public class ManageMenuView extends JPanel implements ManageMenuViewModelListene
         if (addMenuItemView != null) {
             final JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(this),
                     "Add menu item", Dialog.ModalityType.APPLICATION_MODAL);
-            itemAdded = false;
             addMenuItemView.setOnCancel(dialog::dispose);
             addMenuItemView.setOnItemAdded(() -> {
-                itemAdded = true;
                 dialog.dispose();
+                // The item is already saved when this runs, so the list shows it
+                loadMenu();
             });
             addMenuItemView.clearForm();
 
             dialog.add(addMenuItemView);
             dialog.pack();
             dialog.setLocationRelativeTo(this);
-            // Waits here until the popup closes, because the popup is modal.
             dialog.setVisible(true);
-
-            if (itemAdded) {
-                loadMenu();
-            }
         }
     }
 

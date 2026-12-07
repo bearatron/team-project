@@ -76,6 +76,7 @@ import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.EnumMap;
 import java.util.Map;
@@ -95,17 +96,17 @@ import javax.swing.WindowConstants;
  */
 public class AppBuilder {
     static final double MAP_VIEW_SIZE = 0.5;
-    // Temporary until signup/login exist: every action runs as this owner
-    private static final String DEMO_OWNER = "owner";
-    private static final String DEMO_TRUCK_NAME = "Food Truck 1";
+    // Temporary until login is connected: every owner action runs as this seeded owner
+    private static final String DEMO_OWNER = "blue_truck_owner";
+    // The details pane's empty screen, shown when nothing else is open
+    private static final String EMPTY_VIEW_NAME = "empty";
 
     // DAOs
     private final DataBase database;
     private final InMemoryCurrentUserDataAccessObject currentUserDataAccessObject;
     private final DatabaseMapDataAccessObject databaseMapDataAccessObject;
+    private final DatabaseFoodTruckDataAccessObject foodTruckDataAccessObject;
     private final DatabaseOwnerTruckDataAccessObject ownerTruckDataAccessObject;
-    private final InMemoryFoodTruckDataAccessObject foodTruckDataAccessObject =
-            new InMemoryFoodTruckDataAccessObject();
 
     // Root view for app
     private final ViewManagerModel viewManagerModel;
@@ -143,6 +144,9 @@ public class AppBuilder {
 
     private LocationFormViewModel locationFormViewModel;
     private LocationFormView locationFormView;
+
+    /** The details screen that was showing when the owner opened Edit my truck. */
+    private String viewBeforeEditTruck = EMPTY_VIEW_NAME;
 
     /**
      * Creates a new AppBuilder.
@@ -186,6 +190,11 @@ public class AppBuilder {
         }
 
         ownerTruckDataAccessObject = new DatabaseOwnerTruckDataAccessObject(database, database);
+        // Temporary until login is connected: the seeded demo owner is the logged-in user,
+        // so the owner features can save their truck
+        currentUserDataAccessObject.setCurrentUser(database.loadUser(DEMO_OWNER));
+        foodTruckDataAccessObject = new DatabaseFoodTruckDataAccessObject(
+                database, database, currentUserDataAccessObject);
     }
 
     /**
@@ -237,7 +246,8 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the Details view to the application.
+     * Adds the details view, shown in the right pane of the dual pane view,
+     * along with the cards it can switch between.
      *
      * @return this builder
      */
@@ -245,8 +255,9 @@ public class AppBuilder {
         detailsViewModel = new DetailsViewModel();
         detailsView = new DetailsView(detailsViewModel);
 
-        detailsViewModel.getState().setCurrentViewName("");
-        detailsViewModel.notifyStateChanged();
+        // An empty screen, shown at startup and whenever no other screen is open
+        detailsView.addView(new JPanel(), EMPTY_VIEW_NAME);
+        showDetailsScreen(EMPTY_VIEW_NAME);
         return this;
     }
 
@@ -274,6 +285,8 @@ public class AppBuilder {
         topBarView.setLogoutAction(() -> {
             topBarViewModel.getState().resetUser();
             topBarViewModel.notifyUserChanged();
+            // Leave any owner-only screen, such as Edit my truck
+            showDetailsScreen(EMPTY_VIEW_NAME);
         });
 
         return this;
@@ -292,18 +305,13 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the Map and Details views to the application.
+     * Adds the map view, shown in the left pane of the dual pane view.
      *
      * @return this builder
      */
-
     public AppBuilder addMapView() {
         mapViewModel = new MapViewModel();
         mapView = new MapView(mapViewModel, viewManagerModel);
-
-        detailsViewModel = new DetailsViewModel();
-        detailsView = new DetailsView(detailsViewModel);
-
         return this;
     }
 
@@ -385,7 +393,9 @@ public class AppBuilder {
     /**
      * Adds the owner's Edit my truck screen to the details pane: the Edit
      * Details section on top and the Manage Menu view below it.
-     * Must be called after {@link #addManageMenuView()}.
+     * The top bar's Edit my truck button opens it, and its Done button returns
+     * to the screen that was open before.
+     * Must be called after {@link #addTopBarView()} and {@link #addManageMenuView()}.
      *
      * @return this builder
      */
@@ -403,9 +413,16 @@ public class AppBuilder {
                 manageMenuView, manageMenuViewModel);
         detailsView.addView(editTruckView, EditTruckView.VIEW_NAME);
 
-        // Temporary until there is navigation: show this screen in the details pane
-        detailsViewModel.getState().setCurrentViewName(EditTruckView.VIEW_NAME);
-        detailsViewModel.notifyStateChanged();
+        // The top bar's Edit my truck button opens this screen; Done goes back
+        topBarView.setEditTruckAction(() -> {
+            final String currentView = detailsViewModel.getState().getCurrentViewName();
+            if (!EditTruckView.VIEW_NAME.equals(currentView)) {
+                viewBeforeEditTruck = currentView;
+                editTruckView.loadTruck();
+                showDetailsScreen(EditTruckView.VIEW_NAME);
+            }
+        });
+        editTruckView.setOnDone(() -> showDetailsScreen(viewBeforeEditTruck));
         return this;
     }
 
@@ -466,6 +483,16 @@ public class AppBuilder {
     }
 
     /**
+     * Shows the given screen in the details pane.
+     *
+     * @param viewName the name the screen was added under
+     */
+    private void showDetailsScreen(String viewName) {
+        detailsViewModel.getState().setCurrentViewName(viewName);
+        detailsViewModel.notifyStateChanged();
+    }
+
+    /**
      * Adds the Sort Reviews view to the application.
      *
      * @return this builder
@@ -508,7 +535,8 @@ public class AppBuilder {
         replyToReviewViewModel = new ReplyToReviewViewModel();
         replyToReviewView = new ReplyToReviewView(replyToReviewViewModel);
         replyToReviewView.setUsername(DEMO_OWNER);
-        replyToReviewView.setTruckName(DEMO_TRUCK_NAME);
+        replyToReviewView.setTruckName(
+                foodTruckDataAccessObject.getTruckByOwner(DEMO_OWNER).getName());
         sortReviewsView.setReplyView(replyToReviewView);
         return this;
     }
@@ -532,7 +560,8 @@ public class AppBuilder {
     }
 
     /**
-     * Builds the application window.
+     * Builds the main window and shows the dual pane view.
+     * {@link #addMapView()} and {@link #addDetailsView()} must be called first.
      *
      * @return the application frame
      */
