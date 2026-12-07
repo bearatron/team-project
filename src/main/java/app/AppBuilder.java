@@ -29,6 +29,7 @@ import interface_adapter.manage_menu.ManageMenuViewModel;
 import interface_adapter.map.MapController;
 import interface_adapter.map.MapPresenter;
 import interface_adapter.map.MapViewModel;
+import interface_adapter.map.MapViewModelListener;
 import interface_adapter.post_review.PostReviewController;
 import interface_adapter.post_review.PostReviewPresenter;
 import interface_adapter.post_review.PostReviewViewModel;
@@ -132,8 +133,6 @@ import javax.swing.WindowConstants;
  */
 public class AppBuilder {
     static final double MAP_VIEW_SIZE = 0.5;
-    // Seeded truck used by the standalone sort and reply views.
-    private static final String DEMO_OWNER = "blue_truck_owner";
     // The details pane's empty screen, shown when nothing else is open
     private static final String EMPTY_VIEW_NAME = "empty";
 
@@ -613,17 +612,42 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the Sort Reviews view to the application.
-     *
-     * @return this builder
+     * Shows the sort review screen in the details pane.
      */
     public AppBuilder addSortReviewsView() {
         sortReviewsViewModel = new SortReviewsViewModel();
         sortReviewsView = new SortReviewsView(sortReviewsViewModel);
-        FoodTruck truck = foodTruckDataAccessObject.getTruckByOwner(DEMO_OWNER);
-        sortReviewsView.setTruckName(truck.getName());
-        detailsView.addView(sortReviewsView, SortReviewsViewModel.VIEW_NAME);
+        browseTrucksView.setReviewsPanel(sortReviewsView);
+
+        // whenever a truck is selected on the map or in the list, show its reviews
+        mapViewModel.addListener(new MapViewModelListener() {
+            @Override
+            public void stateChanged() {
+            }
+
+            @Override
+            public void selectionChanged() {
+                showReviewsForSelectedTruck();
+            }
+        });
         return this;
+    }
+
+    /**
+     * Points the reviews and reply views at the selected truck and reloads its reviews.
+     */
+    private void showReviewsForSelectedTruck() {
+        final String truckName = mapViewModel.getState().getSelectedTruckName();
+        if (truckName == null) {
+            return;
+        }
+        sortReviewsView.setTruckName(truckName);
+        if (replyToReviewView != null) {
+            replyToReviewView.setTruckName(truckName);
+            replyToReviewView.setSelectedReview(null);
+            replyToReviewView.clearMessage();
+        }
+        sortReviewsView.loadReviews();
     }
 
     /**
@@ -641,7 +665,6 @@ public class AppBuilder {
         final SortReviewsController sortReviewsController =
                 new SortReviewsController(sortReviewsInteractor);
         sortReviewsView.setController(sortReviewsController);
-        sortReviewsView.loadReviews();
         return this;
     }
 
@@ -709,11 +732,20 @@ public class AppBuilder {
     public AppBuilder addReplyToReviewView() {
         replyToReviewViewModel = new ReplyToReviewViewModel();
         replyToReviewView = new ReplyToReviewView(replyToReviewViewModel);
-        replyToReviewView.setUsername(DEMO_OWNER);
-        replyToReviewView.setTruckName(
-                foodTruckDataAccessObject.getTruckByOwner(DEMO_OWNER).getName());
+        authenticationViewModel.addListener(this::updateReplyUser);
+        updateReplyUser();
         sortReviewsView.setReplyView(replyToReviewView);
         return this;
+    }
+
+    /**
+     * Shows the reply box only to owners, and replies as whoever is logged in.
+     */
+    private void updateReplyUser() {
+        final User user = currentUserDataAccessObject.getCurrentUser();
+        final boolean isOwner = user != null && user.getUserType() == UserType.OWNER;
+        replyToReviewView.setUsername(isOwner ? user.getUserName() : "");
+        replyToReviewView.setVisible(isOwner);
     }
 
     /**

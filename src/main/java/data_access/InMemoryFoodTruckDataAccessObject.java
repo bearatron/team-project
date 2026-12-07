@@ -47,7 +47,7 @@ public class InMemoryFoodTruckDataAccessObject implements AddMenuItemDataAccessI
 
     @Override
     public FoodTruck getTruckByOwner(String username) {
-        return trucksByOwner.get(username);
+        return null;
     }
 
     @Override
