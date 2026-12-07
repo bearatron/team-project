@@ -1,6 +1,6 @@
 package view;
 
-import use_case.create_truck.CreateTruckResult;
+import interface_adapter.create_truck.CreateTruckController;
 
 import java.awt.BorderLayout;
 import java.awt.Color;
@@ -9,7 +9,6 @@ import java.awt.Dimension;
 import java.awt.GridBagLayout;
 import java.awt.Window;
 import java.awt.event.KeyEvent;
-import java.util.function.Function;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComponent;
@@ -24,15 +23,15 @@ import javax.swing.WindowConstants;
 public class CreateTruckDialog extends JDialog {
     private final JTextField nameField = new JTextField(22);
     private final JLabel errorLabel = new JLabel(" ");
-    private boolean created;
+    private CreateTruckController controller;
+    private String createdTruckName;
 
     /**
      * Creates a modal truck assignment dialog.
      *
      * @param owner the app window
-     * @param createTruck action that attempts to assign a new truck
      */
-    public CreateTruckDialog(Window owner, Function<String, CreateTruckResult> createTruck) {
+    public CreateTruckDialog(Window owner) {
         super(owner, "Create my truck", Dialog.ModalityType.APPLICATION_MODAL);
         setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
 
@@ -45,7 +44,7 @@ public class CreateTruckDialog extends JDialog {
         final JButton cancel = new JButton("Cancel");
         cancel.addActionListener(event -> dispose());
         final JButton submit = new JButton("Create truck");
-        submit.addActionListener(event -> showResult(createTruck.apply(nameField.getText())));
+        submit.addActionListener(event -> controller.execute(nameField.getText()));
         final JPanel footer = new JPanel(new BorderLayout(8, 8));
         errorLabel.setForeground(Color.RED.darker());
         footer.add(errorLabel, BorderLayout.NORTH);
@@ -60,30 +59,42 @@ public class CreateTruckDialog extends JDialog {
     }
 
     /**
-     * Shows the dialog and reports whether the owner created a truck.
+     * Connects the form to the truck creation controller.
      *
-     * @return whether the create action succeeded
+     * @param controller the controller for submitted truck names
      */
-    public boolean showDialog() {
+    public void setController(CreateTruckController controller) {
+        this.controller = controller;
+    }
+
+    /**
+     * Shows the dialog and returns the created truck's name when it closes.
+     *
+     * @return the saved truck name, or {@code null} if the dialog was canceled
+     */
+    public String showDialog() {
         pack();
         setLocationRelativeTo(getOwner());
         setVisible(true);
-        return created;
+        return createdTruckName;
     }
 
-    private void showResult(CreateTruckResult result) {
-        if (result == CreateTruckResult.CREATED) {
-            created = true;
-            dispose();
-            return;
-        }
-        final String message = switch (result) {
-            case NAME_REQUIRED -> "Truck name cannot be empty.";
-            case NAME_TAKEN -> "That truck name is already taken. Choose another name.";
-            case ALREADY_ASSIGNED -> "Your account already has a truck.";
-            case OWNER_REQUIRED -> "Log in as an owner to create a truck.";
-            default -> "Could not save your truck. Please try again.";
-        };
+    /**
+     * Closes the form after the truck is saved.
+     *
+     * @param name the saved truck name
+     */
+    public void truckCreated(String name) {
+        createdTruckName = name;
+        dispose();
+    }
+
+    /**
+     * Shows the error and keeps the name available for correction.
+     *
+     * @param message the error to show
+     */
+    public void showError(String message) {
         errorLabel.setText(message);
         nameField.requestFocusInWindow();
         nameField.selectAll();

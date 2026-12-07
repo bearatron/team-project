@@ -14,6 +14,8 @@ import interface_adapter.authentication.LogoutController;
 import interface_adapter.authentication.LogoutPresenter;
 import interface_adapter.authentication.SignUpController;
 import interface_adapter.authentication.SignUpPresenter;
+import interface_adapter.create_truck.CreateTruckController;
+import interface_adapter.create_truck.CreateTruckPresenter;
 import interface_adapter.cuisine_form.CuisineFormViewModel;
 import interface_adapter.details.DetailsViewModel;
 import interface_adapter.edit_cuisine.EditCuisineController;
@@ -59,6 +61,7 @@ import interface_adapter.view_truck_details.ViewTruckDetailsPresenter;
 import use_case.add_menu_item.AddMenuItemInputBoundary;
 import use_case.add_menu_item.AddMenuItemInteractor;
 import use_case.add_menu_item.AddMenuItemOutputBoundary;
+import use_case.create_truck.CreateTruckInputBoundary;
 import use_case.create_truck.CreateTruckInteractor;
 import use_case.edit_cuisine.EditCuisineInputBoundary;
 import use_case.edit_cuisine.EditCuisineInteractor;
@@ -490,9 +493,7 @@ public class AppBuilder {
                 manageMenuView, manageMenuViewModel);
         detailsView.addView(editTruckView, EditTruckView.VIEW_NAME);
 
-        final CreateTruckInteractor createTruck = new CreateTruckInteractor(
-                currentUserDataAccessObject, new DatabaseCreateTruckDataAccessObject(database));
-        topBarView.setEditTruckAction(() -> openOwnerTruckAction(createTruck));
+        topBarView.setEditTruckAction(this::openOwnerTruckAction);
         authenticationViewModel.addListener(this::updateOwnerTruckAction);
         editTruckView.setOnDone(() -> {
             restoreSelectionBeforeEditTruck();
@@ -517,7 +518,7 @@ public class AppBuilder {
         return ownerTruckDataAccessObject.getTruckByOwner(owner.getUserName()) != null;
     }
 
-    private void openOwnerTruckAction(CreateTruckInteractor createTruck) {
+    private void openOwnerTruckAction() {
         final User owner = currentUserDataAccessObject.getCurrentUser();
         final String currentView = detailsViewModel.getState().getCurrentViewName();
         if (owner == null || owner.getUserType() != UserType.OWNER
@@ -534,12 +535,7 @@ public class AppBuilder {
             return;
         }
         if (!assigned) {
-            final Window window = SwingUtilities.getWindowAncestor(topBarView);
-            final CreateTruckDialog dialog = new CreateTruckDialog(window, createTruck::execute);
-            if (dialog.showDialog()) {
-                viewManagerModel.notifyViewChanged();
-            }
-            updateOwnerTruckAction();
+            openCreateTruckDialog();
             return;
         }
 
@@ -553,6 +549,19 @@ public class AppBuilder {
         selectionBeforeEditTruck = mapViewModel.getState().getSelectedTruckName();
         editTruckView.loadTruck();
         showDetailsScreen(EditTruckView.VIEW_NAME);
+    }
+
+    private void openCreateTruckDialog() {
+        final Window window = SwingUtilities.getWindowAncestor(topBarView);
+        final CreateTruckDialog dialog = new CreateTruckDialog(window);
+        final CreateTruckPresenter presenter = new CreateTruckPresenter(dialog::truckCreated, dialog::showError);
+        final CreateTruckInputBoundary interactor = new CreateTruckInteractor(
+                currentUserDataAccessObject, new DatabaseCreateTruckDataAccessObject(database), presenter);
+        dialog.setController(new CreateTruckController(interactor));
+        if (dialog.showDialog() != null) {
+            viewManagerModel.notifyViewChanged();
+        }
+        updateOwnerTruckAction();
     }
 
     /**
