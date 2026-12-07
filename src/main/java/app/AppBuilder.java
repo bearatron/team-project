@@ -56,6 +56,7 @@ import interface_adapter.view_truck_details.ViewTruckDetailsPresenter;
 import use_case.add_menu_item.AddMenuItemInputBoundary;
 import use_case.add_menu_item.AddMenuItemInteractor;
 import use_case.add_menu_item.AddMenuItemOutputBoundary;
+import use_case.create_truck.CreateTruckInteractor;
 import use_case.edit_cuisine.EditCuisineInputBoundary;
 import use_case.edit_cuisine.EditCuisineInteractor;
 import use_case.edit_cuisine.EditCuisineOutputBoundary;
@@ -455,8 +456,8 @@ public class AppBuilder {
     /**
      * Adds the owner's Edit my truck screen to the details pane: the Edit
      * Details section on top and the Manage Menu view below it.
-     * The top bar's Edit my truck button opens it, and its Done button returns
-     * to the screen that was open before.
+     * The top bar opens the editor for owners with a truck or the creation dialog for others.
+     * Done returns to the screen that was open before.
      * Must be called after {@link #addTopBarView()} and {@link #addManageMenuView()}.
      *
      * @return this builder
@@ -473,29 +474,69 @@ public class AppBuilder {
                 manageMenuView, manageMenuViewModel);
         detailsView.addView(editTruckView, EditTruckView.VIEW_NAME);
 
-        // The top bar's Edit my truck button opens this screen; Done goes back
-        topBarView.setEditTruckAction(() -> {
-            final User owner = currentUserDataAccessObject.getCurrentUser();
-            final String currentView = detailsViewModel.getState().getCurrentViewName();
-            if (owner != null && owner.getUserType() == UserType.OWNER
-                    && !EditTruckView.VIEW_NAME.equals(currentView)) {
-                final String username = owner.getUserName();
-                cuisineFormView.setUsername(username);
-                manageMenuView.setUsername(username);
-                addMenuItemView.setUsername(username);
-                locationFormView.setUsername(username);
-                viewBeforeEditTruck = currentView;
-                // Loading the location selects the owner's truck, so remember the old selection
-                selectionBeforeEditTruck = mapViewModel.getState().getSelectedTruckName();
-                editTruckView.loadTruck();
-                showDetailsScreen(EditTruckView.VIEW_NAME);
-            }
-        });
+        final CreateTruckInteractor createTruck = new CreateTruckInteractor(
+                currentUserDataAccessObject, new DatabaseCreateTruckDataAccessObject(database));
+        topBarView.setEditTruckAction(() -> openOwnerTruckAction(createTruck));
+        authenticationViewModel.addListener(this::updateOwnerTruckAction);
         editTruckView.setOnDone(() -> {
             restoreSelectionBeforeEditTruck();
             showDetailsScreen(viewBeforeEditTruck);
         });
         return this;
+    }
+
+    private void updateOwnerTruckAction() {
+        final User owner = currentUserDataAccessObject.getCurrentUser();
+        if (owner != null && owner.getUserType() == UserType.OWNER) {
+            try {
+                topBarView.setOwnerTruckAssigned(ownerHasTruck(owner));
+            } catch (RuntimeException error) {
+                // Leave the action available so the user can retry the lookup.
+                topBarView.setOwnerTruckAssigned(true);
+            }
+        }
+    }
+
+    private boolean ownerHasTruck(User owner) {
+        return ownerTruckDataAccessObject.getTruckByOwner(owner.getUserName()) != null;
+    }
+
+    private void openOwnerTruckAction(CreateTruckInteractor createTruck) {
+        final User owner = currentUserDataAccessObject.getCurrentUser();
+        final String currentView = detailsViewModel.getState().getCurrentViewName();
+        if (owner == null || owner.getUserType() != UserType.OWNER
+                || EditTruckView.VIEW_NAME.equals(currentView)) {
+            return;
+        }
+
+        final boolean assigned;
+        try {
+            assigned = ownerHasTruck(owner);
+        } catch (RuntimeException error) {
+            JOptionPane.showMessageDialog(topBarView, "Could not check your truck. Please try again.",
+                    "My truck", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+        if (!assigned) {
+            final Window window = SwingUtilities.getWindowAncestor(topBarView);
+            final CreateTruckDialog dialog = new CreateTruckDialog(window, createTruck::execute);
+            if (dialog.showDialog()) {
+                viewManagerModel.notifyViewChanged();
+            }
+            updateOwnerTruckAction();
+            return;
+        }
+
+        final String username = owner.getUserName();
+        cuisineFormView.setUsername(username);
+        manageMenuView.setUsername(username);
+        addMenuItemView.setUsername(username);
+        locationFormView.setUsername(username);
+        viewBeforeEditTruck = currentView;
+        // Loading the owner's location selects their truck on the map.
+        selectionBeforeEditTruck = mapViewModel.getState().getSelectedTruckName();
+        editTruckView.loadTruck();
+        showDetailsScreen(EditTruckView.VIEW_NAME);
     }
 
     /**

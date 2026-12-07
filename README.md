@@ -71,7 +71,7 @@ Informal list of features. Details specified in [user stories](#user-stories) an
 - a "reviewer" is a user logged in to a reviewer account.
     - can post their own reviews
 - an "owner" is a user logged in to an owner account
-    - can manage an assigned food truck
+    - can create and manage one food truck
     - can reply to reviews on their food truck
     - cannot post reviews
 - every account is either a reviewer or an owner account and can never be both
@@ -80,7 +80,7 @@ MVP user stories listed below
 
 ### Authentication
 - Sign up (new reviewer): As a new reviewer, I want to create an account, so I can review food trucks.
-- Sign up (new owner): As a new food truck owner, I want to create an owner account so I can manage my truck once it is assigned to me.
+- Sign up (new owner): As a new food truck owner, I want to create an owner account so I can add and manage my truck.
 - Login: As a reviewer or owner, I want to log in, so I can access my account and data.
 - Logout: As a reviewer or owner, I want to log out, so my account stays secure on shared devices.
 
@@ -155,7 +155,14 @@ useful constants
     3. System creates the owner account and signs the user in.
 - **Alternate/error flows:**
     - Same credential errors as "Sign up as a reviewer".
-- **Postconditions:** An owner account exists and the user is logged in. Owners with an assigned truck can manage it from **Edit my truck**.
+- **Postconditions:** An owner account exists and the user is logged in. An owner without a truck can choose **Create my truck**.
+
+### Create a food truck
+
+- **Actor:** A signed-in owner without a truck.
+- **Main flow:** Select **Create my truck** and optionally enter a name. A blank name uses the first available `Food Truck N`.
+- **Duplicate name:** The form shows an error and lets the owner choose another name. Names are compared without regard to case.
+- **Postconditions:** The new truck belongs to the owner, appears at the campus map center, and can be managed from **Edit my truck**.
 
 ### Log in
 

@@ -20,6 +20,7 @@ public class TopBarView extends JPanel implements TopBarViewModelListener {
     private final JPanel cardPanel;
     private final JLabel reviewerUsernameLabel;
     private final JLabel ownerUsernameLabel;
+    private final JButton ownerTruckButton = new JButton("Edit my truck");
 
     private Runnable loginAction = () -> { };
     private Runnable signupAction = () -> { };
@@ -52,8 +53,7 @@ public class TopBarView extends JPanel implements TopBarViewModelListener {
         final JButton ownerLogoutButton = new JButton("Log out");
         ownerLogoutButton.addActionListener(event -> logoutAction.run());
 
-        final JButton editTruckButton = new JButton("Edit my truck");
-        editTruckButton.addActionListener(event -> editTruckAction.run());
+        ownerTruckButton.addActionListener(event -> editTruckAction.run());
 
         reviewerUsernameLabel = new JLabel();
         ownerUsernameLabel = new JLabel();
@@ -67,7 +67,7 @@ public class TopBarView extends JPanel implements TopBarViewModelListener {
         reviewerCard.add(reviewerLogoutButton);
 
         final JPanel ownerCard = createCard();
-        ownerCard.add(editTruckButton);
+        ownerCard.add(ownerTruckButton);
         ownerCard.add(ownerUsernameLabel);
         ownerCard.add(ownerLogoutButton);
 
@@ -110,12 +110,21 @@ public class TopBarView extends JPanel implements TopBarViewModelListener {
     }
 
     /**
-     * Sets what happens when the Edit my truck button is clicked.
+     * Sets what happens when the owner's truck action is clicked.
      *
      * @param action the action to run, for example opening the edit truck view
      */
     public void setEditTruckAction(Runnable action) {
         this.editTruckAction = action;
+    }
+
+    /**
+     * Updates the owner action to edit or create a truck.
+     *
+     * @param assigned whether the current owner has a truck
+     */
+    public void setOwnerTruckAssigned(boolean assigned) {
+        ownerTruckButton.setText(assigned ? "Edit my truck" : "Create my truck");
     }
 
     /**
