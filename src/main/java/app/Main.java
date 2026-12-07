@@ -24,6 +24,8 @@ public class Main {
                 .addTopBarView()
                 .addMapUseCase()
                 .addLoginUseCase()
+                .addBrowseTrucksView()
+                .addBrowseTrucksUseCases()
                 .addSignUpUseCase()
                 .addLogoutUseCase()
                 .addManageMenuView()
