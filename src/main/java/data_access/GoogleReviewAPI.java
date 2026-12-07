@@ -3,6 +3,7 @@ package data_access;
 import entities.Category;
 import entities.FoodTruck;
 import entities.Review;
+import io.github.cdimascio.dotenv.Dotenv;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
@@ -22,7 +23,9 @@ import java.util.*;
  */
 public class GoogleReviewAPI implements OutSideReviewSource {
     JsonMapper mapper = new JsonMapper();
-    String apiKey = System.getenv("PLACES_API_KEY");
+
+    Dotenv dotenv = Dotenv.load();
+    String apiKey = dotenv.get("PLACES_API_KEY");
 
     @Override
     public Set<Review> getReviews(FoodTruck truck) {
