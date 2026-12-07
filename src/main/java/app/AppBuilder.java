@@ -335,6 +335,7 @@ public class AppBuilder {
             logoutController.execute();
             if (EditTruckView.VIEW_NAME.equals(
                     detailsViewModel.getState().getCurrentViewName())) {
+                editTruckView.leave();
                 restoreSelectionBeforeEditTruck();
             }
             showDetailsScreen(homeViewName);
