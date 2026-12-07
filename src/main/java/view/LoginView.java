@@ -22,6 +22,7 @@ public class LoginView extends JPanel implements AuthenticationViewModelListener
     private final JLabel messageLabel = new JLabel(" ");
     private LoginController controller;
     private Runnable closeAction = () -> { };
+    private Runnable signUpAction = () -> { };
 
     /**
      * Creates the login form.
@@ -40,11 +41,14 @@ public class LoginView extends JPanel implements AuthenticationViewModelListener
 
         final JButton loginButton = new JButton("Log in");
         loginButton.addActionListener(event -> logIn());
+        final JButton signUpButton = new JButton("Create account");
+        signUpButton.addActionListener(event -> signUpAction.run());
         final JButton cancelButton = new JButton("Cancel");
         cancelButton.addActionListener(event -> closeAction.run());
 
         final JPanel actions = new JPanel(new FlowLayout(FlowLayout.CENTER));
         actions.add(loginButton);
+        actions.add(signUpButton);
         actions.add(cancelButton);
 
         setLayout(new BorderLayout(8, 8));
@@ -75,10 +79,26 @@ public class LoginView extends JPanel implements AuthenticationViewModelListener
         closeAction = action;
     }
 
+    /**
+     * Sets the action that opens the signup dialog.
+     *
+     * @param action signup navigation action
+     */
+    public void setSignUpAction(Runnable action) {
+        signUpAction = action;
+    }
+
+    /** Clears the password and stale errors when opening or closing the dialog. */
+    public void clearTransientState() {
+        passwordField.setText("");
+        authenticationViewModel.clearErrorMessage();
+    }
+
     private void logIn() {
         if (controller != null) {
-            controller.execute(usernameField.getText(), new String(passwordField.getPassword()));
+            final String password = new String(passwordField.getPassword());
             passwordField.setText("");
+            controller.execute(usernameField.getText(), password);
         }
     }
 
