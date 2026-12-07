@@ -2,7 +2,7 @@ package use_case.signup;
 
 import entities.User;
 
-/** Persists an account and, for an owner, its initial truck registration. */
+/** Persists a new user account. Owners register their truck separately. */
 public interface SignUpDataAccessInterface {
     /**
      * Creates an account.

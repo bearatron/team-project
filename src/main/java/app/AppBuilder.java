@@ -145,8 +145,6 @@ public class AppBuilder {
     private CuisineFormView cuisineFormView;
     private EditTruckView editTruckView;
 
-    private LogoutController logoutController;
-
     /** The details screen that was showing when the owner opened Edit my truck. */
     private String viewBeforeEditTruck = EMPTY_VIEW_NAME;
 
@@ -272,24 +270,20 @@ public class AppBuilder {
         // Login dialog is attached after the owner frame is created in build().
         topBarView.setLoginAction(() -> {
             if (loginDialog != null) {
+                loginView.prepareToOpen();
                 loginDialog.setLocationRelativeTo(topBarView);
                 loginDialog.setVisible(true);
             }
         });
-        topBarView.setSignupAction(() -> {
-            if (signUpDialog != null) {
-                signUpDialog.setLocationRelativeTo(topBarView);
-                signUpDialog.setVisible(true);
-            }
-        });
+        topBarView.setSignupAction(this::openSignUpDialog);
 
         return this;
     }
 
     /** Creates the logout action for the shared authentication session. */
     public AppBuilder addLogoutUseCase() {
-        logoutController = new LogoutController(new LogoutInteractor(currentUserDataAccessObject,
-                new LogoutPresenter(authenticationViewModel, topBarViewModel)));
+        final LogoutController logoutController = new LogoutController(new LogoutInteractor(
+                currentUserDataAccessObject, new LogoutPresenter(authenticationViewModel, topBarViewModel)));
         topBarView.setLogoutAction(() -> {
             logoutController.execute();
             if (EditTruckView.VIEW_NAME.equals(detailsViewModel.getState().getCurrentViewName())) {
@@ -299,17 +293,12 @@ public class AppBuilder {
         return this;
     }
 
-    /**
-     * Returns the logout controller for the account navigation component.
-     *
-     * @return logout controller
-     * @throws IllegalStateException if {@link #addLogoutUseCase()} has not been called
-     */
-    public LogoutController getLogoutController() {
-        if (logoutController == null) {
-            throw new IllegalStateException("Add the logout use case before requesting its controller.");
+    private void openSignUpDialog() {
+        if (signUpDialog != null) {
+            signUpView.prepareToOpen();
+            signUpDialog.setLocationRelativeTo(topBarView);
+            signUpDialog.setVisible(true);
         }
-        return logoutController;
     }
 
     /**
@@ -571,6 +560,10 @@ public class AppBuilder {
         signUpDialog.setMinimumSize(new Dimension(500, 360));
         signUpDialog.pack();
         signUpView.setCloseAction(() -> signUpDialog.setVisible(false));
+        loginView.setSignUpAction(() -> {
+            loginDialog.setVisible(false);
+            openSignUpDialog();
+        });
 
         viewManagerModel.setState(AppViewName.DUAL_PANE);
         viewManagerModel.notifyViewChanged();
