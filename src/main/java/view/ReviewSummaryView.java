@@ -64,6 +64,6 @@ public class ReviewSummaryView extends JPanel implements ReviewSummaryViewModelL
         final ReviewSummaryState state = viewModel.getState();
         final String summary = state.getSummary();
 
-        summaryArea.setText(Objects.requireNonNullElse(summary, ""));
+        summaryArea.setText(Objects.requireNonNullElse(summary, "Summary Review unavailable"));
     }
 }
