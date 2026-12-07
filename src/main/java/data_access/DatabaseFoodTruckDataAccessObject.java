@@ -8,6 +8,9 @@ import use_case.current_user.CurrentUserDataAccessInterface;
 import use_case.edit_cuisine.EditCuisineDataAccessInterface;
 import use_case.edit_menu_item.EditMenuItemDataAccessInterface;
 import use_case.remove_menu_item.RemoveMenuItemDataAccessInterface;
+import use_case.reply_to_review.ReplyToReviewDataAccessInterface;
+import use_case.sort_reviews.SortReviewsDataAccessInterface;
+import use_case.sort_reviews.TruckNotFoundException;
 import use_case.view_owner_cuisine.ViewOwnerCuisineDataAccessInterface;
 import use_case.view_owner_menu.ViewOwnerMenuDataAccessInterface;
 
@@ -19,7 +22,8 @@ import use_case.view_owner_menu.ViewOwnerMenuDataAccessInterface;
 public class DatabaseFoodTruckDataAccessObject
         implements AddMenuItemDataAccessInterface, RemoveMenuItemDataAccessInterface,
         EditMenuItemDataAccessInterface, ViewOwnerMenuDataAccessInterface,
-        EditCuisineDataAccessInterface, ViewOwnerCuisineDataAccessInterface {
+        EditCuisineDataAccessInterface, ViewOwnerCuisineDataAccessInterface,
+        SortReviewsDataAccessInterface, ReplyToReviewDataAccessInterface {
 
     private final FoodTruckStorage truckStorage;
     private final UserStorage userStorage;
@@ -78,5 +82,24 @@ public class DatabaseFoodTruckDataAccessObject
         }
         final FoodTruck usersTruck = truckStorage.getTruckByOwner(user);
         return usersTruck != null && usersTruck.getName().equalsIgnoreCase(truck.getName());
+    }
+
+    @Override
+    public User getUser(String username) {
+        return userStorage.loadUser(username);
+    }
+
+    @Override
+    public FoodTruck getTruckByName(String truckName) {
+        return truckStorage.loadFoodTruck(truckName);
+    }
+
+    @Override
+    public FoodTruck findByName(String truckName) {
+        final FoodTruck truck = truckStorage.loadFoodTruck(truckName);
+        if (truck == null) {
+            throw new TruckNotFoundException(truckName);
+        }
+        return truck;
     }
 }
