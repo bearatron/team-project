@@ -25,6 +25,7 @@ public class Main {
                 .addMapUseCase()
                 .addLoginUseCase()
                 .addSignUpUseCase()
+                .addLogoutUseCase()
                 .addManageMenuView()
                 .addManageMenuUseCases()
                 .addEditTruckView()

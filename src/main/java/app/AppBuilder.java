@@ -8,6 +8,8 @@ import interface_adapter.add_menu_item.*;
 import interface_adapter.authentication.AuthenticationPresenter;
 import interface_adapter.authentication.AuthenticationViewModel;
 import interface_adapter.authentication.LoginController;
+import interface_adapter.authentication.LogoutController;
+import interface_adapter.authentication.LogoutPresenter;
 import interface_adapter.authentication.SignUpController;
 import interface_adapter.authentication.SignUpPresenter;
 import interface_adapter.cuisine_form.*;
@@ -42,6 +44,7 @@ import use_case.edit_menu_item.EditMenuItemInputBoundary;
 import use_case.edit_menu_item.EditMenuItemInteractor;
 import use_case.edit_menu_item.EditMenuItemOutputBoundary;
 import use_case.login.LoginInteractor;
+import use_case.logout.LogoutInteractor;
 import use_case.map.MapInputBoundary;
 import use_case.map.MapInteractor;
 import use_case.map.MapOutputBoundary;
@@ -273,15 +276,20 @@ public class AppBuilder {
             }
         });
         topBarView.setSignupAction(this::openSignUpDialog);
-        topBarView.setLogoutAction(() -> {
-            currentUserDataAccessObject.setCurrentUser(null);
-            authenticationViewModel.setState(null, "", false);
-            topBarViewModel.getState().resetUser();
-            topBarViewModel.notifyUserChanged();
-            // Leave any owner-only screen, such as Edit my truck
-            showDetailsScreen(EMPTY_VIEW_NAME);
-        });
 
+        return this;
+    }
+
+    /** Creates the logout action for the shared authentication session. */
+    public AppBuilder addLogoutUseCase() {
+        final LogoutController logoutController = new LogoutController(new LogoutInteractor(
+                currentUserDataAccessObject, new LogoutPresenter(authenticationViewModel, topBarViewModel)));
+        topBarView.setLogoutAction(() -> {
+            logoutController.execute();
+            if (EditTruckView.VIEW_NAME.equals(detailsViewModel.getState().getCurrentViewName())) {
+                showDetailsScreen(viewBeforeEditTruck);
+            }
+        });
         return this;
     }
 
