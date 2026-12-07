@@ -92,9 +92,9 @@ import javax.swing.WindowConstants;
 /**
  * Builds the Swing app using the builder pattern.
  *
- * <p>The top-level views (dual pane, login, signup) are cards in {@code rootPanel}, which
- * is switched by a single {@link ViewManager}. The dual pane view has the map on the left
- * and a {@link DetailsView} on the right.
+ * <p>The dual pane view is the only top-level card in {@code rootPanel}. It has the map on
+ * the left and a {@link DetailsView} on the right. Login opens in a modal dialog from the
+ * top bar.
  *
  * <p>Call the {@code addXView()} methods before the matching {@code addXUseCase()} methods,
  * and call {@link #build()} last.
@@ -426,7 +426,7 @@ public class AppBuilder {
 
     /**
      * Adds the View Owner Cuisine and Edit Cuisine use cases to the application.
-     * Must be called after {@link #addEditTruckView()} and {@link #addManageMenuUseCases()}.
+     * Must be called after {@link #addEditTruckView()}
      *
      * @return this builder
      */
