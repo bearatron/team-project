@@ -28,9 +28,6 @@ import interface_adapter.remove_menu_item.RemoveMenuItemPresenter;
 import interface_adapter.reply_to_review.ReplyToReviewController;
 import interface_adapter.reply_to_review.ReplyToReviewPresenter;
 import interface_adapter.reply_to_review.ReplyToReviewViewModel;
-import interface_adapter.reviews.ReviewBrowserController;
-import interface_adapter.reviews.ReviewBrowserPresenter;
-import interface_adapter.reviews.ReviewBrowserViewModel;
 import interface_adapter.sort_reviews.SortReviewsController;
 import interface_adapter.sort_reviews.SortReviewsPresenter;
 import interface_adapter.sort_reviews.SortReviewsViewModel;
@@ -54,7 +51,6 @@ import use_case.logout.LogoutInteractor;
 import use_case.map.MapInputBoundary;
 import use_case.map.MapInteractor;
 import use_case.map.MapOutputBoundary;
-import use_case.map.TruckMapInfo;
 import use_case.post_review.PostReviewInteractor;
 import use_case.remove_menu_item.RemoveMenuItemInputBoundary;
 import use_case.remove_menu_item.RemoveMenuItemInteractor;
@@ -72,7 +68,6 @@ import use_case.view_owner_cuisine.ViewOwnerCuisineOutputBoundary;
 import use_case.view_owner_menu.ViewOwnerMenuInputBoundary;
 import use_case.view_owner_menu.ViewOwnerMenuInteractor;
 import use_case.view_owner_menu.ViewOwnerMenuOutputBoundary;
-import use_case.view_reviews.ViewReviewsInteractor;
 import view.*;
 import view.map.MapView;
 
@@ -87,7 +82,9 @@ import java.util.List;
 import java.util.Map;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 
 /**
@@ -131,12 +128,6 @@ public class AppBuilder {
     private TopBarViewModel topBarViewModel;
     private TopBarView topBarView;
 
-    private PostReviewViewModel postReviewViewModel;
-    private PostReviewView postReviewView;
-
-    private ReviewBrowserViewModel reviewBrowserViewModel;
-    private ReviewBrowserView reviewBrowserView;
-
     private TestViewModel testViewModel;
     private TestView testView;
 
@@ -160,8 +151,6 @@ public class AppBuilder {
     private CuisineFormViewModel cuisineFormViewModel;
     private CuisineFormView cuisineFormView;
     private EditTruckView editTruckView;
-
-    private LogoutController logoutController;
 
     /** The details screen that was showing when the owner opened Edit my truck. */
     private String viewBeforeEditTruck = EMPTY_VIEW_NAME;
@@ -289,57 +278,20 @@ public class AppBuilder {
         // Login dialog is attached after the owner frame is created in build().
         topBarView.setLoginAction(() -> {
             if (loginDialog != null) {
+                loginView.prepareToOpen();
                 loginDialog.setLocationRelativeTo(topBarView);
                 loginDialog.setVisible(true);
             }
         });
-        topBarView.setSignupAction(() -> {
-            if (signUpDialog != null) {
-                signUpDialog.setLocationRelativeTo(topBarView);
-                signUpDialog.setVisible(true);
-            }
-        });
+        topBarView.setSignupAction(this::openSignUpDialog);
 
         return this;
-    }
-
-    /** Adds the card for browsing reviews from the shared database. */
-    public AppBuilder addReviewBrowserView() {
-        reviewBrowserViewModel = new ReviewBrowserViewModel();
-        reviewBrowserView = new ReviewBrowserView(reviewBrowserViewModel,
-                authenticationViewModel, getTruckNames());
-        detailsView.addNavigableView(reviewBrowserView, ReviewBrowserViewModel.VIEW_NAME,
-                "Reviews");
-        detailsView.showView(ReviewBrowserViewModel.VIEW_NAME);
-        return this;
-    }
-
-    /** Adds the card for posting or editing the signed-in reviewer's review. */
-    public AppBuilder addPostReviewView() {
-        postReviewViewModel = new PostReviewViewModel();
-        postReviewView = new PostReviewView(postReviewViewModel, getTruckNames());
-        detailsView.addNavigableView(postReviewView, PostReviewViewModel.VIEW_NAME,
-                "Write a review");
-        reviewBrowserView.setWriteReviewAction(truckName -> {
-            postReviewView.prepareForNewReview(truckName);
-            detailsView.showView(PostReviewViewModel.VIEW_NAME);
-        });
-        reviewBrowserView.setEditReviewAction((truckName, review) -> {
-            postReviewView.prepareForEdit(truckName, review);
-            detailsView.showView(PostReviewViewModel.VIEW_NAME);
-        });
-        return this;
-    }
-
-    private List<String> getTruckNames() {
-        return databaseMapDataAccessObject.getAllTruckMapInfo().stream()
-                .map(TruckMapInfo::name).toList();
     }
 
     /** Creates the logout action for the shared authentication session. */
     public AppBuilder addLogoutUseCase() {
-        logoutController = new LogoutController(new LogoutInteractor(currentUserDataAccessObject,
-                new LogoutPresenter(authenticationViewModel, topBarViewModel)));
+        final LogoutController logoutController = new LogoutController(new LogoutInteractor(
+                currentUserDataAccessObject, new LogoutPresenter(authenticationViewModel, topBarViewModel)));
         topBarView.setLogoutAction(() -> {
             logoutController.execute();
             if (EditTruckView.VIEW_NAME.equals(detailsViewModel.getState().getCurrentViewName())) {
@@ -349,37 +301,12 @@ public class AppBuilder {
         return this;
     }
 
-    /** Connects the review browser to the shared review tables. */
-    public AppBuilder addReviewBrowserUseCase() {
-        final ReviewBrowserPresenter presenter = new ReviewBrowserPresenter(
-                reviewBrowserViewModel);
-        final ViewReviewsInteractor interactor = new ViewReviewsInteractor(
-                reviewDataAccessObject, presenter);
-        reviewBrowserView.setController(new ReviewBrowserController(interactor));
-        reviewBrowserView.onShown();
-        return this;
-    }
-
-    /** Connects review submission and editing to persistent storage. */
-    public AppBuilder addPostReviewUseCase() {
-        final PostReviewPresenter presenter = new PostReviewPresenter(postReviewViewModel);
-        final PostReviewInteractor interactor = new PostReviewInteractor(reviewDataAccessObject,
-                currentUserDataAccessObject, presenter);
-        postReviewView.setController(new PostReviewController(interactor));
-        return this;
-    }
-
-    /**
-     * Returns the logout controller for the account navigation component.
-     *
-     * @return logout controller
-     * @throws IllegalStateException if {@link #addLogoutUseCase()} has not been called
-     */
-    public LogoutController getLogoutController() {
-        if (logoutController == null) {
-            throw new IllegalStateException("Add the logout use case before requesting its controller.");
+    private void openSignUpDialog() {
+        if (signUpDialog != null) {
+            signUpView.prepareToOpen();
+            signUpDialog.setLocationRelativeTo(topBarView);
+            signUpDialog.setVisible(true);
         }
-        return logoutController;
     }
 
     /**
@@ -579,6 +506,52 @@ public class AppBuilder {
     }
 
     /**
+     * Wires the post and edit dialog into the existing reviews screen.
+     *
+     * @return this builder
+     */
+    public AppBuilder addPostReviewUseCase() {
+        final PostReviewViewModel reviewModel = new PostReviewViewModel();
+        final PostReviewController controller = new PostReviewController(new PostReviewInteractor(
+                reviewDataAccessObject, currentUserDataAccessObject, new PostReviewPresenter(reviewModel)));
+        final PostReviewView reviewForm = new PostReviewView(reviewModel);
+        reviewForm.setController(controller);
+        sortReviewsView.setOnWriteReview(truckName -> {
+            controller.openForm(truckName);
+            if (reviewModel.getState().isError()) {
+                JOptionPane.showMessageDialog(sortReviewsView, reviewModel.getState().getMessage(),
+                        "Review", JOptionPane.ERROR_MESSAGE);
+            } else {
+                final String action = reviewModel.getState().getDraft().editing()
+                        ? "Edit review for " : "Write a review for ";
+                showPostReviewDialog(reviewForm, action + truckName);
+            }
+        });
+        authenticationViewModel.addListener(this::updateWriteReviewAvailability);
+        updateWriteReviewAvailability();
+        return this;
+    }
+
+    private void updateWriteReviewAvailability() {
+        final User user = currentUserDataAccessObject.getCurrentUser();
+        sortReviewsView.setWriteReviewAvailable(user != null && user.getUserType() == UserType.REVIEWER);
+    }
+
+    private void showPostReviewDialog(PostReviewView reviewForm, String title) {
+        final JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(sortReviewsView),
+                title, Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        dialog.setContentPane(reviewForm);
+        reviewForm.setOnReviewPosted(() -> {
+            dialog.dispose();
+            sortReviewsView.loadReviews();
+        });
+        dialog.pack();
+        dialog.setLocationRelativeTo(sortReviewsView);
+        dialog.setVisible(true);
+    }
+
+    /**
      * Adds the Reply to Review view under the review table.
      * Must be called after {@link #addSortReviewsView()}.
      *
@@ -643,8 +616,7 @@ public class AppBuilder {
         signUpView.setCloseAction(() -> signUpDialog.setVisible(false));
         loginView.setSignUpAction(() -> {
             loginDialog.setVisible(false);
-            signUpDialog.setLocationRelativeTo(topBarView);
-            signUpDialog.setVisible(true);
+            openSignUpDialog();
         });
 
         viewManagerModel.setState(AppViewName.DUAL_PANE);

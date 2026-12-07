@@ -65,15 +65,26 @@ public class LoginView extends JPanel implements AuthenticationViewModelListener
         closeAction = action;
     }
 
-    /** Sets the action that opens account creation from the login popup. */
+    /**
+     * Sets the action that opens the signup dialog.
+     *
+     * @param action signup navigation action
+     */
     public void setSignUpAction(Runnable action) {
         signUpAction = action;
     }
 
+    /** Resets credentials and stale errors before showing the login dialog. */
+    public void prepareToOpen() {
+        passwordField.setText("");
+        authenticationViewModel.clearErrorMessage();
+    }
+
     private void logIn() {
         if (controller != null) {
-            controller.execute(usernameField.getText(), new String(passwordField.getPassword()));
+            final String password = new String(passwordField.getPassword());
             passwordField.setText("");
+            controller.execute(usernameField.getText(), password);
         }
     }
 

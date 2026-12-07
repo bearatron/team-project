@@ -1,9 +1,30 @@
 package interface_adapter.post_review;
 
-/** Message shown after submitting a review. */
+import use_case.post_review.PostReviewDraft;
+
+/** Initial values for the form or feedback from a review action. */
 public class PostReviewState {
+    private PostReviewDraft draft;
     private String message;
     private boolean error;
+
+    /**
+     * Returns the initial values, if the result opens the review form.
+     *
+     * @return form values or {@code null}
+     */
+    public PostReviewDraft getDraft() {
+        return draft;
+    }
+
+    /**
+     * Sets the initial form values.
+     *
+     * @param draft blank or prefilled form values
+     */
+    public void setDraft(PostReviewDraft draft) {
+        this.draft = draft;
+    }
 
     /**
      * Returns the message shown to the user.

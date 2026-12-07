@@ -15,6 +15,9 @@ import java.util.Map;
 /** Validates a reviewer submission and persists it through an output port. */
 public class PostReviewInteractor implements PostReviewInputBoundary {
     public static final int MAX_REVIEW_TEXT_LENGTH = 1000;
+    private static final String REVIEWER_REQUIRED = "You must be logged in as a reviewer to post a review.";
+    private static final String TRUCK_REQUIRED = "Choose a food truck to review.";
+    private static final String LOAD_FAILURE = "Saved reviews could not be loaded. Please try again.";
 
     private final PostReviewDataAccessInterface reviewDataAccess;
     private final CurrentUserDataAccessInterface currentUserDataAccess;
@@ -52,16 +55,41 @@ public class PostReviewInteractor implements PostReviewInputBoundary {
     }
 
     @Override
+    public void openForm(String selectedTruck) {
+        final User author = currentUserDataAccess.getCurrentUser();
+        final String truckName = clean(selectedTruck);
+        if (author == null || author.getUserType() != UserType.REVIEWER) {
+            fail(REVIEWER_REQUIRED);
+        } else if (truckName.isEmpty()) {
+            fail(TRUCK_REQUIRED);
+        } else {
+            final Review saved;
+            try {
+                saved = findOwnReview(truckName, author);
+            } catch (RuntimeException exception) {
+                fail(LOAD_FAILURE);
+                return;
+            }
+            if (saved == null) {
+                presenter.prepareForm(new PostReviewDraft(truckName, Map.of(), null, false));
+            } else {
+                presenter.prepareForm(new PostReviewDraft(
+                        truckName, saved.getRatings(), saved.getText(), true));
+            }
+        }
+    }
+
+    @Override
     public void execute(PostReviewInputData inputData) {
         final User author = currentUserDataAccess.getCurrentUser();
         if (author == null || author.getUserType() != UserType.REVIEWER) {
-            fail("You must be logged in as a reviewer to post a review.");
+            fail(REVIEWER_REQUIRED);
             return;
         }
 
         final String truckName = clean(inputData.truckName());
         if (truckName.isEmpty()) {
-            fail("Choose a food truck to review.");
+            fail(TRUCK_REQUIRED);
             return;
         }
 
@@ -79,15 +107,13 @@ public class PostReviewInteractor implements PostReviewInputBoundary {
         }
         final String optionalText = text.isEmpty() ? null : text;
 
-        final List<Review> existingReviews;
+        final Review ownReview;
         try {
-            existingReviews = reviewDataAccess.findReviews(truckName);
+            ownReview = findOwnReview(truckName, author);
         } catch (RuntimeException exception) {
-            fail("Saved reviews could not be loaded. Please try again.");
+            fail(LOAD_FAILURE);
             return;
         }
-        final Review ownReview = existingReviews.stream()
-                .filter(review -> review.isAuthoredBy(author)).findFirst().orElse(null);
         if (inputData.editing() && ownReview == null) {
             fail("You can only edit your own saved review.");
             return;
@@ -112,6 +138,11 @@ public class PostReviewInteractor implements PostReviewInputBoundary {
         }
         presenter.prepareSuccessView(new PostReviewOutputData(truckName, posted,
                 inputData.editing()));
+    }
+
+    private Review findOwnReview(String truckName, User author) {
+        return reviewDataAccess.findReviews(truckName).stream()
+                .filter(review -> review.isAuthoredBy(author)).findFirst().orElse(null);
     }
 
     private static Map<Category, Integer> copyRatings(Map<Category, Integer> ratings) {

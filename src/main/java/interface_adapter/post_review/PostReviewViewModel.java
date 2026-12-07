@@ -3,10 +3,8 @@ package interface_adapter.post_review;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Holds state for the post-review Swing card. */
+/** Holds state for the post-review dialog. */
 public class PostReviewViewModel {
-    public static final String VIEW_NAME = "post review";
-
     private final List<PostReviewViewModelListener> listeners = new ArrayList<>();
     private PostReviewState state = new PostReviewState();
 

@@ -1,5 +1,6 @@
 package interface_adapter.post_review;
 
+import use_case.post_review.PostReviewDraft;
 import use_case.post_review.PostReviewOutputBoundary;
 import use_case.post_review.PostReviewOutputData;
 
@@ -17,19 +18,28 @@ public class PostReviewPresenter implements PostReviewOutputBoundary {
     }
 
     @Override
+    public void prepareForm(PostReviewDraft draft) {
+        final PostReviewState state = new PostReviewState();
+        state.setDraft(draft);
+        viewModel.setState(state);
+        viewModel.notifyStateChanged();
+    }
+
+    @Override
     public void prepareSuccessView(PostReviewOutputData outputData) {
-        final PostReviewState state = viewModel.getState();
+        final PostReviewState state = new PostReviewState();
         final String action = outputData.updated() ? "updated" : "saved";
         state.setMessage("Your review for " + outputData.truckName() + " was " + action + ".");
-        state.setError(false);
+        viewModel.setState(state);
         viewModel.notifyStateChanged();
     }
 
     @Override
     public void prepareFailView(String errorMessage) {
-        final PostReviewState state = viewModel.getState();
+        final PostReviewState state = new PostReviewState();
         state.setMessage(errorMessage);
         state.setError(true);
+        viewModel.setState(state);
         viewModel.notifyStateChanged();
     }
 }

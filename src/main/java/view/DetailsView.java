@@ -2,125 +2,65 @@ package view;
 
 import interface_adapter.details.DetailsViewModel;
 import interface_adapter.details.DetailsViewModelListener;
-import view.components.PillToggleButton;
-import view.components.RefreshableCard;
-import view.components.SegmentedNavigationPanel;
 
-import java.awt.BorderLayout;
-import java.awt.CardLayout;
-import java.awt.Color;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import javax.swing.BorderFactory;
-import javax.swing.ButtonGroup;
-import javax.swing.JPanel;
-import javax.swing.JToggleButton;
+import java.awt.*;
+import javax.swing.*;
 
-/** The right-hand detail panel that switches between registered view cards. */
+/**
+ * The right-hand details panel of the dual pane view.
+ *
+ * <p>It holds one card per view added with {@link #addView} and shows the
+ * card whose name matches the current view name in the state of its
+ * {@link DetailsViewModel}.
+ */
 public class DetailsView extends JPanel implements DetailsViewModelListener {
+    private final BorderLayout borderLayout;
     private final CardLayout cardLayout;
-    private final JPanel cardsPanel;
-    private final JPanel toolbar;
-    private final SegmentedNavigationPanel navigationPanel;
-    private final ButtonGroup navigationGroup = new ButtonGroup();
-    private final Map<String, JToggleButton> navigationButtons = new LinkedHashMap<>();
-    private final Map<String, JPanel> cardViews = new LinkedHashMap<>();
+    private final JPanel cardPanel;
     private final DetailsViewModel detailsViewModel;
+    private TopBarView topBarView;
 
     /**
-     * Creates the details panel and registers it as a view-model listener.
+     * Creates the details panel and registers it as a listener on the view model.
      *
-     * @param detailsViewModel model that selects the visible card
+     * @param detailsViewModel the view model that decides which card is shown
      */
     public DetailsView(DetailsViewModel detailsViewModel) {
-        this.cardLayout = new CardLayout();
-        this.cardsPanel = new JPanel(cardLayout);
-        this.navigationPanel = new SegmentedNavigationPanel();
         this.detailsViewModel = detailsViewModel;
-        detailsViewModel.addListener(this);
-        setLayout(new BorderLayout());
-        this.toolbar = new JPanel(new BorderLayout());
-        toolbar.setBackground(Color.WHITE);
-        toolbar.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(232, 235, 240)),
-                BorderFactory.createEmptyBorder(8, 14, 8, 14)));
-        navigationPanel.setBorder(BorderFactory.createEmptyBorder(2, 2, 2, 2));
-        toolbar.add(navigationPanel, BorderLayout.CENTER);
-        add(toolbar, BorderLayout.NORTH);
-        add(cardsPanel, BorderLayout.CENTER);
-    }
+        this.detailsViewModel.addListener(this);
 
-    /** Adds the account bar above the segmented card navigation. */
-    public void addTopBarView(TopBarView topBarView) {
-        toolbar.add(topBarView, BorderLayout.NORTH);
-        revalidate();
-        repaint();
+        this.borderLayout = new BorderLayout();
+        setLayout(borderLayout);
+
+        this.cardPanel = new JPanel();
+        this.cardLayout = new CardLayout();
+        cardPanel.setLayout(cardLayout);
+        add(cardPanel, BorderLayout.CENTER);
     }
 
     /**
-     * Adds a card without exposing it in review navigation.
+     * Adds the top bar above the cards in this panel.
      *
-     * @param view card to add
-     * @param name card name used by {@link #showView(String)}
+     * @param topBarView the top bar to show at the top of this panel
+     */
+    public void addTopBarView(TopBarView topBarView) {
+        this.topBarView = topBarView;
+        add(topBarView, BorderLayout.NORTH);
+    }
+
+    /**
+     * Adds a card to this panel.
+     *
+     * @param view the view to add
+     * @param name the name used to switch to it
      */
     public void addView(JPanel view, String name) {
-        cardsPanel.add(view, name);
-        cardViews.put(name, view);
-    }
-
-    /**
-     * Adds a card and a toggle for switching to it.
-     *
-     * @param view card to add
-     * @param name card name used by the details view model
-     * @param label text shown in the navigation toggle
-     */
-    public void addNavigableView(JPanel view, String name, String label) {
-        addView(view, name);
-        final JToggleButton button = new PillToggleButton(label);
-        button.setForeground(new Color(95, 102, 112));
-        button.addActionListener(event -> showView(name));
-        navigationGroup.add(button);
-        navigationButtons.put(name, button);
-        navigationPanel.add(button);
-        if (detailsViewModel.getState().getCurrentViewName() == null
-                || detailsViewModel.getState().getCurrentViewName().isEmpty()) {
-            showView(name);
-        }
-    }
-
-    /**
-     * Selects a registered card and updates the view-model state.
-     *
-     * @param name registered card name
-     */
-    public void showView(String name) {
-        detailsViewModel.getState().setCurrentViewName(name);
-        detailsViewModel.notifyStateChanged();
-        final JToggleButton button = navigationButtons.get(name);
-        if (button != null) {
-            button.setSelected(true);
-        } else {
-            navigationGroup.clearSelection();
-        }
+        cardPanel.add(view, name);
     }
 
     @Override
     public void stateChanged() {
-        final String name = detailsViewModel.getState().getCurrentViewName();
-        if (name != null && !name.isEmpty()) {
-            cardLayout.show(cardsPanel, name);
-            final JToggleButton button = navigationButtons.get(name);
-            if (button != null) {
-                button.setSelected(true);
-            } else {
-                navigationGroup.clearSelection();
-            }
-            final JPanel card = cardViews.get(name);
-            if (card instanceof RefreshableCard refreshableCard) {
-                refreshableCard.onShown();
-            }
-        }
+        cardLayout.show(cardPanel, detailsViewModel.getState().getCurrentViewName());
     }
 
 }

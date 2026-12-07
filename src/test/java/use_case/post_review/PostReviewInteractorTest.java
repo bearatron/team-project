@@ -27,6 +27,49 @@ class PostReviewInteractorTest {
             Instant.parse("2026-12-04T23:30:00Z"), ZoneId.of("UTC"));
 
     @Test
+    void preparesABlankFormWhenOnlyAnotherReviewerHasPosted() {
+        final InMemoryCurrentUserDataAccessObject session = new InMemoryCurrentUserDataAccessObject();
+        session.setCurrentUser(new User("soham", UserType.REVIEWER));
+        final InMemoryReviewDataAccess store = new InMemoryReviewDataAccess();
+        store.saveReview("Campus Tacos", Review.fromInApp(new User("another", UserType.REVIEWER),
+                ratings(), "Another review", List.of(), LocalDateTime.now(FIXED_CLOCK)));
+        final CapturingPresenter presenter = new CapturingPresenter();
+
+        new PostReviewInteractor(store, session, presenter, FIXED_CLOCK).openForm("Campus Tacos");
+
+        assertEquals(new PostReviewDraft("Campus Tacos", Map.of(), null, false), presenter.draft);
+        assertNull(presenter.error);
+    }
+
+    @Test
+    void preparesTheReviewersOwnRatingsAndTextForEditing() {
+        final User reviewer = new User("soham", UserType.REVIEWER);
+        final InMemoryCurrentUserDataAccessObject session = new InMemoryCurrentUserDataAccessObject();
+        session.setCurrentUser(reviewer);
+        final InMemoryReviewDataAccess store = new InMemoryReviewDataAccess();
+        store.saveReview("Campus Tacos", Review.fromInApp(reviewer,
+                ratings(), "My review", List.of(), LocalDateTime.now(FIXED_CLOCK)));
+        final CapturingPresenter presenter = new CapturingPresenter();
+
+        new PostReviewInteractor(store, session, presenter, FIXED_CLOCK).openForm("Campus Tacos");
+
+        assertEquals(new PostReviewDraft("Campus Tacos", ratings(), "My review", true), presenter.draft);
+        assertNull(presenter.error);
+    }
+
+    @Test
+    void rejectsGuestBeforeOpeningTheForm() {
+        final InMemoryCurrentUserDataAccessObject session = new InMemoryCurrentUserDataAccessObject();
+        final CapturingPresenter presenter = new CapturingPresenter();
+
+        new PostReviewInteractor(new InMemoryReviewDataAccess(), session, presenter, FIXED_CLOCK)
+                .openForm("Campus Tacos");
+
+        assertNull(presenter.draft);
+        assertEquals("You must be logged in as a reviewer to post a review.", presenter.error);
+    }
+
+    @Test
     void reviewerCanPostAReview() {
         final User reviewer = new User("soham", UserType.REVIEWER);
         final InMemoryCurrentUserDataAccessObject session = new InMemoryCurrentUserDataAccessObject();
@@ -159,8 +202,14 @@ class PostReviewInteractorTest {
     }
 
     private static final class CapturingPresenter implements PostReviewOutputBoundary {
+        private PostReviewDraft draft;
         private PostReviewOutputData success;
         private String error;
+
+        @Override
+        public void prepareForm(PostReviewDraft formData) {
+            draft = formData;
+        }
 
         @Override
         public void prepareSuccessView(PostReviewOutputData outputData) {
