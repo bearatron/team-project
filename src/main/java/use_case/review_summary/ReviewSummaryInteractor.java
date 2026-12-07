@@ -2,7 +2,7 @@ package use_case.review_summary;
 
 import entities.FoodTruck;
 import entities.Review;
-import use_case.FoodTruckStorage;
+import data_access.FoodTruckStorage;
 
 import java.util.*;
 

@@ -4,6 +4,7 @@ import entities.Review;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.json.JsonMapper;
+import use_case.review_summary.SummarizeReviews;
 
 import java.io.IOException;
 import java.net.URI;
