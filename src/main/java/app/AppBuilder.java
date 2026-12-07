@@ -76,7 +76,6 @@ import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.EnumMap;
 import java.util.Map;
@@ -170,31 +169,12 @@ public class AppBuilder {
         currentUserDataAccessObject = new InMemoryCurrentUserDataAccessObject();
         databaseMapDataAccessObject = new DatabaseMapDataAccessObject(database);
 
-        // Temporary sample data until trucks can be registered through signup
-        foodTruckDataAccessObject.addUser(new User(DEMO_OWNER, UserType.OWNER));
-        final FoodTruck demoTruck = new FoodTruck(DEMO_TRUCK_NAME,
-                new Location(43.66, -79.39), List.of("Korean"), List.of());
-        demoTruck.addMenuItem(new MenuItem("Bibimbap", "Rice bowl with vegetables and egg",
-                new BigDecimal("12.00")));
-        demoTruck.addMenuItem(new MenuItem("Tteokbokki", "Spicy rice cakes",
-                new BigDecimal("8.50")));
-        foodTruckDataAccessObject.addTruck(DEMO_OWNER, demoTruck);
-
-        // Temporary: also store the demo owner and truck in the database, so the
-        // truck shows on the map and its location can be updated
-        final User demoOwner = new User(DEMO_OWNER, UserType.OWNER);
-        database.newUser(demoOwner, "password");
-
-        if (database.getTruckByOwner(demoOwner) == null) {
-            database.saveFoodTruck(demoTruck, demoOwner);
-        }
-
-        ownerTruckDataAccessObject = new DatabaseOwnerTruckDataAccessObject(database, database);
         // Temporary until login is connected: the seeded demo owner is the logged-in user,
         // so the owner features can save their truck
         currentUserDataAccessObject.setCurrentUser(database.loadUser(DEMO_OWNER));
         foodTruckDataAccessObject = new DatabaseFoodTruckDataAccessObject(
                 database, database, currentUserDataAccessObject);
+        ownerTruckDataAccessObject = new DatabaseOwnerTruckDataAccessObject(database, database);
     }
 
     /**
@@ -452,12 +432,9 @@ public class AppBuilder {
 
     /**
      * Adds the View Owner Location and Edit Truck Location use cases to the
-     * application, then loads the owner's truck (cuisines, location and menu)
-     * into the Edit my truck screen. Loading the location also selects their
-     * truck on the map and lets them move it.
-     * Must be called after {@link #addMapView()}, {@link #addEditTruckView()}
-     * and all other {@code add...UseCases()} methods.
-     * and {@link #addCuisineUseCases()}.
+     * application. Opening the Edit my truck screen loads the owner's location,
+     * which also selects their truck on the map and lets them move it.
+     * Must be called after {@link #addMapView()} and {@link #addEditTruckView()}.
      *
      * @return this builder
      */
@@ -478,7 +455,6 @@ public class AppBuilder {
         locationFormView.setEditTruckLocationController(
                 new EditTruckLocationController(editTruckLocationInteractor));
 
-        editTruckView.loadTruck();
         return this;
     }
 

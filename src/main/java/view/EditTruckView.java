@@ -41,9 +41,10 @@ public class EditTruckView extends JPanel {
     private List<MenuItemRow> lastMenuItems;
 
     /**
-     * Creates the Edit my truck screen from its two sections.
+     * Creates the Edit my truck screen from its three sections.
      *
      * @param cuisineFormView the Edit Details section
+     * @param locationFormView the Edit Location section
      * @param manageMenuView the Edit Menu section
      * @param manageMenuViewModel the menu section's view model, watched for menu changes
      */
@@ -112,9 +113,10 @@ public class EditTruckView extends JPanel {
     }
 
     /**
-     * Runs the Done action, if one was set.
+     * Leaves this screen, then runs the Done action, if one was set.
      */
     private void onDoneClicked() {
+        leave();
         if (onDone != null) {
             onDone.run();
         }
