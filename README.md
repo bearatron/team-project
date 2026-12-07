@@ -2,6 +2,14 @@
 
 [Presentation slides](docs/presentation-slides.pdf)
 
+<details> <summary>App screenshots</summary>
+
+![browse food trucks page](/docs/browse-food-trucks.png)
+
+![food truck selected](/docs/food-truck-selected.png)
+
+</details>
+
 ## Team Information
 
 ### Team Members
@@ -374,16 +382,6 @@ Data access interfaces that allow the use cases to access external services
 
 ---
 
-## Minimal Viable Product (MVP)
-
-| Team Member | MVP Use Case |
-|-------------|--------------|
-| Name | Use Case |
-| Name | Use Case |
-| Name | Use Case |
-
----
-
 ## Entities
 
 - Category (enum)
@@ -430,12 +428,6 @@ Data access interfaces that allow the use cases to access external services
     - *note: the author is always the owner of the review’s truck, so no author field is needed*
 
 ---
-
-## Screenshots
-
-![browse food trucks page](/docs/browse-food-trucks.png)
-![food truck selected](/docs/food-truck-selected.png)
-
 
 ## API Usage
 
