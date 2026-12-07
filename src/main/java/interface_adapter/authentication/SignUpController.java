@@ -24,10 +24,9 @@ public class SignUpController {
      * @param password password
      * @param repeatedPassword repeated password
      * @param userType account type
-     * @param truckName optional name for an owner's truck
      */
     public void execute(String username, String password, String repeatedPassword,
-                        UserType userType, String truckName) {
-        interactor.execute(new SignUpInputData(username, password, repeatedPassword, userType, truckName));
+                        UserType userType) {
+        interactor.execute(new SignUpInputData(username, password, repeatedPassword, userType));
     }
 }

@@ -23,7 +23,6 @@ public class SignUpView extends JPanel implements AuthenticationViewModelListene
     private final JPasswordField passwordField = new JPasswordField(20);
     private final JPasswordField repeatedPasswordField = new JPasswordField(20);
     private final JComboBox<UserType> userTypeField = new JComboBox<>(UserType.values());
-    private final JTextField truckNameField = new JTextField(20);
     private final JLabel messageLabel = new JLabel(" ");
     private SignUpController controller;
     private Runnable closeAction = () -> { };
@@ -46,21 +45,6 @@ public class SignUpView extends JPanel implements AuthenticationViewModelListene
         form.add(passwordField);
         form.add(new JLabel("Repeat password:"));
         form.add(repeatedPasswordField);
-
-        final JLabel truckNameLabel = new JLabel("Truck name (optional):");
-        truckNameLabel.setLabelFor(truckNameField);
-        truckNameField.setToolTipText("A numbered name is used if the name is blank or taken.");
-        userTypeField.addActionListener(event -> {
-            if (userTypeField.getSelectedItem() == UserType.OWNER) {
-                form.add(truckNameLabel);
-                form.add(truckNameField);
-            } else {
-                form.remove(truckNameLabel);
-                form.remove(truckNameField);
-            }
-            form.revalidate();
-            form.repaint();
-        });
 
         final JButton createButton = new JButton("Create account");
         createButton.addActionListener(event -> signUp());
@@ -95,10 +79,9 @@ public class SignUpView extends JPanel implements AuthenticationViewModelListene
         closeAction = action;
     }
 
-    /** Clears passwords, the truck name, and stale errors when opening or closing the dialog. */
+    /** Clears passwords and stale errors when opening or closing the dialog. */
     public void clearTransientState() {
         clearPasswordFields();
-        truckNameField.setText("");
         authenticationViewModel.clearErrorMessage();
     }
 
@@ -107,9 +90,8 @@ public class SignUpView extends JPanel implements AuthenticationViewModelListene
             final String password = new String(passwordField.getPassword());
             final String repeatedPassword = new String(repeatedPasswordField.getPassword());
             clearPasswordFields();
-            final UserType userType = (UserType) userTypeField.getSelectedItem();
-            final String truckName = userType == UserType.OWNER ? truckNameField.getText() : "";
-            controller.execute(usernameField.getText(), password, repeatedPassword, userType, truckName);
+            controller.execute(usernameField.getText(), password, repeatedPassword,
+                    (UserType) userTypeField.getSelectedItem());
         }
     }
 

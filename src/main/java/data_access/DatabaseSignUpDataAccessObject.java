@@ -5,19 +5,19 @@ import use_case.signup.SignUpDataAccessInterface;
 
 /** Adapts the shared database to the signup use case. */
 public class DatabaseSignUpDataAccessObject implements SignUpDataAccessInterface {
-    private final DataBase database;
+    private final UserStorage userStorage;
 
     /**
      * Creates the signup adapter.
      *
-     * @param database shared account and truck storage
+     * @param userStorage shared user storage
      */
-    public DatabaseSignUpDataAccessObject(DataBase database) {
-        this.database = database;
+    public DatabaseSignUpDataAccessObject(UserStorage userStorage) {
+        this.userStorage = userStorage;
     }
 
     @Override
-    public boolean createAccount(User user, String password, String truckName) {
-        return database.createAccount(user, password, truckName);
+    public boolean createAccount(User user, String password) {
+        return userStorage.newUser(user, password);
     }
 }

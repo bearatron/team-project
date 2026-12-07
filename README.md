@@ -71,7 +71,7 @@ Informal list of features. Details specified in [user stories](#user-stories) an
 - a "reviewer" is a user logged in to a reviewer account.
     - can post their own reviews
 - an "owner" is a user logged in to an owner account
-    - gets one food truck at signup and can manage it
+    - can manage an assigned food truck
     - can reply to reviews on their food truck
     - cannot post reviews
 - every account is either a reviewer or an owner account and can never be both
@@ -80,7 +80,7 @@ MVP user stories listed below
 
 ### Authentication
 - Sign up (new reviewer): As a new reviewer, I want to create an account, so I can review food trucks.
-- Sign up (new owner): As a new food truck owner, I want to create an account with a truck, so I can manage it right away.
+- Sign up (new owner): As a new food truck owner, I want to create an owner account so I can manage my truck once it is assigned to me.
 - Login: As a reviewer or owner, I want to log in, so I can access my account and data.
 - Logout: As a reviewer or owner, I want to log out, so my account stays secure on shared devices.
 
@@ -150,15 +150,12 @@ useful constants
 - **Actor:** User (not logged in)
 - **Preconditions:** None
 - **Main flow:**
-    1. User selects Owner, submits credentials as in "Sign up as a reviewer", and can enter a truck name.
+    1. User selects Owner and submits credentials as in "Sign up as a reviewer".
     2. System validates the credentials.
-    3. System creates the owner account and one truck together. The truck starts at the campus map center.
-       It uses the requested name if available. A blank or taken name gets `Food Truck N`, using the lowest available positive number.
-    4. System logs the owner in. The owner can update their truck from **Edit my truck**.
+    3. System creates the owner account and signs the user in.
 - **Alternate/error flows:**
     - Same credential errors as "Sign up as a reviewer".
-    - If saving the account or truck fails, neither is saved.
-- **Postconditions:** An owner account is linked to exactly one new truck, and the user is logged in.
+- **Postconditions:** An owner account exists and the user is logged in. Owners with an assigned truck can manage it from **Edit my truck**.
 
 ### Log in
 

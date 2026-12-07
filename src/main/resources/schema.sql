@@ -1,4 +1,4 @@
--- Apply on startup for both new and existing databases.
+-- delete .db file after changing the schema
 
 PRAGMA foreign_keys = ON;
 
@@ -16,8 +16,6 @@ CREATE TABLE IF NOT EXISTS food_trucks (
     longitude REAL NOT NULL,
     FOREIGN KEY (owner) REFERENCES users(username) ON DELETE CASCADE
 );
-
-CREATE UNIQUE INDEX IF NOT EXISTS food_trucks_owner_unique ON food_trucks (owner COLLATE NOCASE);
 
 CREATE TABLE IF NOT EXISTS cuisines (
     truck_name   TEXT NOT NULL,

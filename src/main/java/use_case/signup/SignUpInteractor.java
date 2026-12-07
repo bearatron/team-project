@@ -49,7 +49,7 @@ public class SignUpInteractor implements SignUpInputBoundary {
 
         final User user = new User(username, inputData.userType());
         try {
-            if (!accountDataAccess.createAccount(user, password, clean(inputData.truckName()))) {
+            if (!accountDataAccess.createAccount(user, password)) {
                 fail("That username is already taken.");
                 return;
             }
