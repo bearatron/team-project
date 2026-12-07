@@ -8,6 +8,7 @@ import java.awt.Font;
 import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
+import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -30,6 +31,7 @@ public class EditTruckView extends JPanel {
     private final CuisineFormView cuisineFormView;
     private final ManageMenuView manageMenuView;
     private final ManageMenuViewModel manageMenuViewModel;
+    private Runnable onDone;
 
     /** The menu rows last seen, so the price range is only reloaded when they change. */
     private List<MenuItemRow> lastMenuItems;
@@ -48,6 +50,9 @@ public class EditTruckView extends JPanel {
         this.manageMenuViewModel = manageMenuViewModel;
         this.manageMenuViewModel.addListener(this::onMenuStateChanged);
 
+        final JButton doneButton = new JButton("Done");
+        doneButton.addActionListener(event -> onDoneClicked());
+
         final JLabel title = new JLabel("Edit my truck");
         title.setFont(title.getFont().deriveFont(Font.BOLD, TITLE_FONT_SIZE));
 
@@ -58,6 +63,7 @@ public class EditTruckView extends JPanel {
         content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
         content.setBorder(BorderFactory.createEmptyBorder(PADDING, 0, PADDING, 0));
         content.add(FormRows.centeredRow(title));
+        content.add(FormRows.centeredRow(doneButton));
         content.add(cuisineFormView);
         content.add(new JSeparator());
         content.add(FormRows.centeredRow(menuTitle));
@@ -74,6 +80,25 @@ public class EditTruckView extends JPanel {
     public void loadTruck() {
         cuisineFormView.loadDetails();
         manageMenuView.loadMenu();
+    }
+
+    /**
+     * Sets what happens when the owner presses Done, for example going back to
+     * the screen they came from.
+     *
+     * @param onDone the action to run
+     */
+    public void setOnDone(Runnable onDone) {
+        this.onDone = onDone;
+    }
+
+    /**
+     * Runs the Done action, if one was set.
+     */
+    private void onDoneClicked() {
+        if (onDone != null) {
+            onDone.run();
+        }
     }
 
     /**

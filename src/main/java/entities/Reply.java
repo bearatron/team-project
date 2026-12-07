@@ -13,6 +13,7 @@ import java.util.Objects;
  */
 public final class Reply {
 
+    public static final int MAX_REPLY_TEXT_LENGTH = 500;
     private final String text;
     private final LocalDateTime timestamp;
 
