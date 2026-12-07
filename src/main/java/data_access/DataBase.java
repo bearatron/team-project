@@ -10,6 +10,7 @@ import entities.User;
 import entities.UserType;
 import org.apache.commons.lang3.tuple.Pair;
 import org.sqlite.SQLiteConfig;
+import use_case.signup.SignUpDataAccessInterface;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -29,8 +30,10 @@ import java.util.*;
 /**
  * SQLite database wrapper where all persisting data is stored.
  */
-public class DataBase implements FoodTruckStorage, UserStorage, ReviewStorage {
+public class DataBase implements FoodTruckStorage, UserStorage, ReviewStorage, SignUpDataAccessInterface {
     private static final String SCHEMA_RESOURCE = "/schema.sql";
+    private static final String DEFAULT_TRUCK_NAME_PREFIX = "Food Truck ";
+    private static final Location DEFAULT_TRUCK_LOCATION = new Location(43.6629, -79.3957);
     private final String path;
 
     private final SecureRandom random = new SecureRandom();
@@ -128,7 +131,7 @@ public class DataBase implements FoodTruckStorage, UserStorage, ReviewStorage {
     private String getTruckNameByOwner(User owner) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
-                     "SELECT name FROM food_trucks WHERE owner = ?"
+                     "SELECT name FROM food_trucks WHERE owner = ? COLLATE NOCASE"
             );
 
             statement.setString(1, owner.getUserName());
@@ -153,22 +156,104 @@ public class DataBase implements FoodTruckStorage, UserStorage, ReviewStorage {
      * @throws SQLException if a database access error occurs
      */
     public boolean storeUser(User user, String password) throws SQLException {
-        Pair<String, String> hashSaltPair = hashPassword(password);
-        String hashedPassword = hashSaltPair.getLeft();
-        String salt = hashSaltPair.getRight();
-
-        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
-            PreparedStatement statement = connection.prepareStatement(
-                    "INSERT INTO users (username, password, salt, user_type) VALUES (?, ?, ?, ?)"
-                    + " ON CONFLICT (username) DO NOTHING"
-            );
-            statement.setString(1, user.getUserName());
-            statement.setString(2, hashedPassword);
-            statement.setString(3, salt);
-            statement.setInt(4, user.getUserType().ordinal());
-            int rowsInsert = statement.executeUpdate();
-            return rowsInsert != 0;
+        final Pair<String, String> credentials = hashPassword(password);
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl())) {
+            return insertUser(connection, user, credentials);
         }
+    }
+
+    private static boolean insertUser(Connection connection, User user, Pair<String, String> credentials)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "INSERT INTO users (username, password, salt, user_type) VALUES (?, ?, ?, ?)"
+                + " ON CONFLICT (username) DO NOTHING")) {
+            statement.setString(1, user.getUserName());
+            statement.setString(2, credentials.getLeft());
+            statement.setString(3, credentials.getRight());
+            statement.setInt(4, user.getUserType().ordinal());
+            return statement.executeUpdate() != 0;
+        }
+    }
+
+    @Override
+    public boolean createAccount(User user, String password) {
+        final Pair<String, String> credentials = hashPassword(password);
+        try (Connection connection = openAccountConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                final boolean created = insertUser(connection, user, credentials);
+                if (created && user.getUserType() == UserType.OWNER) {
+                    insertDefaultTruck(connection, user.getUserName());
+                }
+                connection.commit();
+                return created;
+            } catch (SQLException error) {
+                connection.rollback();
+                throw error;
+            }
+        } catch (SQLException error) {
+            throw new IllegalStateException("Could not save the account.", error);
+        }
+    }
+
+    /** Assigns a truck to each owner created before signup started provisioning trucks. */
+    public void provisionMissingOwnerTrucks() {
+        try (Connection connection = openAccountConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                final List<String> missingOwners = new ArrayList<>();
+                final String missingOwnersQuery =
+                        """
+                        SELECT username FROM users
+                        WHERE user_type = ? AND NOT EXISTS (
+                            SELECT 1 FROM food_trucks WHERE owner = users.username COLLATE NOCASE
+                        ) ORDER BY username
+                        """;
+                try (PreparedStatement statement = connection.prepareStatement(missingOwnersQuery)) {
+                    statement.setInt(1, UserType.OWNER.ordinal());
+                    try (ResultSet rows = statement.executeQuery()) {
+                        while (rows.next()) {
+                            missingOwners.add(rows.getString("username"));
+                        }
+                    }
+                }
+                for (String owner : missingOwners) {
+                    insertDefaultTruck(connection, owner);
+                }
+                connection.commit();
+            } catch (SQLException error) {
+                connection.rollback();
+                throw error;
+            }
+        } catch (SQLException error) {
+            throw new IllegalStateException("Could not assign trucks to existing owners.", error);
+        }
+    }
+
+    private Connection openAccountConnection() throws SQLException {
+        final SQLiteConfig config = new SQLiteConfig();
+        config.enforceForeignKeys(true);
+        // Reserve the write lock before reading names so concurrent signups cannot pick the same one.
+        config.setTransactionMode(SQLiteConfig.TransactionMode.IMMEDIATE);
+        return DriverManager.getConnection(databaseUrl(), config.toProperties());
+    }
+
+    private static void insertDefaultTruck(Connection connection, String owner) throws SQLException {
+        final Set<String> usedNames = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT name FROM food_trucks WHERE name LIKE ?")) {
+            statement.setString(1, DEFAULT_TRUCK_NAME_PREFIX + "%");
+            try (ResultSet rows = statement.executeQuery()) {
+                while (rows.next()) {
+                    usedNames.add(rows.getString("name"));
+                }
+            }
+        }
+        int number = 1;
+        while (usedNames.contains(DEFAULT_TRUCK_NAME_PREFIX + number)) {
+            number++;
+        }
+        insertTruck(connection, DEFAULT_TRUCK_NAME_PREFIX + number, owner, DEFAULT_TRUCK_LOCATION);
     }
 
     private Pair<String, String> hashPassword(String password) {
@@ -634,15 +719,8 @@ public class DataBase implements FoodTruckStorage, UserStorage, ReviewStorage {
             return false;
         }
 
-        try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
-            PreparedStatement statement = connection.prepareStatement(
-                    "INSERT INTO food_trucks (name, owner, latitude, longitude) VALUES (?, ?, ?, ?)"
-            );
-            statement.setString(1, truck.getName());
-            statement.setString(2, owner.getUserName());
-            statement.setDouble(3, truck.getLocation().getLatitude());
-            statement.setDouble(4, truck.getLocation().getLongitude());
-            statement.executeUpdate();
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl())) {
+            insertTruck(connection, truck.getName(), owner.getUserName(), truck.getLocation());
         }
 
 
@@ -653,10 +731,28 @@ public class DataBase implements FoodTruckStorage, UserStorage, ReviewStorage {
         return true;
     }
 
+    private static void insertTruck(Connection connection, String name, String owner, Location location)
+            throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "INSERT INTO food_trucks (name, owner, latitude, longitude) VALUES (?, ?, ?, ?)")) {
+            statement.setString(1, name);
+            statement.setString(2, owner);
+            statement.setDouble(3, location.getLatitude());
+            statement.setDouble(4, location.getLongitude());
+            if (statement.executeUpdate() != 1) {
+                throw new SQLException("The truck was not inserted.");
+            }
+        }
+    }
+
     @Override
     public boolean saveFoodTruck(FoodTruck truck, User owner) {
         try {
             if (getUser(owner.getUserName()) == null) {
+                return false;
+            }
+            final String existingTruck = getTruckNameByOwner(owner);
+            if (existingTruck != null && !existingTruck.equalsIgnoreCase(truck.getName())) {
                 return false;
             }
 

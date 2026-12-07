@@ -2,15 +2,20 @@ package use_case.signup;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import data_access.DataBase;
-import data_access.DatabaseLoginDataAccessObject;
 import data_access.InMemoryCurrentUserDataAccessObject;
+import entities.FoodTruck;
+import entities.Location;
 import entities.User;
 import entities.UserType;
 import java.nio.file.Path;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -22,33 +27,84 @@ class SignUpInteractorTest {
 
     @Test
     void createsAnAccountAndStartsTheSession() {
-        final DatabaseLoginDataAccessObject accounts = createAccounts("created.db");
+        final DataBase database = createDatabase("created.db");
         final InMemoryCurrentUserDataAccessObject session =
                 new InMemoryCurrentUserDataAccessObject();
         final RecordingPresenter presenter = new RecordingPresenter();
 
-        new SignUpInteractor(accounts, session, presenter).execute(new SignUpInputData(
+        new SignUpInteractor(database, session, presenter).execute(new SignUpInputData(
                 "sam", "password-123", "password-123", UserType.REVIEWER));
 
         final User user = new User("sam", UserType.REVIEWER);
         assertEquals(user, session.getCurrentUser());
         assertEquals(user, presenter.output.user());
-        assertTrue(accounts.passwordMatches("sam", "password-123"));
-        assertEquals(user, accounts.findUser("sam"));
+        assertTrue(database.checkPassword("sam", "password-123"));
+        assertEquals(user, database.loadUser("sam"));
         assertNull(presenter.error);
+        assertTrue(database.loadAllTrucks().isEmpty());
+    }
+
+    @Test
+    void assignsTheLowestAvailableTruckNumberAndPersistsItWithTheOwner() {
+        final String fileName = "owner-signup.db";
+        final DataBase database = createDatabase(fileName);
+        final User existingOwner = new User("existing-owner", UserType.OWNER);
+        final User otherOwner = new User("other-owner", UserType.OWNER);
+        final Location existingLocation = new Location(43.66, -79.39);
+        assertTrue(database.newUser(existingOwner, PASSWORD));
+        assertTrue(database.newUser(otherOwner, PASSWORD));
+        assertTrue(database.saveFoodTruck(
+                new FoodTruck("food truck 1", existingLocation, List.of(), List.of()), existingOwner));
+        assertTrue(database.saveFoodTruck(
+                new FoodTruck("Food Truck 3", existingLocation, List.of(), List.of()), otherOwner));
+
+        final InMemoryCurrentUserDataAccessObject session = new InMemoryCurrentUserDataAccessObject();
+        final RecordingPresenter presenter = new RecordingPresenter();
+        new SignUpInteractor(database, session, presenter).execute(new SignUpInputData(
+                "new-owner", PASSWORD, PASSWORD, UserType.OWNER));
+
+        final User newOwner = new User("new-owner", UserType.OWNER);
+        assertEquals(newOwner, session.getCurrentUser());
+        assertEquals(newOwner, presenter.output.user());
+        final DataBase reopened = new DataBase(temporaryDirectory.resolve(fileName).toString());
+        assertTrue(reopened.checkPassword("new-owner", PASSWORD));
+        final FoodTruck truck = reopened.getTruckByOwner(newOwner);
+        assertNotNull(truck, "owner signup must persist a truck");
+        assertEquals("Food Truck 2", truck.getName());
+        assertEquals(new Location(43.6629, -79.3957), truck.getLocation());
+        assertEquals("food truck 1", reopened.getTruckByOwner(existingOwner).getName());
+        assertEquals(3, reopened.loadAllTrucks().size());
+    }
+
+    @Test
+    void rollsBackTheOwnerAccountWhenTheTruckCannotBeSaved() throws SQLException {
+        final String fileName = "truck-save-failure.db";
+        final DataBase database = createDatabase(fileName);
+        try (var connection = DriverManager.getConnection("jdbc:sqlite:" + temporaryDirectory.resolve(fileName));
+             var statement = connection.createStatement()) {
+            statement.executeUpdate("""
+                    CREATE TRIGGER reject_new_truck BEFORE INSERT ON food_trucks
+                    BEGIN SELECT RAISE(ABORT, 'Forced truck save failure'); END
+                    """);
+        }
+
+        assertRejected(new SignUpInputData("new-owner", PASSWORD, PASSWORD, UserType.OWNER),
+                database, "Could not save the account. Please try again.");
+        assertNull(database.loadUser("new-owner"));
+        assertTrue(database.loadAllTrucks().isEmpty());
     }
 
     @Test
     void mismatchedPasswordsDoNotCreateAnAccount() {
-        final DatabaseLoginDataAccessObject accounts = createAccounts("mismatch.db");
+        final DataBase database = createDatabase("mismatch.db");
         final InMemoryCurrentUserDataAccessObject session =
                 new InMemoryCurrentUserDataAccessObject();
         final RecordingPresenter presenter = new RecordingPresenter();
 
-        new SignUpInteractor(accounts, session, presenter).execute(new SignUpInputData(
+        new SignUpInteractor(database, session, presenter).execute(new SignUpInputData(
                 "sam", "password-123", "different-password", UserType.REVIEWER));
 
-        assertFalse(accounts.passwordMatches("sam", "password-123"));
+        assertFalse(database.checkPassword("sam", "password-123"));
         assertNull(session.getCurrentUser());
         assertEquals("Passwords do not match.", presenter.error);
         assertNull(presenter.output);
@@ -76,11 +132,12 @@ class SignUpInteractorTest {
 
     @Test
     void rejectsTakenUsername() {
-        final DatabaseLoginDataAccessObject accounts = createAccounts("duplicate.db");
-        assertTrue(accounts.createAccount(new User("sam", UserType.REVIEWER), PASSWORD));
-        assertRejected(new SignUpInputData("sam", PASSWORD, PASSWORD, UserType.OWNER),
-                accounts, "That username is already taken.");
-        assertEquals(UserType.REVIEWER, accounts.findUser("sam").getUserType());
+        final DataBase database = createDatabase("duplicate.db");
+        assertTrue(database.createAccount(new User("sam", UserType.REVIEWER), PASSWORD));
+        assertRejected(new SignUpInputData("SAM", PASSWORD, PASSWORD, UserType.OWNER),
+                database, "That username is already taken.");
+        assertEquals(UserType.REVIEWER, database.loadUser("sam").getUserType());
+        assertTrue(database.loadAllTrucks().isEmpty());
     }
 
     @Test
@@ -106,10 +163,10 @@ class SignUpInteractorTest {
         throw new AssertionError("Invalid input must be rejected before storage");
     }
 
-    private DatabaseLoginDataAccessObject createAccounts(String fileName) {
+    private DataBase createDatabase(String fileName) {
         final DataBase database = new DataBase(temporaryDirectory.resolve(fileName).toString());
         database.initialize();
-        return new DatabaseLoginDataAccessObject(database);
+        return database;
     }
 
     private static final class RecordingPresenter implements SignUpOutputBoundary {

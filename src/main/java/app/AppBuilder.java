@@ -217,6 +217,7 @@ public class AppBuilder {
                 DatabaseSeeder.SeedFiles.inDirectory("/seed_data/"));
         // seeder.clearFoodTrucks();
         seeder.seed();
+        database.provisionMissingOwnerTrucks();
 
         currentUserDataAccessObject = new InMemoryCurrentUserDataAccessObject();
         databaseMapDataAccessObject = new DatabaseMapDataAccessObject(database);
@@ -301,10 +302,10 @@ public class AppBuilder {
         return this;
     }
 
-    /** Connects registration to the same persistent user store used by login. */
+    /** Connects registration to persistent storage for accounts and their trucks. */
     public AppBuilder addSignUpUseCase() {
         final SignUpController controller = new SignUpController(new SignUpInteractor(
-                new DatabaseLoginDataAccessObject(database), currentUserDataAccessObject,
+                database, currentUserDataAccessObject,
                 new SignUpPresenter(authenticationViewModel, topBarViewModel)));
         signUpView.setController(controller);
         return this;
@@ -357,6 +358,11 @@ public class AppBuilder {
     private void openSignUpDialog() {
         showAuthenticationDialog("Create account", signUpView, new Dimension(500, 360),
                 signUpView::clearTransientState, signUpView::setCloseAction);
+        final User user = currentUserDataAccessObject.getCurrentUser();
+        if (user != null && user.getUserType() == UserType.OWNER) {
+            // Reload the map and browse list to show the newly assigned truck.
+            viewManagerModel.notifyViewChanged();
+        }
     }
 
     /**
