@@ -31,7 +31,7 @@ import java.util.*;
 /**
  * SQLite database wrapper where all persisting data is stored.
  */
-public class DataBase implements FoodTruckStorage, UserStorage {
+public class DataBase implements FoodTruckStorage, UserStorage, ReviewStorage {
     private static final String SCHEMA_RESOURCE = "/schema.sql";
     private final String path;
 
@@ -323,15 +323,7 @@ public class DataBase implements FoodTruckStorage, UserStorage {
 
     private void storeRatings(int reviewId, Map<Category, Integer> ratings) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
-            PreparedStatement statement = connection.prepareStatement(
-                    "INSERT INTO ratings (review_id, rating, category) VALUES (?, ?, ?)"
-            );
-            for (Map.Entry<Category, Integer> rating : ratings.entrySet()) {
-                statement.setInt(1, reviewId);
-                statement.setInt(2, rating.getValue());
-                statement.setString(3, rating.getKey().toString());
-                statement.executeUpdate();
-            }
+            insertReviewRatings(connection, reviewId, ratings);
         }
     }
 
@@ -362,13 +354,141 @@ public class DataBase implements FoodTruckStorage, UserStorage {
                         outAppAuthor,
                         getRatings(reviewId),
                         textReview,
-                        new ArrayList<>(),
+                        List.of(),
                         getReply(reviewId),
                         datePosted
                 ));
             }
 
             return reviews;
+        }
+    }
+
+    @Override
+    public synchronized List<Review> findReviews(String truckName) {
+        try {
+            return List.copyOf(getTruckReviews(truckName));
+        } catch (SQLException error) {
+            throw new RuntimeException("Could not load reviews from the database.", error);
+        }
+    }
+
+    @Override
+    public synchronized void saveReview(String truckName, Review review) {
+        if (review.isImported()) {
+            throw new IllegalArgumentException("Only in-app reviews can be posted here.");
+        }
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl())) {
+            enableForeignKeys(connection);
+            connection.setAutoCommit(false);
+            try {
+                final String insert = "INSERT INTO reviews "
+                        + "(in_app_author, out_app_author, associated_truck, text_review, time_posted)"
+                        + " VALUES (?, NULL, ?, ?, ?)";
+                int reviewId;
+                try (PreparedStatement statement = connection.prepareStatement(
+                        insert, java.sql.Statement.RETURN_GENERATED_KEYS)) {
+                    statement.setString(1, review.getAuthorName());
+                    statement.setString(2, truckName);
+                    statement.setString(3, review.getText());
+                    statement.setLong(4, toEpochSeconds(review.getTimePosted()));
+                    statement.executeUpdate();
+                    try (ResultSet keys = statement.getGeneratedKeys()) {
+                        if (keys.next()) {
+                            reviewId = keys.getInt(1);
+                        } else {
+                            try (java.sql.Statement idStatement = connection.createStatement();
+                                    ResultSet id = idStatement.executeQuery(
+                                            "SELECT last_insert_rowid()")) {
+                                if (!id.next()) {
+                                    throw new SQLException("SQLite did not return a review id.");
+                                }
+                                reviewId = id.getInt(1);
+                            }
+                        }
+                    }
+                }
+                insertReviewRatings(connection, reviewId, review.getRatings());
+                connection.commit();
+            } catch (SQLException error) {
+                connection.rollback();
+                throw error;
+            }
+        } catch (SQLException error) {
+            throw new RuntimeException("Could not save the review to the database.", error);
+        }
+    }
+
+    @Override
+    public synchronized void updateReview(String truckName, Review review) {
+        if (review.isImported()) {
+            throw new IllegalArgumentException("Imported reviews cannot be edited.");
+        }
+        try (Connection connection = DriverManager.getConnection(this.databaseUrl())) {
+            enableForeignKeys(connection);
+            connection.setAutoCommit(false);
+            try {
+                final int reviewId = findInAppReviewId(connection, truckName,
+                        review.getAuthorName());
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "UPDATE reviews SET text_review = ? WHERE id = ?")) {
+                    statement.setString(1, review.getText());
+                    statement.setInt(2, reviewId);
+                    statement.executeUpdate();
+                }
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "DELETE FROM ratings WHERE review_id = ?")) {
+                    statement.setInt(1, reviewId);
+                    statement.executeUpdate();
+                }
+                insertReviewRatings(connection, reviewId, review.getRatings());
+                connection.commit();
+            } catch (SQLException error) {
+                connection.rollback();
+                throw error;
+            }
+        } catch (SQLException error) {
+            throw new RuntimeException("Could not update the review in the database.", error);
+        }
+    }
+
+    private static void insertReviewRatings(Connection connection, int reviewId,
+                                            Map<Category, Integer> ratings) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "INSERT INTO ratings (review_id, rating, category) VALUES (?, ?, ?)")) {
+            for (Map.Entry<Category, Integer> rating : ratings.entrySet()) {
+                statement.setInt(1, reviewId);
+                statement.setInt(2, rating.getValue());
+                statement.setString(3, rating.getKey().name());
+                statement.addBatch();
+            }
+            statement.executeBatch();
+        }
+    }
+
+    private static int findInAppReviewId(Connection connection, String truckName,
+                                         String authorName) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT id FROM reviews WHERE associated_truck = ? AND in_app_author = ? "
+                        + "ORDER BY id DESC LIMIT 1")) {
+            statement.setString(1, truckName);
+            statement.setString(2, authorName);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new SQLException("The review to edit was not found.");
+                }
+                return result.getInt("id");
+            }
+        }
+    }
+
+    private static long toEpochSeconds(LocalDateTime time) {
+        return time.atZone(ZoneId.systemDefault()).toEpochSecond();
+    }
+
+    private static void enableForeignKeys(Connection connection) throws SQLException {
+        try (java.sql.Statement statement = connection.createStatement()) {
+            statement.execute("PRAGMA foreign_keys = ON");
         }
     }
 
