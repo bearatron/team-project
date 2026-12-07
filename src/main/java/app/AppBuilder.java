@@ -20,6 +20,9 @@ import interface_adapter.manage_menu.ManageMenuViewModel;
 import interface_adapter.map.MapController;
 import interface_adapter.map.MapPresenter;
 import interface_adapter.map.MapViewModel;
+import interface_adapter.post_review.PostReviewController;
+import interface_adapter.post_review.PostReviewPresenter;
+import interface_adapter.post_review.PostReviewViewModel;
 import interface_adapter.remove_menu_item.RemoveMenuItemController;
 import interface_adapter.remove_menu_item.RemoveMenuItemPresenter;
 import interface_adapter.reply_to_review.ReplyToReviewController;
@@ -48,6 +51,7 @@ import use_case.logout.LogoutInteractor;
 import use_case.map.MapInputBoundary;
 import use_case.map.MapInteractor;
 import use_case.map.MapOutputBoundary;
+import use_case.post_review.PostReviewInteractor;
 import use_case.remove_menu_item.RemoveMenuItemInputBoundary;
 import use_case.remove_menu_item.RemoveMenuItemInteractor;
 import use_case.remove_menu_item.RemoveMenuItemOutputBoundary;
@@ -80,8 +84,10 @@ import java.util.List;
 import java.util.Map;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JRootPane;
+import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 
 /**
@@ -105,6 +111,7 @@ public class AppBuilder {
     private final DataBase database;
     private final InMemoryCurrentUserDataAccessObject currentUserDataAccessObject;
     private final DatabaseMapDataAccessObject databaseMapDataAccessObject;
+    private final DatabaseReviewDataAccessObject reviewDataAccessObject;
     private final DatabaseFoodTruckDataAccessObject foodTruckDataAccessObject;
 
     // Root view for app
@@ -172,6 +179,7 @@ public class AppBuilder {
 
         currentUserDataAccessObject = new InMemoryCurrentUserDataAccessObject();
         databaseMapDataAccessObject = new DatabaseMapDataAccessObject(database);
+        reviewDataAccessObject = new DatabaseReviewDataAccessObject(database);
 
         foodTruckDataAccessObject = new DatabaseFoodTruckDataAccessObject(
                 database, database, currentUserDataAccessObject);
@@ -498,6 +506,52 @@ public class AppBuilder {
         sortReviewsView.setController(sortReviewsController);
         sortReviewsView.loadReviews();
         return this;
+    }
+
+    /**
+     * Wires the post and edit dialog into the existing reviews screen.
+     *
+     * @return this builder
+     */
+    public AppBuilder addPostReviewUseCase() {
+        final PostReviewViewModel reviewModel = new PostReviewViewModel();
+        final PostReviewController controller = new PostReviewController(new PostReviewInteractor(
+                reviewDataAccessObject, currentUserDataAccessObject, new PostReviewPresenter(reviewModel)));
+        final PostReviewView reviewForm = new PostReviewView(reviewModel);
+        reviewForm.setController(controller);
+        sortReviewsView.setOnWriteReview(truckName -> {
+            controller.openForm(truckName);
+            if (reviewModel.getState().isError()) {
+                JOptionPane.showMessageDialog(sortReviewsView, reviewModel.getState().getMessage(),
+                        "Review", JOptionPane.ERROR_MESSAGE);
+            } else {
+                final String action = reviewModel.getState().getDraft().editing()
+                        ? "Edit review for " : "Write a review for ";
+                showPostReviewDialog(reviewForm, action + truckName);
+            }
+        });
+        authenticationViewModel.addListener(this::updateWriteReviewAvailability);
+        updateWriteReviewAvailability();
+        return this;
+    }
+
+    private void updateWriteReviewAvailability() {
+        final User user = currentUserDataAccessObject.getCurrentUser();
+        sortReviewsView.setWriteReviewAvailable(user != null && user.getUserType() == UserType.REVIEWER);
+    }
+
+    private void showPostReviewDialog(PostReviewView reviewForm, String title) {
+        final JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(sortReviewsView),
+                title, Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        dialog.setContentPane(reviewForm);
+        reviewForm.setOnReviewPosted(() -> {
+            dialog.dispose();
+            sortReviewsView.loadReviews();
+        });
+        dialog.pack();
+        dialog.setLocationRelativeTo(sortReviewsView);
+        dialog.setVisible(true);
     }
 
     /**

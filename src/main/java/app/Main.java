@@ -32,6 +32,7 @@ public class Main {
                 .addCuisineUseCases()
                 .addSortReviewsView()
                 .addSortReviewsUseCase()
+                .addPostReviewUseCase()
                 .addReplyToReviewView()
                 .addReplyToReviewUseCase()
                 .build();
