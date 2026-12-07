@@ -16,6 +16,14 @@ import interface_adapter.edit_menu_item.EditMenuItemPresenter;
 import interface_adapter.edit_truck_location.EditTruckLocationController;
 import interface_adapter.edit_truck_location.EditTruckLocationPresenter;
 import interface_adapter.location_form.LocationFormViewModel;
+import interface_adapter.add_menu_item.*;
+import interface_adapter.authentication.AuthenticationPresenter;
+import interface_adapter.authentication.AuthenticationViewModel;
+import interface_adapter.authentication.LoginController;
+import interface_adapter.cuisine_form.*;
+import interface_adapter.details.*;
+import interface_adapter.edit_cuisine.*;
+import interface_adapter.edit_menu_item.*;
 import interface_adapter.manage_menu.ManageMenuViewModel;
 import interface_adapter.map.MapController;
 import interface_adapter.map.MapPresenter;
@@ -48,6 +56,7 @@ import use_case.edit_menu_item.EditMenuItemOutputBoundary;
 import use_case.edit_truck_location.EditTruckLocationInputBoundary;
 import use_case.edit_truck_location.EditTruckLocationInteractor;
 import use_case.edit_truck_location.EditTruckLocationOutputBoundary;
+import use_case.login.LoginInteractor;
 import use_case.map.MapInputBoundary;
 import use_case.map.MapInteractor;
 import use_case.map.MapOutputBoundary;
@@ -73,12 +82,14 @@ import view.*;
 import view.map.MapView;
 
 import java.awt.CardLayout;
+import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.time.LocalDateTime;
 import java.util.EnumMap;
 import java.util.Map;
+import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.WindowConstants;
@@ -95,7 +106,7 @@ import javax.swing.WindowConstants;
  */
 public class AppBuilder {
     static final double MAP_VIEW_SIZE = 0.5;
-    // Temporary until login is connected: every owner action runs as this seeded owner
+    // Seeded truck used by the standalone sort and reply views.
     private static final String DEMO_OWNER = "blue_truck_owner";
     // The details pane's empty screen, shown when nothing else is open
     private static final String EMPTY_VIEW_NAME = "empty";
@@ -112,6 +123,8 @@ public class AppBuilder {
     private final ViewManager viewManager;
     private final CardLayout rootLayout;
     private final JPanel rootPanel;
+    private final AuthenticationViewModel authenticationViewModel =
+            new AuthenticationViewModel();
 
     // dual panel: left = map, right = details
     private MapViewModel mapViewModel;
@@ -127,6 +140,9 @@ public class AppBuilder {
 
     private AddMenuItemViewModel addMenuItemViewModel;
     private AddMenuItemView addMenuItemView;
+
+    private LoginView loginView;
+    private JDialog loginDialog;
 
     private SortReviewsViewModel sortReviewsViewModel;
     private SortReviewsView sortReviewsView;
@@ -169,24 +185,9 @@ public class AppBuilder {
         currentUserDataAccessObject = new InMemoryCurrentUserDataAccessObject();
         databaseMapDataAccessObject = new DatabaseMapDataAccessObject(database);
 
-        // Temporary until login is connected: the seeded demo owner is the logged-in user,
-        // so the owner features can save their truck
-        currentUserDataAccessObject.setCurrentUser(database.loadUser(DEMO_OWNER));
         foodTruckDataAccessObject = new DatabaseFoodTruckDataAccessObject(
                 database, database, currentUserDataAccessObject);
         ownerTruckDataAccessObject = new DatabaseOwnerTruckDataAccessObject(database, database);
-    }
-
-    /**
-     * Temporary: checks that the database was initialized.
-     * Remove before submitting.
-     *
-     * @return this builder
-     */
-    public AppBuilder testDatabase() {
-        database.newUser(new User("test_user", UserType.REVIEWER), "pw");
-        System.out.println("Loaded from DB: " + database.loadUser("test_user").getUserName());
-        return this;
     }
 
     /**
@@ -241,6 +242,21 @@ public class AppBuilder {
         return this;
     }
 
+    /** Adds the login form that is shown from the top bar in a dialog. */
+    public AppBuilder addLoginView() {
+        loginView = new LoginView(authenticationViewModel);
+        return this;
+    }
+
+    /** Connects login to the database user store and the current session. */
+    public AppBuilder addLoginUseCase() {
+        final LoginController loginController = new LoginController(new LoginInteractor(
+                new DatabaseLoginDataAccessObject(database), currentUserDataAccessObject,
+                new AuthenticationPresenter(authenticationViewModel, topBarViewModel)));
+        loginView.setController(loginController);
+        return this;
+    }
+
     /**
      * Creates the top bar and its view model and adds the bar to the top of the details panel.
      * Call this after the details panel has been created.
@@ -252,17 +268,20 @@ public class AppBuilder {
         topBarView = new TopBarView(topBarViewModel);
         detailsView.addTopBarView(topBarView);
 
-        // temporary action methods
-        // TODO: replace with the login, signup and logout use cases
+        // Login dialog is attached after the owner frame is created in build().
         topBarView.setLoginAction(() -> {
-            topBarViewModel.getState().setUser("bob", UserType.OWNER);
-            topBarViewModel.notifyUserChanged();
+            if (loginDialog != null) {
+                loginDialog.setLocationRelativeTo(topBarView);
+                loginDialog.setVisible(true);
+            }
         });
         topBarView.setSignupAction(() -> {
             topBarViewModel.getState().setUser("alice", UserType.REVIEWER);
             topBarViewModel.notifyUserChanged();
         });
         topBarView.setLogoutAction(() -> {
+            currentUserDataAccessObject.setCurrentUser(null);
+            authenticationViewModel.setState(null, "", false);
             topBarViewModel.getState().resetUser();
             topBarViewModel.notifyUserChanged();
             // Leave any owner-only screen, such as Edit my truck
@@ -323,19 +342,16 @@ public class AppBuilder {
     public AppBuilder addManageMenuView() {
         manageMenuViewModel = new ManageMenuViewModel();
         manageMenuView = new ManageMenuView(manageMenuViewModel);
-        manageMenuView.setUsername(DEMO_OWNER);
 
         addMenuItemViewModel = new AddMenuItemViewModel();
         addMenuItemView = new AddMenuItemView(addMenuItemViewModel);
-        addMenuItemView.setUsername(DEMO_OWNER);
         manageMenuView.setAddMenuItemView(addMenuItemView);
         return this;
     }
 
     /**
      * Adds the View Owner Menu, Add Menu Item, Edit Menu Item and Remove Menu
-     * Item use cases to the application, then loads the owner's menu into the
-     * Manage Menu view.
+     * Item use cases to the application.
      * Must be called after {@link #addManageMenuView()}.
      *
      * @return this builder
@@ -366,7 +382,6 @@ public class AppBuilder {
                 new RemoveMenuItemInteractor(foodTruckDataAccessObject, removeMenuItemPresenter);
         manageMenuView.setRemoveController(new RemoveMenuItemController(removeMenuItemInteractor));
 
-        manageMenuView.loadMenu();
         return this;
     }
 
@@ -382,7 +397,6 @@ public class AppBuilder {
     public AppBuilder addEditTruckView() {
         cuisineFormViewModel = new CuisineFormViewModel();
         cuisineFormView = new CuisineFormView(cuisineFormViewModel);
-        cuisineFormView.setUsername(DEMO_OWNER);
 
         locationFormViewModel = new LocationFormViewModel();
         locationFormView = new LocationFormView(locationFormViewModel);
@@ -395,8 +409,14 @@ public class AppBuilder {
 
         // The top bar's Edit my truck button opens this screen; Done goes back
         topBarView.setEditTruckAction(() -> {
+            final User owner = currentUserDataAccessObject.getCurrentUser();
             final String currentView = detailsViewModel.getState().getCurrentViewName();
-            if (!EditTruckView.VIEW_NAME.equals(currentView)) {
+            if (owner != null && owner.getUserType() == UserType.OWNER
+                    && !EditTruckView.VIEW_NAME.equals(currentView)) {
+                final String username = owner.getUserName();
+                cuisineFormView.setUsername(username);
+                manageMenuView.setUsername(username);
+                addMenuItemView.setUsername(username);
                 viewBeforeEditTruck = currentView;
                 editTruckView.loadTruck();
                 showDetailsScreen(EditTruckView.VIEW_NAME);
@@ -536,7 +556,7 @@ public class AppBuilder {
     }
 
     /**
-     * Builds the main window and shows the dual pane view.
+     * Builds the main window and shows the dual pane view, with login available from the top bar.
      * {@link #addMapView()} and {@link #addDetailsView()} must be called first.
      *
      * @return the application frame
@@ -549,6 +569,13 @@ public class AppBuilder {
         // 16:9 aspect ratio
         application.setMinimumSize(new Dimension(960, 540));
         application.add(rootPanel);
+
+        loginDialog = new JDialog(application, "Log in", Dialog.ModalityType.APPLICATION_MODAL);
+        loginDialog.setDefaultCloseOperation(WindowConstants.HIDE_ON_CLOSE);
+        loginDialog.setContentPane(loginView);
+        loginDialog.setMinimumSize(new Dimension(420, 260));
+        loginDialog.pack();
+        loginView.setCloseAction(() -> loginDialog.setVisible(false));
 
         viewManagerModel.setState(AppViewName.DUAL_PANE);
         viewManagerModel.notifyViewChanged();
