@@ -22,6 +22,8 @@ import interface_adapter.edit_menu_item.EditMenuItemController;
 import interface_adapter.edit_menu_item.EditMenuItemPresenter;
 import interface_adapter.edit_truck_location.EditTruckLocationController;
 import interface_adapter.edit_truck_location.EditTruckLocationPresenter;
+import interface_adapter.list_trucks.ListTrucksController;
+import interface_adapter.list_trucks.ListTrucksPresenter;
 import interface_adapter.location_form.LocationFormViewModel;
 import interface_adapter.manage_menu.ManageMenuViewModel;
 import interface_adapter.map.MapController;
@@ -40,12 +42,16 @@ import interface_adapter.sort_reviews.SortReviewsPresenter;
 import interface_adapter.sort_reviews.SortReviewsViewModel;
 import interface_adapter.test.TestViewModel;
 import interface_adapter.top_bar.TopBarViewModel;
+import interface_adapter.truck_details.TruckDetailsViewModel;
+import interface_adapter.truck_list.TruckListViewModel;
 import interface_adapter.view_owner_cuisine.ViewOwnerCuisineController;
 import interface_adapter.view_owner_cuisine.ViewOwnerCuisinePresenter;
 import interface_adapter.view_owner_location.ViewOwnerLocationController;
 import interface_adapter.view_owner_location.ViewOwnerLocationPresenter;
 import interface_adapter.view_owner_menu.ViewOwnerMenuController;
 import interface_adapter.view_owner_menu.ViewOwnerMenuPresenter;
+import interface_adapter.view_truck_details.ViewTruckDetailsController;
+import interface_adapter.view_truck_details.ViewTruckDetailsPresenter;
 import use_case.add_menu_item.AddMenuItemInputBoundary;
 import use_case.add_menu_item.AddMenuItemInteractor;
 import use_case.add_menu_item.AddMenuItemOutputBoundary;
@@ -58,6 +64,9 @@ import use_case.edit_menu_item.EditMenuItemOutputBoundary;
 import use_case.edit_truck_location.EditTruckLocationInputBoundary;
 import use_case.edit_truck_location.EditTruckLocationInteractor;
 import use_case.edit_truck_location.EditTruckLocationOutputBoundary;
+import use_case.list_trucks.ListTrucksInputBoundary;
+import use_case.list_trucks.ListTrucksInteractor;
+import use_case.list_trucks.ListTrucksOutputBoundary;
 import use_case.login.LoginInteractor;
 import use_case.logout.LogoutInteractor;
 import use_case.map.MapInputBoundary;
@@ -83,6 +92,9 @@ import use_case.view_owner_location.ViewOwnerLocationOutputBoundary;
 import use_case.view_owner_menu.ViewOwnerMenuInputBoundary;
 import use_case.view_owner_menu.ViewOwnerMenuInteractor;
 import use_case.view_owner_menu.ViewOwnerMenuOutputBoundary;
+import use_case.view_truck_details.ViewTruckDetailsInputBoundary;
+import use_case.view_truck_details.ViewTruckDetailsInteractor;
+import use_case.view_truck_details.ViewTruckDetailsOutputBoundary;
 import view.*;
 import view.map.MapView;
 
@@ -132,6 +144,7 @@ public class AppBuilder {
     private final DatabaseReviewDataAccessObject reviewDataAccessObject;
     private final DatabaseFoodTruckDataAccessObject foodTruckDataAccessObject;
     private final DatabaseOwnerTruckDataAccessObject ownerTruckDataAccessObject;
+    private final DatabaseBrowseTrucksDataAccessObject browseTrucksDataAccessObject;
 
     // Root view for app
     private final ViewManagerModel viewManagerModel;
@@ -175,8 +188,16 @@ public class AppBuilder {
     private LocationFormViewModel locationFormViewModel;
     private LocationFormView locationFormView;
 
+    private TruckListViewModel truckListViewModel;
+    private TruckDetailsViewModel truckDetailsViewModel;
+    private BrowseTrucksView browseTrucksView;
+
+    /** The screen the details pane returns to, such as after logging out. */
+    private String homeViewName = EMPTY_VIEW_NAME;
     /** The details screen that was showing when the owner opened Edit my truck. */
     private String viewBeforeEditTruck = EMPTY_VIEW_NAME;
+    /** The truck selected on the map when the owner opened Edit my truck, or null if none. */
+    private String selectionBeforeEditTruck;
 
     /**
      * Creates a new AppBuilder.
@@ -204,6 +225,7 @@ public class AppBuilder {
         foodTruckDataAccessObject = new DatabaseFoodTruckDataAccessObject(
                 database, database, currentUserDataAccessObject);
         ownerTruckDataAccessObject = new DatabaseOwnerTruckDataAccessObject(database, database);
+        browseTrucksDataAccessObject = new DatabaseBrowseTrucksDataAccessObject(database);
     }
 
     /**
@@ -311,10 +333,12 @@ public class AppBuilder {
                 currentUserDataAccessObject, new LogoutPresenter(authenticationViewModel, topBarViewModel)));
         topBarView.setLogoutAction(() -> {
             logoutController.execute();
-            if (EditTruckView.VIEW_NAME.equals(detailsViewModel.getState().getCurrentViewName())) {
+            if (EditTruckView.VIEW_NAME.equals(
+                    detailsViewModel.getState().getCurrentViewName())) {
                 editTruckView.leave();
-                showDetailsScreen(viewBeforeEditTruck);
+                restoreSelectionBeforeEditTruck();
             }
+            showDetailsScreen(homeViewName);
         });
         return this;
     }
@@ -462,11 +486,16 @@ public class AppBuilder {
                 addMenuItemView.setUsername(username);
                 locationFormView.setUsername(username);
                 viewBeforeEditTruck = currentView;
+                // Loading the location selects the owner's truck, so remember the old selection
+                selectionBeforeEditTruck = mapViewModel.getState().getSelectedTruckName();
                 editTruckView.loadTruck();
                 showDetailsScreen(EditTruckView.VIEW_NAME);
             }
         });
-        editTruckView.setOnDone(() -> showDetailsScreen(viewBeforeEditTruck));
+        editTruckView.setOnDone(() -> {
+            restoreSelectionBeforeEditTruck();
+            showDetailsScreen(viewBeforeEditTruck);
+        });
         return this;
     }
 
@@ -520,6 +549,57 @@ public class AppBuilder {
                 new EditTruckLocationController(editTruckLocationInteractor));
 
         return this;
+    }
+
+    /**
+     * Adds the browse screen to the details pane and shows it: the truck list when no
+     * truck is selected, and the selected truck's page otherwise.
+     * Must be called after {@link #addMapView()} and {@link #addDetailsView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addBrowseTrucksView() {
+        truckListViewModel = new TruckListViewModel();
+        truckDetailsViewModel = new TruckDetailsViewModel();
+        browseTrucksView = new BrowseTrucksView(mapViewModel, viewManagerModel, detailsViewModel,
+                truckListViewModel, truckDetailsViewModel);
+        detailsView.addView(browseTrucksView, BrowseTrucksView.VIEW_NAME);
+
+        homeViewName = BrowseTrucksView.VIEW_NAME;
+        showDetailsScreen(BrowseTrucksView.VIEW_NAME);
+        return this;
+    }
+
+    /**
+     * Adds the List Trucks and View Truck Details use cases to the browse screen.
+     * Must be called after {@link #addBrowseTrucksView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addBrowseTrucksUseCases() {
+        final ListTrucksOutputBoundary listTrucksPresenter =
+                new ListTrucksPresenter(truckListViewModel);
+        final ListTrucksInputBoundary listTrucksInteractor =
+                new ListTrucksInteractor(browseTrucksDataAccessObject, listTrucksPresenter);
+        browseTrucksView.setListTrucksController(new ListTrucksController(listTrucksInteractor));
+
+        final ViewTruckDetailsOutputBoundary viewTruckDetailsPresenter =
+                new ViewTruckDetailsPresenter(truckDetailsViewModel);
+        final ViewTruckDetailsInputBoundary viewTruckDetailsInteractor =
+                new ViewTruckDetailsInteractor(browseTrucksDataAccessObject, viewTruckDetailsPresenter);
+        browseTrucksView.setViewTruckDetailsController(
+                new ViewTruckDetailsController(viewTruckDetailsInteractor));
+        return this;
+    }
+
+    /**
+     * Selects the truck that was selected on the map before the owner opened Edit my truck,
+     * or clears the selection if none was. Opening Edit my truck selects the owner's truck,
+     * so without this the browse screen would come back on the owner's truck page.
+     */
+    private void restoreSelectionBeforeEditTruck() {
+        mapViewModel.getState().setSelectedTruckName(selectionBeforeEditTruck);
+        mapViewModel.notifySelectionChanged();
     }
 
     /**
