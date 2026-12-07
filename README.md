@@ -1,25 +1,13 @@
 # Team Project
 
-Please keep this up-to-date with information about your project throughout the term.
-
-The readme should include information such as:
-- a summary of what your application is all about
-- a list of the user stories, along with who is responsible for each one
-- information about the API(s) that your project uses
-- screenshots or animations demonstrating current functionality
-
-By keeping this README up-to-date,
-your team will find it easier to prepare for the final presentation
-at the end of the term.
-
 ## Team Information
 
 ### Team Members
-- Ethan Diep
-- Clelia Troisi
-- Gilbert Lauridsen
-- Joshua Morton
-- Soham Dhar
+- Ethan Diep - [bearatron](https://github.com/bearatron)
+- Clelia Troisi - [clel1a6](https://github.com/clel1a6)
+- Gilbert Lauridsen - [gilbertlauridsen](https://github.com/gilbertlauridsen), [gilbertrlauridsen](https://github.com/gilbertrlauridsen)
+- Joshua Morton - [MeMeBallJM](https://github.com/MeMeBallJM)
+- Soham Dhar - [experimentingwithcode](https://github.com/experimentingwithcode)
 
 ---
 
@@ -41,7 +29,7 @@ Informal list of features. Details specified in [user stories](#user-stories) an
     - a food truck is automatically associated with an owner account when it is made
 3. see where food trucks are on a map and pick one to view info
     - custom API for location of food trucks
-4. view details of a food truck: name, cuisine, price range, menu, images, reviews
+4. view details of a food truck: name, cuisine, price range, menu, reviews
 5. view summary of a food truck's reviews (LLM api)
 6. post a review to a food truck with ratings and optional text
     - rating out of 5
@@ -51,7 +39,6 @@ Informal list of features. Details specified in [user stories](#user-stories) an
 7. food truck owners can change their store's location on the map
 8. food truck owners can change their filters (cuisine type, price range)
 9. food truck owners can reply to reviews
-10. food truck owners can import reviews from Google Maps API
 
 ### Stretch
 1. views most active/popular users based on reviewers
@@ -63,8 +50,9 @@ Informal list of features. Details specified in [user stories](#user-stories) an
     - gather all menus and filter (preference, price)
 7. user's list of favourite food trucks
 8. ratings out of half stars
-9. food restrictions on food trucks
-10. edit or delete reviews (reviewers) or replies (owners)
+9. food truck owners can import reviews from Google Maps API
+10. food restrictions on food trucks
+11. edit or delete reviews (reviewers) or replies (owners)
 
 ## User Stories
 - a "user" is anyone using the app, whether or not they are logged in.
@@ -129,7 +117,6 @@ useful constants
 | `MIN_PASSWORD_LENGTH` | 8 |
 | `MIN_REVIEWS_FOR_SUMMARY` | 5 text reviews |
 | `SUMMARY_REGEN_THRESHOLD` | 5 new text reviews |
-| `GOOGLE_IMPORT_MAX` | 5 (API limit) |
 
 ### Sign up as a reviewer
 
@@ -207,10 +194,10 @@ useful constants
     1. User submits a truck identifier.
     2. System loads the truck.
     3. System computes the truck's average rating and rating count for each category (see [Aggregate ratings](#aggregate-ratings)).
-    4. System returns the name, location, cuisine, price range, the owner's photos, the menu and the averages.
+    4. System returns the name, location, cuisine, price range, the menu and the averages.
 - **Alternate/error flows:**
     - The truck does not exist, so the system returns an error.
-    - The truck has no photos, no menu or no reviews, so the system returns those parts empty (no averages when there are no ratings).
+    - The truck has no menu or no reviews, so the system returns those parts empty (no averages when there are no ratings).
 - **Postconditions:** None (read-only).
 - **Note:** Reviews are retrieved through "View a truck's reviews".
 
@@ -300,24 +287,6 @@ useful constants
 - **Postconditions:** The truck details are updated.
 - **Note:** A food truck's name cannot be edited by its owner 
 
-### Import Google Maps reviews
-
-- **Actor:** Owner
-- **Preconditions:** A user is logged in.
-- **Main flow:**
-    1. User submits the identifier of the truck's Google Maps listing.
-    2. System finds the owner's truck.
-    3. System fetches up to `GOOGLE_IMPORT_MAX` reviews for the listing through the review import gateway.
-    4. System saves the reviews not already imported to the truck, with source `GOOGLE_MAPS` and their original author display name, rating, text and date.
-    5. System returns the number of reviews imported.
-- **Alternate/error flows:**
-    - The user is not an owner or has no truck.
-    - The listing is not found, so the system returns an error.
-    - The external service fails or is rate-limited, so nothing is imported.
-    - Reviews were already imported, so the system skips duplicates.
-- **Postconditions:** The truck has imported reviews, distinguishable from native reviews by their source.
-- **Note**: Reviews only are imported to the `OVERALL` category and the others are left blank. Imported reviews will be included in the computation of the `OVERALL` rating average.
-
 ### Add a menu item
 
 - **Actor:** Owner
@@ -374,15 +343,6 @@ useful constants
 ## Data Access Interfaces
 
 Data access interfaces that allow the use cases to access external services
-
-
-### Image storage
-
-- **Used by:** Upload a truck photo, Remove a truck photo, Delete a review
-- **Save:** Given an image file that has already passed validation by the calling use case, store it exactly once under a unique ID and return its path. If the write fails, remove any partial file, report a storage error and leave nothing behind.
-- **Delete:** Given an image path, delete the stored file. If deletion fails, report the failure so the caller can still remove the `Image` record and queue the file for later cleanup.
-- **Open question:** Should thumbnails be generated?
-- Resolving paths for display, caching and placeholder images for missing files are views and framework concerns, not part of this interface.
 
 ### Review summary generator
 
@@ -473,27 +433,22 @@ Data access interfaces that allow the use cases to access external services
 2. Gemini API
     - food truck review summaries
     - [docs](https://aistudio.google.com/docs)
-3. Google Maps API
-    - prepopulate reviews using Google's review data
-    - note: only a maximum 5 reviews can be returned
-    - [docs](https://developers.google.com/maps/documentation/places/web-service/reference/rest/v1/places)
+3. Maps
+    - [JXMapViewer](https://github.com/msteiger/jxmapviewer2) (uses OpenStreetMap)
 ---
 
 ## Design Diagrams
 
 ### UML Class Diagram
 
-
-### Sequence Diagrams
+UML diagram for the edit truck location use case
+![UML diagram for edit truck location use case](edit-truck-location-uml.png)
 
 ---
 
 ## How to Run
 
-[Instructions for running the program.]
-
----
-
-## Notes
-
-[Any additional project information.]
+1. Create a Gemini API key [here](https://aistudio.google.com/)
+2. Create a `.env` file at the project root and copy `.env.example` into it
+3. Paste your Gemini key into the `GEMINI_API_KEY` field
+4. Run `Main.java`
