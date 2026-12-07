@@ -12,6 +12,6 @@ public interface ReviewStorage {
     /** Saves a new in-app review. */
     void saveReview(String truckName, Review review);
 
-    /** Replaces the ratings, text and photos of an existing in-app review. */
+    /** Replaces the ratings and text of an existing in-app review. */
     void updateReview(String truckName, Review review);
 }

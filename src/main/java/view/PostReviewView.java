@@ -17,35 +17,25 @@ import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.Graphics2D;
-import java.awt.Image;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.awt.image.BufferedImage;
-import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import javax.imageio.ImageIO;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
-import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextArea;
-import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.text.AbstractDocument;
 
-/** Swing form for creating and editing a review, with optional photo attachments. */
+/** Swing form for creating and editing a review. */
 public class PostReviewView extends JPanel implements PostReviewViewModelListener {
     private static final int TEXT_ROWS = 5;
-    private static final int MAX_PHOTOS = 5;
-    private static final long MAX_PHOTO_BYTES = 5L * 1024 * 1024;
     private static final Color TEXT = new Color(30, 34, 40);
     private static final Color MUTED = new Color(112, 119, 128);
     private static final Color STAR = new Color(245, 166, 35);
@@ -57,8 +47,6 @@ public class PostReviewView extends JPanel implements PostReviewViewModelListene
     private final JTextArea textField = new JTextArea(TEXT_ROWS, 28);
     private final JLabel titleLabel = heading("Write a review", 23f);
     private final JLabel messageLabel = new JLabel(" ");
-    private final JPanel photoPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
-    private final List<BufferedImage> photos = new ArrayList<>();
     private final JButton submitButton = new PillActionButton("Post review", true);
     private PostReviewController controller;
     private boolean editing;
@@ -79,19 +67,19 @@ public class PostReviewView extends JPanel implements PostReviewViewModelListene
     /** Clears the form and selects the requested truck. */
     public void prepareForNewReview(String truckName) {
         editing = false;
+        truckNameField.setEnabled(true);
         titleLabel.setText("Write a review");
         submitButton.setText("Post review");
         truckNameField.setSelectedItem(truckName);
         textField.setText("");
         ratingFields.values().forEach(StarPicker::clear);
-        photos.clear();
-        renderPhotos();
         messageLabel.setText(" ");
     }
 
     /** Prefills the form with the reviewer's saved review. */
     public void prepareForEdit(String truckName, Review review) {
         editing = true;
+        truckNameField.setEnabled(false);
         titleLabel.setText("Edit your review");
         submitButton.setText("Save changes");
         truckNameField.setSelectedItem(truckName);
@@ -99,11 +87,6 @@ public class PostReviewView extends JPanel implements PostReviewViewModelListene
         for (Category category : Category.values()) {
             ratingFields.get(category).setValue(review.getRating(category));
         }
-        photos.clear();
-        for (Image image : review.getPhotos()) {
-            photos.add(toBufferedImage(image));
-        }
-        renderPhotos();
         messageLabel.setText(" ");
     }
 
@@ -148,19 +131,6 @@ public class PostReviewView extends JPanel implements PostReviewViewModelListene
         textCard.add(muted("Optional · up to 1,000 characters"), BorderLayout.SOUTH);
         addStackItem(content, textCard, 10);
 
-        final HoverCardPanel photosCard = new HoverCardPanel(new BorderLayout(6, 8), 14);
-        final JPanel photoHeading = new JPanel(new BorderLayout(8, 4));
-        photoHeading.setOpaque(false);
-        photoHeading.add(heading("Photos", 14f), BorderLayout.WEST);
-        photoHeading.add(muted("JPEG or PNG · up to 5 photos · 5 MB each"), BorderLayout.EAST);
-        photosCard.add(photoHeading, BorderLayout.NORTH);
-        photoPanel.setOpaque(false);
-        photosCard.add(photoPanel, BorderLayout.CENTER);
-        final JButton addPhotoButton = new PillActionButton("＋  Add photos", false);
-        addPhotoButton.addActionListener(event -> choosePhotos());
-        photosCard.add(addPhotoButton, BorderLayout.SOUTH);
-        addStackItem(content, photosCard, 12);
-
         final JPanel footer = new JPanel(new BorderLayout(8, 8));
         footer.setOpaque(false);
         messageLabel.setForeground(MUTED);
@@ -194,78 +164,9 @@ public class PostReviewView extends JPanel implements PostReviewViewModelListene
                 ratings.put(category, picker.getValue());
             }
         });
-        final Object selectedTruck = truckNameField.getEditor().getItem();
-        final List<Image> imageList = new ArrayList<>(photos);
-        controller.execute(selectedTruck == null ? "" : selectedTruck.toString(), ratings,
-                textField.getText(), imageList, editing);
-    }
-
-    private void choosePhotos() {
-        if (photos.size() >= MAX_PHOTOS) {
-            showMessage("You can attach up to " + MAX_PHOTOS + " photos.", true);
-            return;
-        }
-        final JFileChooser chooser = new JFileChooser();
-        chooser.setDialogTitle("Add review photos");
-        chooser.setMultiSelectionEnabled(true);
-        chooser.setFileFilter(new FileNameExtensionFilter("JPEG and PNG images",
-                "jpg", "jpeg", "png"));
-        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
-            return;
-        }
-        File[] selectedFiles = chooser.getSelectedFiles();
-        if (selectedFiles.length == 0 && chooser.getSelectedFile() != null) {
-            selectedFiles = new File[] {chooser.getSelectedFile()};
-        }
-        for (File file : selectedFiles) {
-            if (photos.size() >= MAX_PHOTOS) {
-                showMessage("Only the first " + MAX_PHOTOS + " photos were added.", true);
-                break;
-            }
-            if (file.length() > MAX_PHOTO_BYTES) {
-                showMessage(file.getName() + " is larger than 5 MB.", true);
-                continue;
-            }
-            try {
-                final BufferedImage image = ImageIO.read(file);
-                if (image == null) {
-                    showMessage(file.getName() + " is not a readable JPEG or PNG image.", true);
-                } else {
-                    photos.add(image);
-                }
-            } catch (IOException exception) {
-                showMessage(file.getName() + " could not be opened.", true);
-            }
-        }
-        renderPhotos();
-    }
-
-    private void renderPhotos() {
-        photoPanel.removeAll();
-        for (int index = 0; index < photos.size(); index++) {
-            final int photoIndex = index;
-            final HoverCardPanel tile = new HoverCardPanel(new BorderLayout(2, 3), 4);
-            tile.setPreferredSize(new Dimension(112, 104));
-            final Image scaled = photos.get(index).getScaledInstance(100, 72, Image.SCALE_SMOOTH);
-            final JLabel preview = new JLabel(new javax.swing.ImageIcon(scaled));
-            preview.setHorizontalAlignment(JLabel.CENTER);
-            tile.add(preview, BorderLayout.CENTER);
-            final JButton remove = new JButton("Remove");
-            remove.setBorderPainted(false);
-            remove.setContentAreaFilled(false);
-            remove.setForeground(new Color(130, 45, 45));
-            remove.addActionListener(event -> {
-                photos.remove(photoIndex);
-                renderPhotos();
-            });
-            tile.add(remove, BorderLayout.SOUTH);
-            photoPanel.add(tile);
-        }
-        if (photos.isEmpty()) {
-            photoPanel.add(muted("Add a photo to show what you ordered."));
-        }
-        photoPanel.revalidate();
-        photoPanel.repaint();
+        final String selectedTruck = (String) truckNameField.getSelectedItem();
+        controller.execute(selectedTruck, ratings,
+                textField.getText(), editing);
     }
 
     @Override
@@ -274,33 +175,17 @@ public class PostReviewView extends JPanel implements PostReviewViewModelListene
         showMessage(state.getMessage() == null ? " " : state.getMessage(), state.isError());
         if (!state.isError() && state.getMessage() != null) {
             editing = false;
+            truckNameField.setEnabled(true);
             titleLabel.setText("Write a review");
             submitButton.setText("Post review");
             textField.setText("");
             ratingFields.values().forEach(StarPicker::clear);
-            photos.clear();
-            renderPhotos();
         }
     }
 
     private void showMessage(String message, boolean error) {
         messageLabel.setText(message);
         messageLabel.setForeground(error ? new Color(160, 20, 20) : new Color(20, 110, 45));
-    }
-
-    private static BufferedImage toBufferedImage(Image image) {
-        if (image instanceof BufferedImage bufferedImage) {
-            return bufferedImage;
-        }
-        final BufferedImage result = new BufferedImage(image.getWidth(null), image.getHeight(null),
-                BufferedImage.TYPE_INT_ARGB);
-        final Graphics2D graphics = result.createGraphics();
-        try {
-            graphics.drawImage(image, 0, 0, null);
-        } finally {
-            graphics.dispose();
-        }
-        return result;
     }
 
     private static JPanel verticalStack() {

@@ -14,8 +14,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.awt.Image;
-import java.awt.image.BufferedImage;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -49,9 +47,8 @@ class DatabaseReviewDataAccessObjectTest {
     }
 
     @Test
-    void reviewsAndPhotosPersistInTheSharedDatabase() {
-        final BufferedImage photo = new BufferedImage(3, 2, BufferedImage.TYPE_INT_RGB);
-        reviewAccess.saveReview(TRUCK_NAME, appReview("Great tacos", 4, List.of(photo)));
+    void reviewsPersistInTheSharedDatabase() {
+        reviewAccess.saveReview(TRUCK_NAME, appReview("Great tacos", 4));
 
         final DataBase reopened = new DataBase(databasePath.toString());
         reopened.initialize();
@@ -62,20 +59,16 @@ class DatabaseReviewDataAccessObjectTest {
         assertEquals("Great tacos", saved.getFirst().getText());
         assertEquals(reviewer, saved.getFirst().getAuthor());
         assertEquals(4, saved.getFirst().getRating(Category.OVERALL));
-        assertEquals(1, saved.getFirst().getPhotos().size());
-        assertEquals(3, saved.getFirst().getPhotos().getFirst().getWidth(null));
     }
 
     @Test
-    void updatingReviewReplacesItsTextRatingsAndPhotos() {
-        reviewAccess.saveReview(TRUCK_NAME, appReview("Before", 3,
-                List.of(new BufferedImage(2, 2, BufferedImage.TYPE_INT_RGB))));
-        reviewAccess.updateReview(TRUCK_NAME, appReview("After", 5, List.of()));
+    void updatingReviewReplacesItsTextAndRatings() {
+        reviewAccess.saveReview(TRUCK_NAME, appReview("Before", 3));
+        reviewAccess.updateReview(TRUCK_NAME, appReview("After", 5));
 
         final Review saved = reviewAccess.findReviews(TRUCK_NAME).getFirst();
         assertEquals("After", saved.getText());
         assertEquals(5, saved.getRating(Category.OVERALL));
-        assertTrue(saved.getPhotos().isEmpty());
     }
 
     @Test
@@ -93,11 +86,11 @@ class DatabaseReviewDataAccessObjectTest {
         assertFalse(loaded.getRatings().containsKey(Category.SERVICE));
     }
 
-    private Review appReview(String text, int overall, List<Image> photos) {
+    private Review appReview(String text, int overall) {
         return Review.fromInApp(reviewer, Map.of(
                 Category.OVERALL, overall,
                 Category.SERVICE, 4,
                 Category.FOOD_QUALITY, 4,
-                Category.VALUE_FOR_MONEY, 4), text, photos, POSTED);
+                Category.VALUE_FOR_MONEY, 4), text, List.of(), POSTED);
     }
 }
