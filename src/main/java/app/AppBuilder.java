@@ -1,13 +1,18 @@
 package app;
 
 import data_access.*;
-import entities.FoodTruck;
-import entities.Location;
-import entities.MenuItem;
-import entities.User;
-import entities.UserType;
+import entities.*;
 import interface_adapter.AppViewName;
 import interface_adapter.ViewManagerModel;
+import interface_adapter.add_menu_item.AddMenuItemController;
+import interface_adapter.add_menu_item.AddMenuItemPresenter;
+import interface_adapter.add_menu_item.AddMenuItemViewModel;
+import interface_adapter.cuisine_form.CuisineFormViewModel;
+import interface_adapter.details.DetailsViewModel;
+import interface_adapter.edit_cuisine.EditCuisineController;
+import interface_adapter.edit_cuisine.EditCuisinePresenter;
+import interface_adapter.edit_menu_item.EditMenuItemController;
+import interface_adapter.edit_menu_item.EditMenuItemPresenter;
 import interface_adapter.add_menu_item.*;
 import interface_adapter.cuisine_form.*;
 import interface_adapter.details.*;
@@ -15,11 +20,54 @@ import interface_adapter.edit_cuisine.*;
 import interface_adapter.edit_menu_item.*;
 import interface_adapter.edit_truck_location.*;
 import interface_adapter.location_form.LocationFormViewModel;
+import interface_adapter.edit_truck_location.EditTruckLocationController;
+import interface_adapter.edit_truck_location.EditTruckLocationPresenter;
+import interface_adapter.location_form.LocationFormViewModel;
 import interface_adapter.manage_menu.ManageMenuViewModel;
-import interface_adapter.map.*;
-import interface_adapter.remove_menu_item.*;
+import interface_adapter.map.MapController;
+import interface_adapter.map.MapPresenter;
+import interface_adapter.map.MapViewModel;
+import interface_adapter.remove_menu_item.RemoveMenuItemController;
+import interface_adapter.remove_menu_item.RemoveMenuItemPresenter;
+import interface_adapter.reply_to_review.ReplyToReviewController;
+import interface_adapter.reply_to_review.ReplyToReviewPresenter;
+import interface_adapter.reply_to_review.ReplyToReviewViewModel;
+import interface_adapter.sort_reviews.SortReviewsController;
+import interface_adapter.sort_reviews.SortReviewsPresenter;
+import interface_adapter.sort_reviews.SortReviewsViewModel;
 import interface_adapter.test.TestViewModel;
 import interface_adapter.top_bar.TopBarViewModel;
+import interface_adapter.view_owner_cuisine.ViewOwnerCuisineController;
+import interface_adapter.view_owner_cuisine.ViewOwnerCuisinePresenter;
+import interface_adapter.view_owner_menu.ViewOwnerMenuController;
+import interface_adapter.view_owner_menu.ViewOwnerMenuPresenter;
+import use_case.add_menu_item.AddMenuItemInputBoundary;
+import use_case.add_menu_item.AddMenuItemInteractor;
+import use_case.add_menu_item.AddMenuItemOutputBoundary;
+import use_case.edit_cuisine.EditCuisineInputBoundary;
+import use_case.edit_cuisine.EditCuisineInteractor;
+import use_case.edit_cuisine.EditCuisineOutputBoundary;
+import use_case.edit_menu_item.EditMenuItemInputBoundary;
+import use_case.edit_menu_item.EditMenuItemInteractor;
+import use_case.edit_menu_item.EditMenuItemOutputBoundary;
+import use_case.map.MapInputBoundary;
+import use_case.map.MapInteractor;
+import use_case.map.MapOutputBoundary;
+import use_case.remove_menu_item.RemoveMenuItemInputBoundary;
+import use_case.remove_menu_item.RemoveMenuItemInteractor;
+import use_case.remove_menu_item.RemoveMenuItemOutputBoundary;
+import use_case.reply_to_review.ReplyToReviewInputBoundary;
+import use_case.reply_to_review.ReplyToReviewInteractor;
+import use_case.reply_to_review.ReplyToReviewOutputBoundary;
+import use_case.sort_reviews.SortReviewsInputBoundary;
+import use_case.sort_reviews.SortReviewsInteractor;
+import use_case.sort_reviews.SortReviewsOutputBoundary;
+import use_case.view_owner_cuisine.ViewOwnerCuisineInputBoundary;
+import use_case.view_owner_cuisine.ViewOwnerCuisineInteractor;
+import use_case.view_owner_cuisine.ViewOwnerCuisineOutputBoundary;
+import use_case.view_owner_menu.ViewOwnerMenuInputBoundary;
+import use_case.view_owner_menu.ViewOwnerMenuInteractor;
+import use_case.view_owner_menu.ViewOwnerMenuOutputBoundary;
 import interface_adapter.view_owner_cuisine.*;
 import interface_adapter.view_owner_location.*;
 import interface_adapter.view_owner_menu.*;
@@ -35,10 +83,18 @@ import use_case.view_owner_menu.*;
 import view.*;
 import view.map.MapView;
 
-import java.awt.*;
+import java.awt.CardLayout;
+import java.awt.Dimension;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.EnumMap;
 import java.util.List;
-import javax.swing.*;
+import java.util.Map;
+import javax.swing.JFrame;
+import javax.swing.JPanel;
+import javax.swing.WindowConstants;
 
 /**
  * Builds the Swing app using the builder pattern.
@@ -54,6 +110,7 @@ public class AppBuilder {
     static final double MAP_VIEW_SIZE = 0.5;
     // Temporary until signup/login exist: every action runs as this owner
     private static final String DEMO_OWNER = "owner";
+    private static final String DEMO_TRUCK_NAME = "Food Truck 1";
 
     // DAOs
     private final DataBase database;
@@ -83,6 +140,12 @@ public class AppBuilder {
 
     private AddMenuItemViewModel addMenuItemViewModel;
     private AddMenuItemView addMenuItemView;
+
+    private SortReviewsViewModel sortReviewsViewModel;
+    private SortReviewsView sortReviewsView;
+
+    private ReplyToReviewViewModel replyToReviewViewModel;
+    private ReplyToReviewView replyToReviewView;
 
     private ManageMenuViewModel manageMenuViewModel;
     private ManageMenuView manageMenuView;
@@ -117,7 +180,8 @@ public class AppBuilder {
         databaseMapDataAccessObject = new DatabaseMapDataAccessObject(database);
 
         // Temporary sample data until trucks can be registered through signup
-        final FoodTruck demoTruck = new FoodTruck("Food Truck 1",
+        foodTruckDataAccessObject.addUser(new User(DEMO_OWNER, UserType.OWNER));
+        final FoodTruck demoTruck = new FoodTruck(DEMO_TRUCK_NAME,
                 new Location(43.66, -79.39), List.of("Korean"), List.of());
         demoTruck.addMenuItem(new MenuItem("Bibimbap", "Rice bowl with vegetables and egg",
                 new BigDecimal("12.00")));
@@ -150,19 +214,43 @@ public class AppBuilder {
     }
 
     /**
-     * Adds the map view, shown in the left pane of the dual pane view.
+     * Adds sample reviews to a truck. The last two reviews rate only OVERALL, so
+     * it shows as "Not rated" when sorting by any other category.
      *
-     * @return this builder
+     * @param truck the truck to add the reviews to
      */
-    public AppBuilder addMapView() {
-        mapViewModel = new MapViewModel();
-        mapView = new MapView(mapViewModel, viewManagerModel);
-        return this;
+    private static void addSampleReviews(FoodTruck truck) {
+        truck.addReview(Review.fromGoogleMaps("Soham", allRated(5, 4),
+                "Great food", null, LocalDateTime.parse("2026-11-01T12:00")));
+        truck.addReview(Review.fromGoogleMaps("Ethan", allRated(3, 2),
+                "Not a good experience", null, LocalDateTime.parse("2026-11-10T12:00")));
+        truck.addReview(Review.fromGoogleMaps("Clelia", allRated(4, 2),
+                "Decent", null, LocalDateTime.parse("2026-11-20T12:00")));
+        truck.addReview(Review.fromGoogleMaps("Joshua", Map.of(Category.OVERALL, 4),
+                "Imported from Google Maps", null, LocalDateTime.parse("2026-11-25T12:00")));
+        truck.addReview(Review.fromGoogleMaps("Gilbert", Map.of(Category.OVERALL, 4),
+                "The hot dog was a great deal", null, LocalDateTime.parse("2026-11-26T12:00")));
     }
 
     /**
-     * Adds the details view, shown in the right pane of the dual pane view,
-     * along with the cards it can switch between.
+     * Builds a rating for every category: one score for OVERALL and another
+     * for all the other categories.
+     *
+     * @param overall the score for OVERALL
+     * @param other   the score for every other category
+     * @return the ratings
+     */
+    private static Map<Category, Integer> allRated(int overall, int other) {
+        final Map<Category, Integer> ratings = new EnumMap<>(Category.class);
+        for (Category category : Category.values()) {
+            ratings.put(category, other);
+        }
+        ratings.put(Category.OVERALL, overall);
+        return ratings;
+    }
+
+    /**
+     * Adds the Details view to the application.
      *
      * @return this builder
      */
@@ -213,6 +301,22 @@ public class AppBuilder {
         testViewModel = new TestViewModel();
         testView = new TestView(testViewModel, mapViewModel);
         detailsView.addView(testView, TestViewModel.VIEW_NAME);
+        return this;
+    }
+
+    /**
+     * Adds the Map and Details views to the application.
+     *
+     * @return this builder
+     */
+
+    public AppBuilder addMapView() {
+        mapViewModel = new MapViewModel();
+        mapView = new MapView(mapViewModel, viewManagerModel);
+
+        detailsViewModel = new DetailsViewModel();
+        detailsView = new DetailsView(detailsViewModel);
+
         return this;
     }
 
@@ -375,8 +479,73 @@ public class AppBuilder {
     }
 
     /**
-     * Builds the main window and shows the dual pane view.
-     * {@link #addMapView()} and {@link #addDetailsView()} must be called first.
+     * Adds the Sort Reviews view to the application.
+     *
+     * @return this builder
+     */
+    public AppBuilder addSortReviewsView() {
+        sortReviewsViewModel = new SortReviewsViewModel();
+        sortReviewsView = new SortReviewsView(sortReviewsViewModel);
+        FoodTruck truck = foodTruckDataAccessObject.getTruckByOwner(DEMO_OWNER);
+        sortReviewsView.setTruckName(truck.getName());
+        detailsView.addView(sortReviewsView, SortReviewsViewModel.VIEW_NAME);
+        return this;
+    }
+
+    /**
+     * Adds the Sort Reviews use case to the application.
+     * Must be called after {@link #addSortReviewsView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addSortReviewsUseCase() {
+        final SortReviewsOutputBoundary sortReviewsPresenter =
+                new SortReviewsPresenter(sortReviewsViewModel);
+        final SortReviewsInputBoundary sortReviewsInteractor =
+                new SortReviewsInteractor(foodTruckDataAccessObject, sortReviewsPresenter);
+
+        final SortReviewsController sortReviewsController =
+                new SortReviewsController(sortReviewsInteractor);
+        sortReviewsView.setController(sortReviewsController);
+        sortReviewsView.loadReviews();
+        return this;
+    }
+
+    /**
+     * Adds the Reply to Review view under the review table.
+     * Must be called after {@link #addSortReviewsView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addReplyToReviewView() {
+        replyToReviewViewModel = new ReplyToReviewViewModel();
+        replyToReviewView = new ReplyToReviewView(replyToReviewViewModel);
+        replyToReviewView.setUsername(DEMO_OWNER);
+        replyToReviewView.setTruckName(DEMO_TRUCK_NAME);
+        sortReviewsView.setReplyView(replyToReviewView);
+        return this;
+    }
+
+    /**
+     * Adds the Reply to Review use case to the application.
+     * Must be called after {@link #addReplyToReviewView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addReplyToReviewUseCase() {
+        final ReplyToReviewOutputBoundary replyToReviewPresenter =
+                new ReplyToReviewPresenter(replyToReviewViewModel);
+        final ReplyToReviewInputBoundary replyToReviewInteractor =
+                new ReplyToReviewInteractor(foodTruckDataAccessObject, replyToReviewPresenter);
+
+        final ReplyToReviewController replyToReviewController =
+                new ReplyToReviewController(replyToReviewInteractor);
+        replyToReviewView.setController(replyToReviewController);
+        return this;
+    }
+
+    /**
+     * Builds the application window.
      *
      * @return the application frame
      */

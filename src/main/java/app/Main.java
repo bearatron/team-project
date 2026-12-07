@@ -27,6 +27,10 @@ public class Main {
                 .addEditTruckView()
                 .addCuisineUseCases()
                 .addLocationUseCases()
+                .addSortReviewsView()
+                .addSortReviewsUseCase()
+                .addReplyToReviewView()
+                .addReplyToReviewUseCase()
                 .build();
 
         application.pack();
