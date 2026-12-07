@@ -117,6 +117,19 @@ public class BrowseTrucksView extends JPanel {
     }
 
     /**
+     * Reloads the truck list and the selected truck's page, so their ratings and
+     * review counts are up to date, for example after a review was posted. Stays on
+     * the current tab of the truck's page.
+     */
+    public void refreshTrucks() {
+        loadTrucks();
+        final String selected = mapViewModel.getState().getSelectedTruckName();
+        if (selected != null && viewTruckDetailsController != null) {
+            viewTruckDetailsController.execute(selected);
+        }
+    }
+
+    /**
      * Selects a truck, exactly like clicking its pin on the map.
      *
      * @param truckName the truck to select, or null to clear the selection
