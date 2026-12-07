@@ -1,5 +1,7 @@
 # Team Project
 
+[Presentation slides](docs/presentation-slides.pdf)
+
 ## Team Information
 
 ### Team Members
@@ -16,6 +18,15 @@
 ### Domain
 
 Google Maps for food trucks on the UofT St. George campus
+
+---
+
+## How to Run
+
+1. Create a Gemini API key [here](https://aistudio.google.com/) (only needed for generating review summaries)
+2. Create a `.env` file at the project root and copy `.env.example` into it
+3. Paste your Gemini key into the `GEMINI_API_KEY` field
+4. Run `Main.java`
 
 ---
 
@@ -420,10 +431,10 @@ Data access interfaces that allow the use cases to access external services
 
 ---
 
-## UI mockup
+## Screenshots
 
-[View on Excalidraw](https://excalidraw.com/#json=Hxk7XJC-SIrKMmBUdRkQH,6kkM5ceTRv3PNQZcdHAvWQ)
-![UI mockup](ui-mockup.png)
+![browse food trucks page](/docs/browse-food-trucks.png)
+![food truck selected](/docs/food-truck-selected.png)
 
 
 ## API Usage
@@ -442,13 +453,5 @@ Data access interfaces that allow the use cases to access external services
 ### UML Class Diagram
 
 UML diagram for the edit truck location use case
-![UML diagram for edit truck location use case](edit-truck-location-uml.png)
+![UML diagram for edit truck location use case](docs/edit-truck-location-uml.png)
 
----
-
-## How to Run
-
-1. Create a Gemini API key [here](https://aistudio.google.com/)
-2. Create a `.env` file at the project root and copy `.env.example` into it
-3. Paste your Gemini key into the `GEMINI_API_KEY` field
-4. Run `Main.java`
