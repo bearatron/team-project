@@ -3,6 +3,7 @@ package use_case.add_menu_item;
 import entities.FoodTruck;
 import entities.MenuItem;
 import use_case.MenuItemInputValidator;
+import use_case.SaveFailure;
 
 import java.math.BigDecimal;
 
@@ -53,7 +54,12 @@ public class AddMenuItemInteractor implements AddMenuItemInputBoundary {
 
         // 4. Add the item, save, and report success
         truck.addMenuItem(new MenuItem(name, description, price));
-        dataAccess.save(truck);
+        try {
+            dataAccess.save(truck);
+        } catch (RuntimeException exception) {
+            presenter.prepareFailView(SaveFailure.MESSAGE);
+            return;
+        }
 
         presenter.prepareSuccessView(new AddMenuItemOutputData(name, description, price));
     }

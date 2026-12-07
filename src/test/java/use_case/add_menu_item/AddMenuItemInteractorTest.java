@@ -7,6 +7,7 @@ import java.util.List;
 import entities.MenuItem;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import use_case.SaveFailure;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -99,10 +100,22 @@ class AddMenuItemInteractorTest {
         assertEquals("An item named \"taco\" already exists.", presenter.error);
     }
 
+    @Test
+    void failsWithMessageWhenSaveFails() {
+        dataAccess.failOnSave = true;
+
+        interactor.execute(new AddMenuItemInputData("owner", "Taco", "4.50", "Beef taco"));
+
+        assertEquals(SaveFailure.MESSAGE, presenter.error);
+        assertNull(presenter.output);
+        assertFalse(dataAccess.saved);
+    }
+
     /** A fake data access object that stores one truck in memory. */
     private static class FakeDataAccess implements AddMenuItemDataAccessInterface {
         private FoodTruck truck;
         private boolean saved;
+        private boolean failOnSave;
 
         FakeDataAccess(FoodTruck truck) {
             this.truck = truck;
@@ -115,6 +128,9 @@ class AddMenuItemInteractorTest {
 
         @Override
         public void save(FoodTruck foodTruck) {
+            if (failOnSave) {
+                throw new RuntimeException("Database access failed.");
+            }
             saved = true;
         }
     }

@@ -43,7 +43,7 @@ Informal list of features. Details specified in [user stories](#user-stories) an
     - custom API for location of food trucks
 4. view details of a food truck: name, cuisine, price range, menu, images, reviews
 5. view summary of a food truck's reviews (LLM api)
-6. post a review to a food truck with rating or images
+6. post a review to a food truck with ratings and optional text
     - rating out of 5
     - optional written review
     - categories: overall, service, food quality, value for money
@@ -92,7 +92,6 @@ MVP user stories listed below
 
 Writing and editing reviews
 - As a reviewer, I want to review a food truck, so other users can learn from my experience.
-- As a reviewer, I want to attach images to my review, so I can show what I ordered.
 - As a reviewer, I want to rate a food truck in specific rating categories, so my feedback is more detailed.
 - (stretch): As a reviewer, I want to edit my review, so I can correct it.
 - (stretch): As a reviewer, I want to delete my review, so I can remove it.
@@ -127,9 +126,6 @@ useful constants
 |---|---|
 | `MAX_REVIEW_TEXT_LENGTH` | 1000 characters |
 | `MAX_REPLY_TEXT_LENGTH` | 500 characters |
-| `MAX_IMAGES_PER_REVIEW` | 5 |
-| `MAX_IMAGE_SIZE` | 5 MB |
-| `ALLOWED_IMAGE_TYPES` | JPEG, PNG |
 | `MIN_PASSWORD_LENGTH` | 8 |
 | `MIN_REVIEWS_FOR_SUMMARY` | 5 text reviews |
 | `SUMMARY_REGEN_THRESHOLD` | 5 new text reviews |
@@ -217,7 +213,7 @@ useful constants
 - **Actor:** Reviewer
 - **Preconditions:** A user is logged in.
 - **Main flow:**
-    1. User submits a truck identifier, a rating from 1 to 5 for each rating category, and optional text (images are handled in [this use case](#attach-images-to-a-review)).
+    1. User submits a truck identifier, a rating from 1 to 5 for each rating category, and optional text.
     2. System validates the input.
     3. System saves the review with the reviewer, truck, source `APP` and the current timestamp.
     4. System returns the new review.
@@ -228,19 +224,6 @@ useful constants
     - The reviewer has already reviewed this truck.
 - **Postconditions:** The review is saved on the truck, so the truck's averages include it the next time they are read.
 
-### Attach images to a review
-
-- **Actor:** Reviewer
-- **Preconditions:** A user is logged in.
-- **Main flow:** This is part of the "Post a review" interactor (same request, same submit), not a separate request.
-    1. User includes one or more image files in the review.
-    2. System validates each file's type and size and the total image count.
-    3. When the review is saved, the system stores the images through [image storage](#image-storage) and links them to the review.
-- **Alternate/error flows:**
-    - The file type is unsupported, the file exceeds `MAX_IMAGE_SIZE`, or the image count exceeds `MAX_IMAGES_PER_REVIEW`, so the system rejects that file and keeps the rest.
-    - The file cannot be read or stored, so the system skips it, reports it in the output, and the review is still saved.
-- **Postconditions:** The review has zero or more linked images.
-
 ### View a truck's reviews
 
 - **Actor:** User
@@ -248,7 +231,7 @@ useful constants
 - **Main flow:**
     1. User submits a truck identifier.
     2. System loads the truck's reviews, newest first.
-    3. System returns each review's author display name, source, category ratings, text, images, timestamp and owner reply (if any).
+    3. System returns each review's author display name, source, category ratings, text, timestamp and owner reply (if any).
 - **Alternate/error flows:**
     - The truck does not exist, so the system returns an error.
     - The truck has no reviews, so the system returns an empty list.
@@ -389,7 +372,7 @@ Data access interfaces that allow the use cases to access external services
 
 ### Image storage
 
-- **Used by:** Attach images to a review, Upload a truck photo, Remove a truck photo, Delete a review
+- **Used by:** Upload a truck photo, Remove a truck photo, Delete a review
 - **Save:** Given an image file that has already passed validation by the calling use case, store it exactly once under a unique ID and return its path. If the write fails, remove any partial file, report a storage error and leave nothing behind.
 - **Delete:** Given an image path, delete the stored file. If deletion fails, report the failure so the caller can still remove the `Image` record and queue the file for later cleanup.
 - **Open question:** Should thumbnails be generated?

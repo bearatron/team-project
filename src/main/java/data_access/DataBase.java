@@ -11,11 +11,6 @@ import entities.UserType;
 import org.apache.commons.lang3.tuple.Pair;
 import org.sqlite.SQLiteConfig;
 
-import java.awt.Graphics2D;
-import java.awt.Image;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -30,7 +25,6 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.*;
-import javax.imageio.ImageIO;
 
 /**
  * SQLite database wrapper where all persisting data is stored.
@@ -331,12 +325,6 @@ public class DataBase implements FoodTruckStorage, UserStorage, ReviewStorage {
         }
     }
 
-    private void storePhotos(int reviewId, List<Image> photos) throws SQLException {
-        try (Connection connection = DriverManager.getConnection(this.databaseUrl())) {
-            insertReviewPhotos(connection, reviewId, photos);
-        }
-    }
-
     private List<Review> getTruckReviews(String truckName) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl());) {
             PreparedStatement statement = connection.prepareStatement(
@@ -364,7 +352,7 @@ public class DataBase implements FoodTruckStorage, UserStorage, ReviewStorage {
                         outAppAuthor,
                         getRatings(reviewId),
                         textReview,
-                        getReviewPhotos(reviewId),
+                        List.of(),
                         getReply(reviewId),
                         datePosted
                 ));
@@ -419,7 +407,6 @@ public class DataBase implements FoodTruckStorage, UserStorage, ReviewStorage {
                     }
                 }
                 insertReviewRatings(connection, reviewId, review.getRatings());
-                insertReviewPhotos(connection, reviewId, review.getPhotos());
                 connection.commit();
             } catch (SQLException error) {
                 connection.rollback();
@@ -447,15 +434,12 @@ public class DataBase implements FoodTruckStorage, UserStorage, ReviewStorage {
                     statement.setInt(2, reviewId);
                     statement.executeUpdate();
                 }
-                for (String table : List.of("ratings", "photos")) {
-                    try (PreparedStatement statement = connection.prepareStatement(
-                            "DELETE FROM " + table + " WHERE review_id = ?")) {
-                        statement.setInt(1, reviewId);
-                        statement.executeUpdate();
-                    }
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "DELETE FROM ratings WHERE review_id = ?")) {
+                    statement.setInt(1, reviewId);
+                    statement.executeUpdate();
                 }
                 insertReviewRatings(connection, reviewId, review.getRatings());
-                insertReviewPhotos(connection, reviewId, review.getPhotos());
                 connection.commit();
             } catch (SQLException error) {
                 connection.rollback();
@@ -464,30 +448,6 @@ public class DataBase implements FoodTruckStorage, UserStorage, ReviewStorage {
         } catch (SQLException error) {
             throw new RuntimeException("Could not update the review in the database.", error);
         }
-    }
-
-    private List<Image> getReviewPhotos(int reviewId) throws SQLException {
-        final List<Image> photos = new ArrayList<>();
-        try (Connection connection = DriverManager.getConnection(this.databaseUrl());
-                PreparedStatement statement = connection.prepareStatement(
-                        "SELECT photo FROM photos WHERE review_id = ? ORDER BY id")) {
-            statement.setInt(1, reviewId);
-            try (ResultSet results = statement.executeQuery()) {
-                while (results.next()) {
-                    try {
-                        final Image photo = ImageIO.read(
-                                new ByteArrayInputStream(results.getBytes("photo")));
-                        if (photo == null) {
-                            throw new SQLException("A stored review photo is not a valid image.");
-                        }
-                        photos.add(photo);
-                    } catch (IOException error) {
-                        throw new SQLException("Could not decode a stored review photo.", error);
-                    }
-                }
-            }
-        }
-        return List.copyOf(photos);
     }
 
     private static void insertReviewRatings(Connection connection, int reviewId,
@@ -501,43 +461,6 @@ public class DataBase implements FoodTruckStorage, UserStorage, ReviewStorage {
                 statement.addBatch();
             }
             statement.executeBatch();
-        }
-    }
-
-    private static void insertReviewPhotos(Connection connection, int reviewId,
-                                           List<Image> photos) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(
-                "INSERT INTO photos (review_id, photo) VALUES (?, ?)")) {
-            for (Image photo : photos) {
-                statement.setInt(1, reviewId);
-                statement.setBytes(2, encodePhoto(photo));
-                statement.addBatch();
-            }
-            statement.executeBatch();
-        }
-    }
-
-    private static byte[] encodePhoto(Image image) throws SQLException {
-        final BufferedImage bufferedImage;
-        if (image instanceof BufferedImage existing) {
-            bufferedImage = existing;
-        } else {
-            bufferedImage = new BufferedImage(image.getWidth(null), image.getHeight(null),
-                    BufferedImage.TYPE_INT_ARGB);
-            final Graphics2D graphics = bufferedImage.createGraphics();
-            try {
-                graphics.drawImage(image, 0, 0, null);
-            } finally {
-                graphics.dispose();
-            }
-        }
-        try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
-            if (!ImageIO.write(bufferedImage, "png", output)) {
-                throw new SQLException("PNG encoding is unavailable.");
-            }
-            return output.toByteArray();
-        } catch (IOException error) {
-            throw new SQLException("Could not encode a review photo.", error);
         }
     }
 
@@ -599,7 +522,6 @@ public class DataBase implements FoodTruckStorage, UserStorage, ReviewStorage {
                     if (review.getReply() != null) {
                         storeReply(reviewId, review.getReply());
                     }
-                    storePhotos(reviewId, review.getPhotos());
                 }
             }
         }

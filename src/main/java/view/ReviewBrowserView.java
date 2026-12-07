@@ -18,7 +18,6 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.Image;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.time.format.DateTimeFormatter;
@@ -31,7 +30,6 @@ import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
@@ -318,17 +316,6 @@ public class ReviewBrowserView extends JPanel implements ReviewBrowserViewModelL
             body.setForeground(TEXT);
             body.setRows(Math.min(5, Math.max(2, review.getText().length() / 58 + 1)));
             addStackItem(content, body, 8);
-        }
-        if (!review.getPhotos().isEmpty()) {
-            final JPanel photos = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-            photos.setOpaque(false);
-            for (Image image : review.getPhotos()) {
-                final Image scaled = image.getScaledInstance(132, 96, Image.SCALE_SMOOTH);
-                final JLabel photo = new JLabel(new ImageIcon(scaled));
-                photo.setBorder(BorderFactory.createLineBorder(new Color(222, 226, 232)));
-                photos.add(photo);
-            }
-            addStackItem(content, photos, 8);
         }
         if (review.getReply() != null) {
             final JPanel reply = new JPanel(new BorderLayout(4, 3));

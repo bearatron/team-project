@@ -80,7 +80,7 @@ class PostReviewInteractorTest {
                 presenter, FIXED_CLOCK);
 
         interactor.execute(new PostReviewInputData("Campus Tacos", changedRatings(),
-                "Updated", List.of(), true));
+                "Updated", true));
 
         assertEquals(1, store.reviews.size());
         assertEquals("Updated", store.reviews.getFirst().getText());

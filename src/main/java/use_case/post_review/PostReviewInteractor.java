@@ -6,7 +6,6 @@ import entities.User;
 import entities.UserType;
 import use_case.current_user.CurrentUserDataAccessInterface;
 
-import java.awt.Image;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.EnumMap;
@@ -16,7 +15,6 @@ import java.util.Map;
 /** Validates a reviewer submission and persists it through an output port. */
 public class PostReviewInteractor implements PostReviewInputBoundary {
     public static final int MAX_REVIEW_TEXT_LENGTH = 1000;
-    public static final int MAX_REVIEW_IMAGES = 5;
 
     private final PostReviewDataAccessInterface reviewDataAccess;
     private final CurrentUserDataAccessInterface currentUserDataAccess;
@@ -81,13 +79,6 @@ public class PostReviewInteractor implements PostReviewInputBoundary {
         }
         final String optionalText = text.isEmpty() ? null : text;
 
-        final List<Image> photos = inputData.photos();
-        if (photos.size() > MAX_REVIEW_IMAGES || photos.stream().anyMatch(photo ->
-                photo == null || photo.getWidth(null) <= 0 || photo.getHeight(null) <= 0)) {
-            fail("Choose up to " + MAX_REVIEW_IMAGES + " valid images.");
-            return;
-        }
-
         final List<Review> existingReviews;
         try {
             existingReviews = reviewDataAccess.findReviews(truckName);
@@ -108,7 +99,7 @@ public class PostReviewInteractor implements PostReviewInputBoundary {
 
         final LocalDateTime posted = inputData.editing()
                 ? ownReview.getTimePosted() : LocalDateTime.now(clock);
-        final Review review = Review.fromInApp(author, ratings, optionalText, photos, posted);
+        final Review review = Review.fromInApp(author, ratings, optionalText, List.of(), posted);
         try {
             if (inputData.editing()) {
                 reviewDataAccess.updateReview(truckName, review);

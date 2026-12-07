@@ -9,6 +9,7 @@ import entities.Location;
 import entities.MenuItem;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import use_case.SaveFailure;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -115,6 +116,17 @@ class EditCuisineInteractorTest {
         assertEquals(NO_TRUCK_MESSAGE, presenter.failMessage);
     }
 
+    @Test
+    void failsWithMessageWhenSaveFails() {
+        dao.failOnSave = true;
+
+        interactor.execute(new EditCuisineInputData(OWNER, "Korean, Mexican"));
+
+        assertEquals(SaveFailure.MESSAGE, presenter.failMessage);
+        assertNull(presenter.successData);
+        assertNull(dao.savedTruck);
+    }
+
     /**
      * A fake data access object that holds one owner's truck in memory.
      */
@@ -122,6 +134,7 @@ class EditCuisineInteractorTest {
         private final String owner;
         private final FoodTruck truck;
         private FoodTruck savedTruck;
+        private boolean failOnSave;
 
         FakeDataAccessObject(String owner, FoodTruck truck) {
             this.owner = owner;
@@ -138,6 +151,9 @@ class EditCuisineInteractorTest {
 
         @Override
         public void save(FoodTruck truckToSave) {
+            if (failOnSave) {
+                throw new RuntimeException("Database access failed.");
+            }
             savedTruck = truckToSave;
         }
     }
