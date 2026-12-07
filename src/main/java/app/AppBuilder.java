@@ -267,16 +267,12 @@ public class AppBuilder {
         // Login dialog is attached after the owner frame is created in build().
         topBarView.setLoginAction(() -> {
             if (loginDialog != null) {
+                loginView.prepareToOpen();
                 loginDialog.setLocationRelativeTo(topBarView);
                 loginDialog.setVisible(true);
             }
         });
-        topBarView.setSignupAction(() -> {
-            if (signUpDialog != null) {
-                signUpDialog.setLocationRelativeTo(topBarView);
-                signUpDialog.setVisible(true);
-            }
-        });
+        topBarView.setSignupAction(this::openSignUpDialog);
         topBarView.setLogoutAction(() -> {
             currentUserDataAccessObject.setCurrentUser(null);
             authenticationViewModel.setState(null, "", false);
@@ -287,6 +283,14 @@ public class AppBuilder {
         });
 
         return this;
+    }
+
+    private void openSignUpDialog() {
+        if (signUpDialog != null) {
+            signUpView.prepareToOpen();
+            signUpDialog.setLocationRelativeTo(topBarView);
+            signUpDialog.setVisible(true);
+        }
     }
 
     /**
@@ -548,6 +552,10 @@ public class AppBuilder {
         signUpDialog.setMinimumSize(new Dimension(500, 360));
         signUpDialog.pack();
         signUpView.setCloseAction(() -> signUpDialog.setVisible(false));
+        loginView.setSignUpAction(() -> {
+            loginDialog.setVisible(false);
+            openSignUpDialog();
+        });
 
         viewManagerModel.setState(AppViewName.DUAL_PANE);
         viewManagerModel.notifyViewChanged();
