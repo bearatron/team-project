@@ -3,6 +3,8 @@ package view.map;
 import interface_adapter.AppViewName;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.ViewManagerModelListener;
+import interface_adapter.location_form.LocationFormState;
+import interface_adapter.location_form.LocationFormViewModel;
 import interface_adapter.map.MapController;
 import interface_adapter.map.MapState;
 import interface_adapter.map.MapViewModel;
@@ -41,6 +43,7 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
     private static final Color UNSELECTED_COLOR = new Color(25, 129, 255);
     private static final Shape PIN_SHAPE = createPinShape();
 
+    private LocationFormViewModel locationFormViewModel;
     private final MapViewModel mapViewModel;
     private MapController mapController;
     private final ViewManagerModel viewManagerModel;
@@ -169,7 +172,7 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
     private void initPins() {
         waypointPainter.setRenderer((g, map, wp) -> {
             if (!wp.name().equals(mapViewModel.getState().getSelectedTruckName())) {
-                drawPin(g, map, wp, false);
+                drawPin(g, map, displayedPin(wp), false);
             }
         });
 
@@ -184,7 +187,7 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
                     final Rectangle view = map.getViewportBounds();
                     final Graphics2D g2 = (Graphics2D) g.create();
                     g2.translate(-view.getX(), -view.getY());
-                    drawPin(g2, map, pin, true);
+                    drawPin(g2, map, displayedPin(pin), true);
                     g2.dispose();
                     break;
                 }
@@ -199,12 +202,59 @@ public class MapView extends JPanel implements MapViewModelListener, ViewManager
                 if (!SwingUtilities.isLeftMouseButton(e)) {
                     return;
                 }
+                if (isRelocating()) {
+                    // the owner is moving their truck: the click moves their pin instead
+                    final GeoPosition clicked = mapViewer.convertPointToGeoPosition(e.getPoint());
+                    locationFormViewModel.getState()
+                            .movePin(clicked.getLatitude(), clicked.getLongitude());
+                    locationFormViewModel.notifyStateChanged();
+                    return;
+                }
                 final TruckWaypoint hit = pinAt(e.getPoint());
                 final MapState state = mapViewModel.getState();
                 state.setSelectedTruckName(hit == null ? null : hit.name());
                 mapViewModel.notifySelectionChanged();
             }
         });
+    }
+
+    /**
+     * Returns whether the owner is currently moving their truck on the map.
+     *
+     * @return true while the Edit my truck screen is editing the location
+     */
+    private boolean isRelocating() {
+        return locationFormViewModel != null && locationFormViewModel.getState().isEditing();
+    }
+
+    /**
+     * Returns the pin as it should be drawn. The owner's truck is drawn where they
+     * moved it, even before the new location is saved.
+     *
+     * @param pin the pin at its saved position
+     * @return the pin at its pending position if it is being moved, otherwise the same pin
+     */
+    private TruckWaypoint displayedPin(TruckWaypoint pin) {
+        TruckWaypoint result = pin;
+        if (isRelocating()) {
+            final LocationFormState state = locationFormViewModel.getState();
+            if (pin.name().equals(state.getTruckName())) {
+                result = new TruckWaypoint(pin.name(), new GeoPosition(
+                        state.getPendingLatitude(), state.getPendingLongitude()));
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Sets the view model of the owner's truck location. While it is editing,
+     * clicks move the owner's pin instead of selecting trucks.
+     *
+     * @param locationFormViewModel the Location Form view model
+     */
+    public void setLocationFormViewModel(LocationFormViewModel locationFormViewModel) {
+        this.locationFormViewModel = locationFormViewModel;
+        locationFormViewModel.addListener(mapViewer::repaint);
     }
 
     private TruckWaypoint pinAt(Point click) {

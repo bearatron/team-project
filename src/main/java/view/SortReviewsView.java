@@ -12,6 +12,7 @@ import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableCellRenderer;
@@ -32,6 +33,7 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
     private SortReviewsController controller;
     private String truckName = "";
     private ReplyToReviewView replyView;
+    private Consumer<String> onWriteReview = name -> { };
     private List<ReviewRow> rows = new ArrayList<>();
 
     private final JComboBox<Category> categoryPicker = new JComboBox<>(Category.values());
@@ -46,6 +48,7 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
     private final JTable table = new JTable(tableModel);
     private final JLabel messageLabel = new JLabel(" ");
     private final JPanel bottomPanel = new JPanel();
+    private final JPanel writeReviewRow = new JPanel(new FlowLayout(FlowLayout.LEFT, GAP, GAP));
 
     /**
      * Creates the Sort Reviews view.
@@ -65,6 +68,15 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
         controls.add(directionPicker);
         controls.add(sortButton);
 
+        final JButton writeReviewButton = new JButton("Write a review");
+        writeReviewButton.addActionListener(event -> onWriteReview.accept(truckName));
+        writeReviewRow.add(writeReviewButton);
+        writeReviewRow.setVisible(false);
+
+        final JPanel toolbar = new JPanel(new BorderLayout());
+        toolbar.add(controls, BorderLayout.NORTH);
+        toolbar.add(writeReviewRow, BorderLayout.SOUTH);
+
         table.getSelectionModel().addListSelectionListener(event -> onSelectionChanged());
 
         final WrappingRenderer wrapping = new WrappingRenderer();
@@ -83,7 +95,7 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
 
         setLayout(new BorderLayout(GAP, GAP));
         setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
-        add(controls, BorderLayout.NORTH);
+        add(toolbar, BorderLayout.NORTH);
         add(new JScrollPane(table), BorderLayout.CENTER);
         add(bottomPanel, BorderLayout.SOUTH);
     }
@@ -150,6 +162,24 @@ public class SortReviewsView extends JPanel implements SortReviewsViewModelListe
      */
     public void setTruckName(String truckName) {
         this.truckName = truckName;
+    }
+
+    /**
+     * Sets the action for the Write a review button.
+     *
+     * @param action action for the truck whose reviews are displayed
+     */
+    public void setOnWriteReview(Consumer<String> action) {
+        onWriteReview = action;
+    }
+
+    /**
+     * Shows the review form action when a reviewer is signed in.
+     *
+     * @param available whether the current user can open the form
+     */
+    public void setWriteReviewAvailable(boolean available) {
+        writeReviewRow.setVisible(available);
     }
 
     /**

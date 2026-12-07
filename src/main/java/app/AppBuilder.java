@@ -4,18 +4,34 @@ import data_access.*;
 import entities.*;
 import interface_adapter.AppViewName;
 import interface_adapter.ViewManagerModel;
-import interface_adapter.add_menu_item.*;
+import interface_adapter.add_menu_item.AddMenuItemController;
+import interface_adapter.add_menu_item.AddMenuItemPresenter;
+import interface_adapter.add_menu_item.AddMenuItemViewModel;
 import interface_adapter.authentication.AuthenticationPresenter;
 import interface_adapter.authentication.AuthenticationViewModel;
 import interface_adapter.authentication.LoginController;
-import interface_adapter.cuisine_form.*;
-import interface_adapter.details.*;
-import interface_adapter.edit_cuisine.*;
-import interface_adapter.edit_menu_item.*;
+import interface_adapter.authentication.LogoutController;
+import interface_adapter.authentication.LogoutPresenter;
+import interface_adapter.authentication.SignUpController;
+import interface_adapter.authentication.SignUpPresenter;
+import interface_adapter.cuisine_form.CuisineFormViewModel;
+import interface_adapter.details.DetailsViewModel;
+import interface_adapter.edit_cuisine.EditCuisineController;
+import interface_adapter.edit_cuisine.EditCuisinePresenter;
+import interface_adapter.edit_menu_item.EditMenuItemController;
+import interface_adapter.edit_menu_item.EditMenuItemPresenter;
+import interface_adapter.edit_truck_location.EditTruckLocationController;
+import interface_adapter.edit_truck_location.EditTruckLocationPresenter;
+import interface_adapter.list_trucks.ListTrucksController;
+import interface_adapter.list_trucks.ListTrucksPresenter;
+import interface_adapter.location_form.LocationFormViewModel;
 import interface_adapter.manage_menu.ManageMenuViewModel;
 import interface_adapter.map.MapController;
 import interface_adapter.map.MapPresenter;
 import interface_adapter.map.MapViewModel;
+import interface_adapter.post_review.PostReviewController;
+import interface_adapter.post_review.PostReviewPresenter;
+import interface_adapter.post_review.PostReviewViewModel;
 import interface_adapter.remove_menu_item.RemoveMenuItemController;
 import interface_adapter.remove_menu_item.RemoveMenuItemPresenter;
 import interface_adapter.reply_to_review.ReplyToReviewController;
@@ -26,10 +42,16 @@ import interface_adapter.sort_reviews.SortReviewsPresenter;
 import interface_adapter.sort_reviews.SortReviewsViewModel;
 import interface_adapter.test.TestViewModel;
 import interface_adapter.top_bar.TopBarViewModel;
+import interface_adapter.truck_details.TruckDetailsViewModel;
+import interface_adapter.truck_list.TruckListViewModel;
 import interface_adapter.view_owner_cuisine.ViewOwnerCuisineController;
 import interface_adapter.view_owner_cuisine.ViewOwnerCuisinePresenter;
+import interface_adapter.view_owner_location.ViewOwnerLocationController;
+import interface_adapter.view_owner_location.ViewOwnerLocationPresenter;
 import interface_adapter.view_owner_menu.ViewOwnerMenuController;
 import interface_adapter.view_owner_menu.ViewOwnerMenuPresenter;
+import interface_adapter.view_truck_details.ViewTruckDetailsController;
+import interface_adapter.view_truck_details.ViewTruckDetailsPresenter;
 import use_case.add_menu_item.AddMenuItemInputBoundary;
 import use_case.add_menu_item.AddMenuItemInteractor;
 import use_case.add_menu_item.AddMenuItemOutputBoundary;
@@ -39,25 +61,40 @@ import use_case.edit_cuisine.EditCuisineOutputBoundary;
 import use_case.edit_menu_item.EditMenuItemInputBoundary;
 import use_case.edit_menu_item.EditMenuItemInteractor;
 import use_case.edit_menu_item.EditMenuItemOutputBoundary;
+import use_case.edit_truck_location.EditTruckLocationInputBoundary;
+import use_case.edit_truck_location.EditTruckLocationInteractor;
+import use_case.edit_truck_location.EditTruckLocationOutputBoundary;
+import use_case.list_trucks.ListTrucksInputBoundary;
+import use_case.list_trucks.ListTrucksInteractor;
+import use_case.list_trucks.ListTrucksOutputBoundary;
 import use_case.login.LoginInteractor;
+import use_case.logout.LogoutInteractor;
 import use_case.map.MapInputBoundary;
 import use_case.map.MapInteractor;
 import use_case.map.MapOutputBoundary;
+import use_case.post_review.PostReviewInteractor;
 import use_case.remove_menu_item.RemoveMenuItemInputBoundary;
 import use_case.remove_menu_item.RemoveMenuItemInteractor;
 import use_case.remove_menu_item.RemoveMenuItemOutputBoundary;
 import use_case.reply_to_review.ReplyToReviewInputBoundary;
 import use_case.reply_to_review.ReplyToReviewInteractor;
 import use_case.reply_to_review.ReplyToReviewOutputBoundary;
+import use_case.signup.SignUpInteractor;
 import use_case.sort_reviews.SortReviewsInputBoundary;
 import use_case.sort_reviews.SortReviewsInteractor;
 import use_case.sort_reviews.SortReviewsOutputBoundary;
 import use_case.view_owner_cuisine.ViewOwnerCuisineInputBoundary;
 import use_case.view_owner_cuisine.ViewOwnerCuisineInteractor;
 import use_case.view_owner_cuisine.ViewOwnerCuisineOutputBoundary;
+import use_case.view_owner_location.ViewOwnerLocationInputBoundary;
+import use_case.view_owner_location.ViewOwnerLocationInteractor;
+import use_case.view_owner_location.ViewOwnerLocationOutputBoundary;
 import use_case.view_owner_menu.ViewOwnerMenuInputBoundary;
 import use_case.view_owner_menu.ViewOwnerMenuInteractor;
 import use_case.view_owner_menu.ViewOwnerMenuOutputBoundary;
+import use_case.view_truck_details.ViewTruckDetailsInputBoundary;
+import use_case.view_truck_details.ViewTruckDetailsInteractor;
+import use_case.view_truck_details.ViewTruckDetailsOutputBoundary;
 import view.*;
 import view.map.MapView;
 
@@ -66,13 +103,21 @@ import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.Window;
+import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.time.LocalDateTime;
 import java.util.EnumMap;
-import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
+import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 import javax.swing.WindowConstants;
 
 /**
@@ -96,7 +141,10 @@ public class AppBuilder {
     private final DataBase database;
     private final InMemoryCurrentUserDataAccessObject currentUserDataAccessObject;
     private final DatabaseMapDataAccessObject databaseMapDataAccessObject;
+    private final DatabaseReviewDataAccessObject reviewDataAccessObject;
     private final DatabaseFoodTruckDataAccessObject foodTruckDataAccessObject;
+    private final DatabaseOwnerTruckDataAccessObject ownerTruckDataAccessObject;
+    private final DatabaseBrowseTrucksDataAccessObject browseTrucksDataAccessObject;
 
     // Root view for app
     private final ViewManagerModel viewManagerModel;
@@ -122,7 +170,7 @@ public class AppBuilder {
     private AddMenuItemView addMenuItemView;
 
     private LoginView loginView;
-    private JDialog loginDialog;
+    private SignUpView signUpView;
 
     private SortReviewsViewModel sortReviewsViewModel;
     private SortReviewsView sortReviewsView;
@@ -137,8 +185,19 @@ public class AppBuilder {
     private CuisineFormView cuisineFormView;
     private EditTruckView editTruckView;
 
+    private LocationFormViewModel locationFormViewModel;
+    private LocationFormView locationFormView;
+
+    private TruckListViewModel truckListViewModel;
+    private TruckDetailsViewModel truckDetailsViewModel;
+    private BrowseTrucksView browseTrucksView;
+
+    /** The screen the details pane returns to, such as after logging out. */
+    private String homeViewName = EMPTY_VIEW_NAME;
     /** The details screen that was showing when the owner opened Edit my truck. */
     private String viewBeforeEditTruck = EMPTY_VIEW_NAME;
+    /** The truck selected on the map when the owner opened Edit my truck, or null if none. */
+    private String selectionBeforeEditTruck;
 
     /**
      * Creates a new AppBuilder.
@@ -161,9 +220,12 @@ public class AppBuilder {
 
         currentUserDataAccessObject = new InMemoryCurrentUserDataAccessObject();
         databaseMapDataAccessObject = new DatabaseMapDataAccessObject(database);
+        reviewDataAccessObject = new DatabaseReviewDataAccessObject(database);
 
         foodTruckDataAccessObject = new DatabaseFoodTruckDataAccessObject(
                 database, database, currentUserDataAccessObject);
+        ownerTruckDataAccessObject = new DatabaseOwnerTruckDataAccessObject(database, database);
+        browseTrucksDataAccessObject = new DatabaseBrowseTrucksDataAccessObject(database);
     }
 
     /**
@@ -233,6 +295,21 @@ public class AppBuilder {
         return this;
     }
 
+    /** Adds the sign-up form shown from the guest top-bar card. */
+    public AppBuilder addSignUpView() {
+        signUpView = new SignUpView(authenticationViewModel);
+        return this;
+    }
+
+    /** Connects registration to the same persistent user store used by login. */
+    public AppBuilder addSignUpUseCase() {
+        final SignUpController controller = new SignUpController(new SignUpInteractor(
+                new DatabaseLoginDataAccessObject(database), currentUserDataAccessObject,
+                new SignUpPresenter(authenticationViewModel, topBarViewModel)));
+        signUpView.setController(controller);
+        return this;
+    }
+
     /**
      * Creates the top bar and its view model and adds the bar to the top of the details panel.
      * Call this after the details panel has been created.
@@ -244,27 +321,42 @@ public class AppBuilder {
         topBarView = new TopBarView(topBarViewModel);
         detailsView.addTopBarView(topBarView);
 
-        // Login dialog is attached after the owner frame is created in build().
-        topBarView.setLoginAction(() -> {
-            if (loginDialog != null) {
-                loginDialog.setLocationRelativeTo(topBarView);
-                loginDialog.setVisible(true);
-            }
-        });
-        topBarView.setSignupAction(() -> {
-            topBarViewModel.getState().setUser("alice", UserType.REVIEWER);
-            topBarViewModel.notifyUserChanged();
-        });
-        topBarView.setLogoutAction(() -> {
-            currentUserDataAccessObject.setCurrentUser(null);
-            authenticationViewModel.setState(null, "", false);
-            topBarViewModel.getState().resetUser();
-            topBarViewModel.notifyUserChanged();
-            // Leave any owner-only screen, such as Edit my truck
-            showDetailsScreen(EMPTY_VIEW_NAME);
-        });
+        topBarView.setLoginAction(this::openLoginDialog);
+        topBarView.setSignupAction(this::openSignUpDialog);
 
         return this;
+    }
+
+    /** Creates the logout action for the shared authentication session. */
+    public AppBuilder addLogoutUseCase() {
+        final LogoutController logoutController = new LogoutController(new LogoutInteractor(
+                currentUserDataAccessObject, new LogoutPresenter(authenticationViewModel, topBarViewModel)));
+        topBarView.setLogoutAction(() -> {
+            logoutController.execute();
+            if (EditTruckView.VIEW_NAME.equals(
+                    detailsViewModel.getState().getCurrentViewName())) {
+                editTruckView.leave();
+                restoreSelectionBeforeEditTruck();
+            }
+            showDetailsScreen(homeViewName);
+        });
+        return this;
+    }
+
+    private void openLoginDialog() {
+        showAuthenticationDialog("Log in", loginView, new Dimension(420, 260),
+                loginView::clearTransientState, close -> {
+                    loginView.setCloseAction(close);
+                    loginView.setSignUpAction(() -> {
+                        close.run();
+                        SwingUtilities.invokeLater(this::openSignUpDialog);
+                    });
+                });
+    }
+
+    private void openSignUpDialog() {
+        showAuthenticationDialog("Create account", signUpView, new Dimension(500, 360),
+                signUpView::clearTransientState, signUpView::setCloseAction);
     }
 
     /**
@@ -374,7 +466,12 @@ public class AppBuilder {
         cuisineFormViewModel = new CuisineFormViewModel();
         cuisineFormView = new CuisineFormView(cuisineFormViewModel);
 
-        editTruckView = new EditTruckView(cuisineFormView, manageMenuView, manageMenuViewModel);
+        locationFormViewModel = new LocationFormViewModel();
+        locationFormView = new LocationFormView(locationFormViewModel);
+        mapView.setLocationFormViewModel(locationFormViewModel);
+
+        editTruckView = new EditTruckView(cuisineFormView, locationFormView,
+                manageMenuView, manageMenuViewModel);
         detailsView.addView(editTruckView, EditTruckView.VIEW_NAME);
 
         // The top bar's Edit my truck button opens this screen; Done goes back
@@ -387,18 +484,24 @@ public class AppBuilder {
                 cuisineFormView.setUsername(username);
                 manageMenuView.setUsername(username);
                 addMenuItemView.setUsername(username);
+                locationFormView.setUsername(username);
                 viewBeforeEditTruck = currentView;
+                // Loading the location selects the owner's truck, so remember the old selection
+                selectionBeforeEditTruck = mapViewModel.getState().getSelectedTruckName();
                 editTruckView.loadTruck();
                 showDetailsScreen(EditTruckView.VIEW_NAME);
             }
         });
-        editTruckView.setOnDone(() -> showDetailsScreen(viewBeforeEditTruck));
+        editTruckView.setOnDone(() -> {
+            restoreSelectionBeforeEditTruck();
+            showDetailsScreen(viewBeforeEditTruck);
+        });
         return this;
     }
 
     /**
      * Adds the View Owner Cuisine and Edit Cuisine use cases to the application.
-     * Must be called after {@link #addEditTruckView()}.
+     * Must be called after {@link #addEditTruckView()}
      *
      * @return this builder
      */
@@ -418,6 +521,85 @@ public class AppBuilder {
         cuisineFormView.setEditCuisineController(new EditCuisineController(editCuisineInteractor));
 
         return this;
+    }
+
+    /**
+     * Adds the View Owner Location and Edit Truck Location use cases to the
+     * application. Opening the Edit my truck screen loads the owner's location,
+     * which also selects their truck on the map and lets them move it.
+     * Must be called after {@link #addMapView()} and {@link #addEditTruckView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addLocationUseCases() {
+        final ViewOwnerLocationOutputBoundary viewOwnerLocationPresenter =
+                new ViewOwnerLocationPresenter(locationFormViewModel, mapViewModel);
+        final ViewOwnerLocationInputBoundary viewOwnerLocationInteractor =
+                new ViewOwnerLocationInteractor(
+                        ownerTruckDataAccessObject, viewOwnerLocationPresenter);
+        locationFormView.setViewOwnerLocationController(
+                new ViewOwnerLocationController(viewOwnerLocationInteractor));
+
+        final EditTruckLocationOutputBoundary editTruckLocationPresenter =
+                new EditTruckLocationPresenter(locationFormViewModel, mapViewModel);
+        final EditTruckLocationInputBoundary editTruckLocationInteractor =
+                new EditTruckLocationInteractor(
+                        ownerTruckDataAccessObject, editTruckLocationPresenter);
+        locationFormView.setEditTruckLocationController(
+                new EditTruckLocationController(editTruckLocationInteractor));
+
+        return this;
+    }
+
+    /**
+     * Adds the browse screen to the details pane and shows it: the truck list when no
+     * truck is selected, and the selected truck's page otherwise.
+     * Must be called after {@link #addMapView()} and {@link #addDetailsView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addBrowseTrucksView() {
+        truckListViewModel = new TruckListViewModel();
+        truckDetailsViewModel = new TruckDetailsViewModel();
+        browseTrucksView = new BrowseTrucksView(mapViewModel, viewManagerModel, detailsViewModel,
+                truckListViewModel, truckDetailsViewModel);
+        detailsView.addView(browseTrucksView, BrowseTrucksView.VIEW_NAME);
+
+        homeViewName = BrowseTrucksView.VIEW_NAME;
+        showDetailsScreen(BrowseTrucksView.VIEW_NAME);
+        return this;
+    }
+
+    /**
+     * Adds the List Trucks and View Truck Details use cases to the browse screen.
+     * Must be called after {@link #addBrowseTrucksView()}.
+     *
+     * @return this builder
+     */
+    public AppBuilder addBrowseTrucksUseCases() {
+        final ListTrucksOutputBoundary listTrucksPresenter =
+                new ListTrucksPresenter(truckListViewModel);
+        final ListTrucksInputBoundary listTrucksInteractor =
+                new ListTrucksInteractor(browseTrucksDataAccessObject, listTrucksPresenter);
+        browseTrucksView.setListTrucksController(new ListTrucksController(listTrucksInteractor));
+
+        final ViewTruckDetailsOutputBoundary viewTruckDetailsPresenter =
+                new ViewTruckDetailsPresenter(truckDetailsViewModel);
+        final ViewTruckDetailsInputBoundary viewTruckDetailsInteractor =
+                new ViewTruckDetailsInteractor(browseTrucksDataAccessObject, viewTruckDetailsPresenter);
+        browseTrucksView.setViewTruckDetailsController(
+                new ViewTruckDetailsController(viewTruckDetailsInteractor));
+        return this;
+    }
+
+    /**
+     * Selects the truck that was selected on the map before the owner opened Edit my truck,
+     * or clears the selection if none was. Opening Edit my truck selects the owner's truck,
+     * so without this the browse screen would come back on the owner's truck page.
+     */
+    private void restoreSelectionBeforeEditTruck() {
+        mapViewModel.getState().setSelectedTruckName(selectionBeforeEditTruck);
+        mapViewModel.notifySelectionChanged();
     }
 
     /**
@@ -461,6 +643,61 @@ public class AppBuilder {
         sortReviewsView.setController(sortReviewsController);
         sortReviewsView.loadReviews();
         return this;
+    }
+
+    /**
+     * Wires the post and edit dialog into the existing reviews screen.
+     *
+     * @return this builder
+     */
+    public AppBuilder addPostReviewUseCase() {
+        final PostReviewViewModel reviewModel = new PostReviewViewModel();
+        final PostReviewController controller = new PostReviewController(new PostReviewInteractor(
+                reviewDataAccessObject, currentUserDataAccessObject, new PostReviewPresenter(reviewModel)));
+        final PostReviewView reviewForm = new PostReviewView(reviewModel);
+        reviewForm.setController(controller);
+        sortReviewsView.setOnWriteReview(truckName -> {
+            controller.openForm(truckName);
+            if (reviewModel.getState().isError()) {
+                JOptionPane.showMessageDialog(sortReviewsView, reviewModel.getState().getMessage(),
+                        "Review", JOptionPane.ERROR_MESSAGE);
+            } else {
+                final String action = reviewModel.getState().getDraft().editing()
+                        ? "Edit review for " : "Write a review for ";
+                showPostReviewDialog(reviewForm, action + truckName);
+            }
+        });
+        authenticationViewModel.addListener(this::updateWriteReviewAvailability);
+        updateWriteReviewAvailability();
+        return this;
+    }
+
+    private void updateWriteReviewAvailability() {
+        final User user = currentUserDataAccessObject.getCurrentUser();
+        sortReviewsView.setWriteReviewAvailable(user != null && user.getUserType() == UserType.REVIEWER);
+    }
+
+    private void showPostReviewDialog(PostReviewView reviewForm, String title) {
+        final JDialog dialog = new JDialog(SwingUtilities.getWindowAncestor(sortReviewsView),
+                title, Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        dialog.setContentPane(reviewForm);
+        reviewForm.setCloseAction(dialog::dispose);
+        reviewForm.setOnReviewPosted(() -> {
+            dialog.dispose();
+            sortReviewsView.loadReviews();
+        });
+        dialog.getRootPane().registerKeyboardAction(event -> dialog.dispose(),
+                KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
+        try {
+            dialog.pack();
+            dialog.setLocationRelativeTo(sortReviewsView);
+            dialog.setVisible(true);
+        } finally {
+            reviewForm.setCloseAction(() -> { });
+            reviewForm.setOnReviewPosted(() -> { });
+            dialog.dispose();
+        }
     }
 
     /**
@@ -512,17 +749,49 @@ public class AppBuilder {
         application.setMinimumSize(new Dimension(960, 540));
         application.add(rootPanel);
 
-        loginDialog = new JDialog(application, "Log in", Dialog.ModalityType.APPLICATION_MODAL);
-        loginDialog.setDefaultCloseOperation(WindowConstants.HIDE_ON_CLOSE);
-        loginDialog.setContentPane(loginView);
-        loginDialog.setMinimumSize(new Dimension(420, 260));
-        loginDialog.pack();
-        loginView.setCloseAction(() -> loginDialog.setVisible(false));
-
         viewManagerModel.setState(AppViewName.DUAL_PANE);
         viewManagerModel.notifyViewChanged();
 
         return application;
+    }
+
+    private void showAuthenticationDialog(String title, JPanel form, Dimension minimumSize,
+                                          Runnable clearTransientState, Consumer<Runnable> bindCloseAction) {
+        final Window owner = SwingUtilities.getWindowAncestor(topBarView);
+        if (owner == null || !owner.isShowing()) {
+            return;
+        }
+
+        // A new native window prevents macOS from showing the previous dialog's saved frame.
+        clearTransientState.run();
+        final JDialog dialog = new JDialog(owner, title, Dialog.ModalityType.APPLICATION_MODAL);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        dialog.setContentPane(form);
+        dialog.setMinimumSize(minimumSize);
+
+        final Runnable close = () -> {
+            clearTransientState.run();
+            dialog.dispose();
+        };
+        dialog.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent event) {
+                clearTransientState.run();
+            }
+        });
+        dialog.getRootPane().registerKeyboardAction(event -> close.run(),
+                KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
+        bindCloseAction.accept(close);
+        try {
+            dialog.pack();
+            dialog.setLocationRelativeTo(topBarView);
+            dialog.setVisible(true);
+        } finally {
+            bindCloseAction.accept(() -> { });
+            if (dialog.isDisplayable()) {
+                close.run();
+            }
+        }
     }
 
     /**

@@ -39,6 +39,13 @@ public class AuthenticationViewModel {
         return error;
     }
 
+    /** Clears a previous form error while keeping the current user and confirmations. */
+    public void clearErrorMessage() {
+        if (error) {
+            setState(currentUser, null, false);
+        }
+    }
+
     /**
      * Registers a view listener.
      *
