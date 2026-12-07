@@ -73,6 +73,19 @@ class SignUpInteractorTest {
     }
 
     @Test
+    void storageUsesTheTruckLocationSuppliedByTheRequester() {
+        final DataBase database = createDatabase("specified-truck-location.db");
+        final SignUpDataAccessInterface accounts = new DatabaseSignUpDataAccessObject(database);
+        final User owner = new User("sam", UserType.OWNER);
+        final Location location = new Location(43.66, -79.39);
+
+        assertEquals(SignUpResult.CREATED, accounts.createAccount(owner, PASSWORD,
+                new OwnerTruckRegistration("Taco Town", location)));
+
+        assertEquals(location, database.getTruckByOwner(owner).getLocation());
+    }
+
+    @Test
     void rejectsDuplicateTruckNamesWithoutSavingTheNewOwner() {
         final DataBase database = createDatabase("duplicate-truck.db");
         final User owner = new User("existing-owner", UserType.OWNER);
@@ -147,7 +160,7 @@ class SignUpInteractorTest {
     void rejectsTakenUsername() {
         final DataBase database = createDatabase("duplicate.db");
         final SignUpDataAccessInterface accounts = new DatabaseSignUpDataAccessObject(database);
-        assertEquals(SignUpResult.CREATED, accounts.createAccount(new User("sam", UserType.REVIEWER), PASSWORD, ""));
+        assertEquals(SignUpResult.CREATED, accounts.createAccount(new User("sam", UserType.REVIEWER), PASSWORD, null));
         assertRejected(new SignUpInputData("sam", PASSWORD, PASSWORD, UserType.OWNER, "Taco Town"),
                 accounts, "That username is already taken.");
         assertEquals(UserType.REVIEWER, database.loadUser("sam").getUserType());
@@ -157,7 +170,7 @@ class SignUpInteractorTest {
     @Test
     void reportsFailedSaveWithoutStartingASession() {
         assertRejected(new SignUpInputData("sam", PASSWORD, PASSWORD, UserType.REVIEWER, ""),
-                (user, password, truckName) -> {
+                (user, password, truck) -> {
                     throw new IllegalStateException("Database unavailable");
                 }, "Could not save the account. Please try again.");
     }
@@ -173,7 +186,7 @@ class SignUpInteractorTest {
         assertEquals(expectedMessage, presenter.error);
     }
 
-    private static SignUpResult unexpectedSave(User user, String password, String truckName) {
+    private static SignUpResult unexpectedSave(User user, String password, OwnerTruckRegistration truck) {
         throw new AssertionError("Invalid input must be rejected before storage");
     }
 

@@ -1,5 +1,6 @@
 package use_case.signup;
 
+import entities.Location;
 import entities.User;
 import entities.UserType;
 import use_case.current_user.CurrentUserDataAccessInterface;
@@ -55,9 +56,11 @@ public class SignUpInteractor implements SignUpInputBoundary {
         }
 
         final User user = new User(username, inputData.userType());
+        final OwnerTruckRegistration truck = user.getUserType() == UserType.OWNER
+                ? new OwnerTruckRegistration(truckName, Location.CAMPUS_CENTER) : null;
         final SignUpResult result;
         try {
-            result = accountDataAccess.createAccount(user, password, truckName);
+            result = accountDataAccess.createAccount(user, password, truck);
         } catch (RuntimeException exception) {
             fail("Could not save the account. Please try again.");
             return;

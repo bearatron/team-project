@@ -133,7 +133,7 @@ public class DataBase implements FoodTruckStorage, UserStorage, ReviewStorage {
         }
     }
 
-    private String getTruckNameByOwner(User owner) throws SQLException {
+    String getTruckNameByOwner(User owner) throws SQLException {
         try (Connection connection = DriverManager.getConnection(this.databaseUrl())) {
             return getTruckNameByOwner(connection, owner);
         }

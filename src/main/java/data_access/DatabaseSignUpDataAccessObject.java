@@ -1,8 +1,8 @@
 package data_access;
 
-import entities.Location;
 import entities.User;
 import entities.UserType;
+import use_case.signup.OwnerTruckRegistration;
 import use_case.signup.SignUpDataAccessInterface;
 import use_case.signup.SignUpResult;
 
@@ -23,11 +23,11 @@ public class DatabaseSignUpDataAccessObject implements SignUpDataAccessInterface
     }
 
     @Override
-    public SignUpResult createAccount(User user, String password, String truckName) {
+    public SignUpResult createAccount(User user, String password, OwnerTruckRegistration truck) {
         if (user.getUserType() != UserType.OWNER) {
             return database.newUser(user, password) ? SignUpResult.CREATED : SignUpResult.USERNAME_TAKEN;
         }
-        if (truckName == null || truckName.isBlank()) {
+        if (truck == null || truck.name().isBlank()) {
             throw new IllegalArgumentException("Owner signup requires a truck name.");
         }
         try (Connection connection = database.openTruckWriteConnection()) {
@@ -37,11 +37,11 @@ public class DatabaseSignUpDataAccessObject implements SignUpDataAccessInterface
                     connection.rollback();
                     return SignUpResult.USERNAME_TAKEN;
                 }
-                if (DataBase.getTruckOwner(connection, truckName) != null) {
+                if (DataBase.getTruckOwner(connection, truck.name()) != null) {
                     connection.rollback();
                     return SignUpResult.TRUCK_NAME_TAKEN;
                 }
-                if (!DataBase.insertTruck(connection, truckName, user, Location.CAMPUS_CENTER)) {
+                if (!DataBase.insertTruck(connection, truck.name(), user, truck.location())) {
                     throw new SQLException("The truck was not inserted.");
                 }
                 connection.commit();

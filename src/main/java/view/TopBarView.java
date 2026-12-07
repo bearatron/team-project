@@ -1,5 +1,6 @@
 package view;
 
+import interface_adapter.top_bar.OwnerTruckAction;
 import interface_adapter.top_bar.TopBarState;
 import interface_adapter.top_bar.TopBarViewModel;
 import interface_adapter.top_bar.TopBarViewModelListener;
@@ -12,7 +13,7 @@ import javax.swing.*;
  *
  * <p>The view does not handle its button clicks itself. Code outside the view hooks them up
  * with {@link #setLoginAction}, {@link #setSignupAction}, {@link #setLogoutAction} and
- * {@link #setEditTruckAction}. Until an action is set, clicking its button does nothing.
+ * {@link #setOwnerTruckAction}. Until an action is set, clicking its button does nothing.
  */
 public class TopBarView extends JPanel implements TopBarViewModelListener {
     private final TopBarViewModel topBarViewModel;
@@ -20,12 +21,12 @@ public class TopBarView extends JPanel implements TopBarViewModelListener {
     private final JPanel cardPanel;
     private final JLabel reviewerUsernameLabel;
     private final JLabel ownerUsernameLabel;
-    private final JButton ownerTruckButton = new JButton("Edit my truck");
+    private final JButton ownerTruckButton = new JButton();
 
     private Runnable loginAction = () -> { };
     private Runnable signupAction = () -> { };
     private Runnable logoutAction = () -> { };
-    private Runnable editTruckAction = () -> { };
+    private Runnable ownerTruckAction = () -> { };
 
     /**
      * Creates the top bar, registers it as a listener on the view model, and shows the card
@@ -53,7 +54,7 @@ public class TopBarView extends JPanel implements TopBarViewModelListener {
         final JButton ownerLogoutButton = new JButton("Log out");
         ownerLogoutButton.addActionListener(event -> logoutAction.run());
 
-        ownerTruckButton.addActionListener(event -> editTruckAction.run());
+        ownerTruckButton.addActionListener(event -> ownerTruckAction.run());
 
         reviewerUsernameLabel = new JLabel();
         ownerUsernameLabel = new JLabel();
@@ -114,17 +115,8 @@ public class TopBarView extends JPanel implements TopBarViewModelListener {
      *
      * @param action the action to run, for example opening the edit truck view
      */
-    public void setEditTruckAction(Runnable action) {
-        this.editTruckAction = action;
-    }
-
-    /**
-     * Updates the owner action to edit or create a truck.
-     *
-     * @param assigned whether the current owner has a truck
-     */
-    public void setOwnerTruckAssigned(boolean assigned) {
-        ownerTruckButton.setText(assigned ? "Edit my truck" : "Create my truck");
+    public void setOwnerTruckAction(Runnable action) {
+        this.ownerTruckAction = action;
     }
 
     /**
@@ -143,6 +135,9 @@ public class TopBarView extends JPanel implements TopBarViewModelListener {
         }
         reviewerUsernameLabel.setText(usernameText);
         ownerUsernameLabel.setText(usernameText);
+        final OwnerTruckAction truckAction = state.getOwnerTruckAction();
+        ownerTruckButton.setText(truckAction.getLabel());
+        ownerTruckButton.setVisible(truckAction != OwnerTruckAction.NONE);
 
         cardLayout.show(cardPanel, state.getViewName());
     }

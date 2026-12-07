@@ -9,8 +9,8 @@ public interface SignUpDataAccessInterface {
      *
      * @param user account to create
      * @param password submitted password
-     * @param truckName required truck name for owners
+     * @param truck the required truck details for owners, or {@code null} for reviewers
      * @return the result of saving the new account
      */
-    SignUpResult createAccount(User user, String password, String truckName);
+    SignUpResult createAccount(User user, String password, OwnerTruckRegistration truck);
 }

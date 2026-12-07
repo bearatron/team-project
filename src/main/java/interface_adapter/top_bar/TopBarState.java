@@ -18,6 +18,7 @@ public class TopBarState {
 
     private String username;
     private UserType userType;
+    private OwnerTruckAction ownerTruckAction;
 
     /**
      * Creates a new TopBarState with no logged-in user.
@@ -63,6 +64,25 @@ public class TopBarState {
     public void setUser(String username, UserType userType) {
         this.username = username;
         this.userType = userType;
+        ownerTruckAction = OwnerTruckAction.NONE;
+    }
+
+    /**
+     * Returns the latest action for the owner.
+     *
+     * @return the action to show and run
+     */
+    public OwnerTruckAction getOwnerTruckAction() {
+        return ownerTruckAction;
+    }
+
+    /**
+     * Sets the action for the owner after an assignment check.
+     *
+     * @param ownerTruckAction the action to show and run
+     */
+    public void setOwnerTruckAction(OwnerTruckAction ownerTruckAction) {
+        this.ownerTruckAction = ownerTruckAction;
     }
 
     /**

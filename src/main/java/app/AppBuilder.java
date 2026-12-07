@@ -32,6 +32,8 @@ import interface_adapter.map.MapController;
 import interface_adapter.map.MapPresenter;
 import interface_adapter.map.MapViewModel;
 import interface_adapter.map.MapViewModelListener;
+import interface_adapter.owner_truck_status.OwnerTruckStatusController;
+import interface_adapter.owner_truck_status.OwnerTruckStatusPresenter;
 import interface_adapter.post_review.PostReviewController;
 import interface_adapter.post_review.PostReviewPresenter;
 import interface_adapter.post_review.PostReviewViewModel;
@@ -80,6 +82,7 @@ import use_case.logout.LogoutInteractor;
 import use_case.map.MapInputBoundary;
 import use_case.map.MapInteractor;
 import use_case.map.MapOutputBoundary;
+import use_case.owner_truck_status.OwnerTruckStatusInteractor;
 import use_case.post_review.PostReviewInteractor;
 import use_case.remove_menu_item.RemoveMenuItemInputBoundary;
 import use_case.remove_menu_item.RemoveMenuItemInteractor;
@@ -493,8 +496,13 @@ public class AppBuilder {
                 manageMenuView, manageMenuViewModel);
         detailsView.addView(editTruckView, EditTruckView.VIEW_NAME);
 
-        topBarView.setEditTruckAction(this::openOwnerTruckAction);
-        authenticationViewModel.addListener(this::updateOwnerTruckAction);
+        final OwnerTruckStatusController truckStatusController = new OwnerTruckStatusController(
+                new OwnerTruckStatusInteractor(new DatabaseOwnerTruckStatusDataAccessObject(database),
+                        new OwnerTruckStatusPresenter(topBarViewModel)));
+        final Runnable refreshTruckAction = () -> truckStatusController.execute(
+                currentUserDataAccessObject.getCurrentUser());
+        topBarView.setOwnerTruckAction(() -> openOwnerTruckAction(refreshTruckAction));
+        authenticationViewModel.addListener(refreshTruckAction::run);
         editTruckView.setOnDone(() -> {
             restoreSelectionBeforeEditTruck();
             showDetailsScreen(viewBeforeEditTruck);
@@ -502,44 +510,26 @@ public class AppBuilder {
         return this;
     }
 
-    private void updateOwnerTruckAction() {
-        final User owner = currentUserDataAccessObject.getCurrentUser();
-        if (owner != null && owner.getUserType() == UserType.OWNER) {
-            try {
-                topBarView.setOwnerTruckAssigned(ownerHasTruck(owner));
-            } catch (RuntimeException error) {
-                // Leave the action available so the user can retry the lookup.
-                topBarView.setOwnerTruckAssigned(true);
-            }
-        }
-    }
-
-    private boolean ownerHasTruck(User owner) {
-        return ownerTruckDataAccessObject.getTruckByOwner(owner.getUserName()) != null;
-    }
-
-    private void openOwnerTruckAction() {
-        final User owner = currentUserDataAccessObject.getCurrentUser();
+    private void openOwnerTruckAction(Runnable refreshTruckAction) {
         final String currentView = detailsViewModel.getState().getCurrentViewName();
-        if (owner == null || owner.getUserType() != UserType.OWNER
-                || EditTruckView.VIEW_NAME.equals(currentView)) {
+        if (EditTruckView.VIEW_NAME.equals(currentView)) {
             return;
         }
 
-        final boolean assigned;
-        try {
-            assigned = ownerHasTruck(owner);
-        } catch (RuntimeException error) {
-            JOptionPane.showMessageDialog(topBarView, "Could not check your truck. Please try again.",
+        refreshTruckAction.run();
+        switch (topBarViewModel.getState().getOwnerTruckAction()) {
+            case CREATE -> {
+                openCreateTruckDialog();
+                refreshTruckAction.run();
+            }
+            case EDIT -> openEditTruckView(topBarViewModel.getState().getUsername(), currentView);
+            case CHECK -> JOptionPane.showMessageDialog(topBarView, "Could not check your truck. Please try again.",
                     "My truck", JOptionPane.ERROR_MESSAGE);
-            return;
+            default -> {}
         }
-        if (!assigned) {
-            openCreateTruckDialog();
-            return;
-        }
+    }
 
-        final String username = owner.getUserName();
+    private void openEditTruckView(String username, String currentView) {
         cuisineFormView.setUsername(username);
         manageMenuView.setUsername(username);
         addMenuItemView.setUsername(username);
@@ -561,7 +551,6 @@ public class AppBuilder {
         if (dialog.showDialog() != null) {
             viewManagerModel.notifyViewChanged();
         }
-        updateOwnerTruckAction();
     }
 
     /**
