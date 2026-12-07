@@ -35,6 +35,8 @@ public class Main {
                 .addLocationUseCases()
                 .addSortReviewsView()
                 .addSortReviewsUseCase()
+                .addReviewSummaryView()
+                .addReviewSummaryUseCase()
                 .addPostReviewUseCase()
                 .addReplyToReviewView()
                 .addReplyToReviewUseCase()
