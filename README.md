@@ -31,10 +31,11 @@ Google Maps for food trucks on the UofT St. George campus
 
 ## How to Run
 
-1. Create a Gemini API key [here](https://aistudio.google.com/) (only needed for generating review summaries)
-2. Create a `.env` file at the project root and copy `.env.example` into it
-3. Paste your Gemini key into the `GEMINI_API_KEY` field
-4. Run `Main.java`
+Requires Java 21 and Maven
+
+1. Copy `.env.example` to `.env` at the project root.
+2. (Optional to view review summaries) Add a Gemini API key from [AI Studio](https://aistudio.google.com/) to `GEMINI_API_KEY`.
+3. Run `src/main/java/app/Main.java`. Run tests with `mvn test`.
 
 ---
 
